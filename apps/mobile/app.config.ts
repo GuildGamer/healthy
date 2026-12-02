@@ -1,5 +1,4 @@
 import type { ConfigContext, ExpoConfig } from 'expo/config';
-import { isAppleSignInBuildEnabled } from './src/lib/apple-sign-in-enabled';
 
 /**
  * Host for universal / app links. New invites use `beatset.tech` with no
@@ -52,8 +51,11 @@ const GOOGLE_MAPS_API_KEY = process.env.GOOGLE_MAPS_API_KEY?.trim() || undefined
  * Off only when a build sets `EXPO_PUBLIC_APPLE_SIGN_IN=0` before prebuild.
  * Staging TestFlight does this because its provisioning profile has no
  * Sign in with Apple capability. Store builds leave the variable unset.
+ *
+ * Inlined on purpose. Expo evaluates this file with Node require, which
+ * cannot load the `.ts` helper next to the app.
  */
-const APPLE_SIGN_IN_ENABLED = isAppleSignInBuildEnabled(process.env.EXPO_PUBLIC_APPLE_SIGN_IN);
+const APPLE_SIGN_IN_ENABLED = process.env.EXPO_PUBLIC_APPLE_SIGN_IN?.trim() !== '0';
 /** EAS project that hosts updates for this app. */
 const EAS_PROJECT_ID = 'be6f70ce-9076-4d48-8d07-b841eb0dce17';
 
