@@ -26,6 +26,11 @@ workflows:
         # blanks the group value before the lookup runs.
         IOS_BUNDLE_IDENTIFIER: com.healthyapp.tfpreview
         ANDROID_PACKAGE: com.healthyapp.tfpreview
+        # The staging profile "healthy app" has no Sign in with Apple capability.
+        # 0 drops the entitlement and hides the button for this TestFlight only.
+        # Delete this line for a team whose App ID includes the capability.
+        # App Review needs it while Google sign-in is offered.
+        EXPO_PUBLIC_APPLE_SIGN_IN: "0"
       groups:
         - testflight
     scripts:
@@ -71,6 +76,12 @@ workflows:
           export IOS_BUNDLE_IDENTIFIER
           export ANDROID_PACKAGE
           export IOS_BUILD_NUMBER
+          export EXPO_PUBLIC_APPLE_SIGN_IN
+          if [ "${EXPO_PUBLIC_APPLE_SIGN_IN:-}" = "0" ]; then
+            echo "Sign in with Apple entitlement: off (staging profile)."
+          else
+            echo "Sign in with Apple entitlement: on."
+          fi
           npx expo prebuild --platform ios --clean
       - name: Install CocoaPods
         script: |

@@ -1,4 +1,5 @@
 import type { ConfigContext, ExpoConfig } from 'expo/config';
+import { isAppleSignInBuildEnabled } from './src/lib/apple-sign-in-enabled';
 
 /**
  * Host for universal / app links. New invites use `beatset.tech` with no
@@ -47,6 +48,12 @@ const GOOGLE_SERVICES_FILE = process.env.GOOGLE_SERVICES_JSON?.trim() || undefin
  * prebuild. Without it the walk map strip paints solid navy and shows no tiles.
  */
 const GOOGLE_MAPS_API_KEY = process.env.GOOGLE_MAPS_API_KEY?.trim() || undefined;
+/**
+ * Off only when a build sets `EXPO_PUBLIC_APPLE_SIGN_IN=0` before prebuild.
+ * Staging TestFlight does this because its provisioning profile has no
+ * Sign in with Apple capability. Store builds leave the variable unset.
+ */
+const APPLE_SIGN_IN_ENABLED = isAppleSignInBuildEnabled(process.env.EXPO_PUBLIC_APPLE_SIGN_IN);
 /** EAS project that hosts updates for this app. */
 const EAS_PROJECT_ID = 'be6f70ce-9076-4d48-8d07-b841eb0dce17';
 
@@ -81,6 +88,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     supportsTablet: true,
     bundleIdentifier: IOS_BUNDLE_IDENTIFIER,
     buildNumber: IOS_BUILD_NUMBER,
+    usesAppleSignIn: APPLE_SIGN_IN_ENABLED,
     associatedDomains: LINK_HOSTS.map((host) => `applinks:${host}`),
     // Set once the App Store listing exists (numeric id from App Store Connect).
     // appStoreUrl: 'https://apps.apple.com/app/idXXXXXXXXX',
@@ -197,6 +205,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-notifications',
     'expo-font',
     'expo-iap',
+    ...(APPLE_SIGN_IN_ENABLED ? (['expo-apple-authentication'] as const) : []),
     'expo-video',
     // Background set sync while the app is closed (needs a new binary).
     'expo-background-task',
@@ -326,6 +335,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       },
     ],
     'react-native-health-connect',
+    // After expo-build-properties so the generated Podfile keeps this hook.
+    './plugins/with-ios-pod-deployment-target.js',
   ],
   experiments: {
     typedRoutes: true,
@@ -334,6 +345,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     eas: {
       projectId: EAS_PROJECT_ID,
     },
+    /** False only on a staging binary whose profile cannot sign Sign in with Apple. */
+    appleSignInEnabled: APPLE_SIGN_IN_ENABLED,
     /**
      * Numeric App Store id (not the bundle id). Required for the Profile
      * “Rate the app” write-review deep link on iOS. Leave unset until listed.

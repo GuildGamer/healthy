@@ -81,4 +81,6 @@ Testers install via the TestFlight app.
 - **Bundle ID mismatch** — profile / App ID / `IOS_BUNDLE_IDENTIFIER` must be identical.
 - **`LiveActivity` requires a provisioning profile** — the lock-screen widget is a second target, `com.healthyapp.tfpreview.LiveActivity`. The signing step registers that App ID and an App Store profile on the distribution certificate already in the keychain. The API key needs permission to create identifiers.
 - **Missing .p12** — ask friend for the distribution certificate export, or use API-key-based signing fetch.
+- **Provisioning profile doesn’t include Sign in with Apple** — the staging profile (`healthy app`) was created without that capability. This workflow sets `EXPO_PUBLIC_APPLE_SIGN_IN=0` so prebuild omits `com.apple.developer.applesignin` and the button stays hidden. Remove that variable for a team whose App ID includes the capability. Do not submit a binary built with it off: Google sign-in without Sign in with Apple fails App Review guideline 4.8.
+- **Pod deployment target below 15.0** — Xcode 27 rejects SDWebImage, ReachabilitySwift, RNSVGFilters, and the maps privacy pod. Prebuild raises those targets to the app’s `15.1`. It does not change the app’s own minimum.
 - Using `com.healthyapp.app` on the friend’s team will burn that ID — keep the throwaway `com.healthyapp.tfpreview` for this TestFlight.
