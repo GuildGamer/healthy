@@ -87,7 +87,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   newArchEnabled: true,
   icon: './assets/icon.png',
   ios: {
-    supportsTablet: true,
+    // Phone-first contest loop; enable when we ship a real iPad layout + ASC shots.
+    supportsTablet: false,
     bundleIdentifier: IOS_BUNDLE_IDENTIFIER,
     buildNumber: IOS_BUILD_NUMBER,
     usesAppleSignIn: APPLE_SIGN_IN_ENABLED,
