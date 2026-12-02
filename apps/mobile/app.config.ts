@@ -348,6 +348,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'react-native-health-connect',
     // After expo-build-properties so the generated Podfile keeps this hook.
     './plugins/with-ios-pod-deployment-target.js',
+    // iOS 27 kills a launch that still builds the window in the app delegate.
+    // OTA cannot change this; it needs a new binary.
+    './plugins/with-ios-scene-lifecycle.js',
   ],
   experiments: {
     typedRoutes: true,
