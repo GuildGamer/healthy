@@ -19,17 +19,40 @@ This repository is steered by Cursor rules in `.cursor/rules/`. Read them before
 |------|------|
 | `03-contract-first` | `packages/contract`, `packages/client`, `apps/api` |
 | `06-mobile` | `apps/mobile` |
-| `07-web` | `apps/web` |
+| `07-website` | `apps/website` |
 | `11-admin` | `apps/admin`, `apps/api/src/modules/admin` |
 | `09-prisma` | `packages/db` |
 | `10-typescript` | `*.ts` / `*.tsx` |
+| `12-social` | Groups, matches, invites, leaderboard-facing surfaces |
+
+## Project skills
+
+| Skill | When |
+|-------|------|
+| `design-critique` | After celebration / share / action-hierarchy UI work |
+| `product-ui-designer` | Redesigning Beatset mobile screens |
+| `respect-conventions` | Starting features or changing contracts |
+| `store-compliance` | Before App Store / Play submit; permission, UGC, IAP, health, deletion, or legal changes |
 
 ## Human docs
 
 - `README.md` — quick start
+- `docs/product.md` — north star, core loop, voice guide
+- `docs/design-direction.md` — visual direction: modes, colour roles, type, deck cards
+- `docs/social.md` — group challenges, invite loop, anti-complexity tenets
+- `docs/invite-preview.md` — invite link preview image spec and designer brief
 - `docs/testing.md` — device + CI testing loop
 - `docs/releases.md` — EAS Update vs store
-- `docs/splitting-repos.md` — optional later split
+- `docs/store-compliance.md` — App Store / Play pre-submit gate (Console + device)
+- `docs/deploy.md` — push = monolith + satellite sync; envs; two Apple teams; branch `dev`
+- `docs/splitting-repos.md` — satellite sync mechanics
+
+## Push convention
+
+When the human says **push** (without narrowing), follow `docs/deploy.md`: commit
+shipable work if needed, push monorepo **`dev`**, then `make push-sync` (API +
+mobile satellites to `origin/dev`). Keep store Path A (Kizito / `com.beatset.app`)
+distinct from friend Codemagic (`com.healthyapp.tfpreview`).
 
 ## Locked stack (do not casually replace)
 

@@ -6,4 +6,14 @@ module.exports = defineConfig([
   {
     ignores: ['dist/**', '.expo/**', 'node_modules/**', 'coverage/**'],
   },
+  {
+    files: ['plugins/**/*.test.js'],
+    languageOptions: {
+      globals: {
+        describe: 'readonly',
+        expect: 'readonly',
+        it: 'readonly',
+      },
+    },
+  },
 ]);

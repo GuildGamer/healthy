@@ -2,10 +2,12 @@ import { expo } from '@better-auth/expo';
 import { betterAuth } from 'better-auth';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
 import { emailOTP } from 'better-auth/plugins';
-import { prisma } from '@product/db';
+import { getPrisma } from '@product/db';
 import { readEnvironment } from '../config/environment.js';
 import { createMailer } from '../mail/index.js';
 import { localDevOtp } from './password-reset-otp.js';
+
+const prisma = getPrisma();
 
 const baseURL = process.env.BETTER_AUTH_URL ?? 'http://localhost:3000';
 const secret = process.env.BETTER_AUTH_SECRET ?? 'dev-only-change-me-before-production';
@@ -13,8 +15,8 @@ const environment = readEnvironment();
 const mailer = createMailer(environment.mail);
 const pinnedOtp = localDevOtp(environment.isLocal);
 
-/** Empty / `0` placeholders keep boot working until Google credentials are set. */
-function readGoogleCredential(value: string | undefined): string {
+/** Empty / `0` placeholders keep boot working until OAuth credentials are set. */
+function readOptionalCredential(value: string | undefined): string {
   const trimmed = value?.trim();
   if (!trimmed || trimmed === '0') {
     return '';
@@ -22,8 +24,15 @@ function readGoogleCredential(value: string | undefined): string {
   return trimmed;
 }
 
-const googleClientId = readGoogleCredential(process.env.GOOGLE_CLIENT_ID);
-const googleClientSecret = readGoogleCredential(process.env.GOOGLE_CLIENT_SECRET);
+const googleClientId = readOptionalCredential(process.env.GOOGLE_CLIENT_ID);
+const googleClientSecret = readOptionalCredential(process.env.GOOGLE_CLIENT_SECRET);
+
+/**
+ * Bundle ID of the iOS app that issues Sign in with Apple identity tokens.
+ * Must match the binary (and ASC App ID). Same env as Apple IAP verification.
+ */
+const appleAppBundleId =
+  readOptionalCredential(process.env.APPLE_BUNDLE_ID) || 'com.healthyapp.app';
 
 export const auth = betterAuth({
   database: prismaAdapter(prisma, {
@@ -31,6 +40,11 @@ export const auth = betterAuth({
   }),
   secret,
   baseURL,
+  // iOS drops the state cookie set while redirecting to Google. The single-use
+  // verification row is still required, so a missing cookie is not a mismatch.
+  account: {
+    skipStateCookieCheck: true,
+  },
   emailAndPassword: {
     enabled: true,
   },
@@ -38,6 +52,14 @@ export const auth = betterAuth({
     google: {
       clientId: googleClientId,
       clientSecret: googleClientSecret,
+      prompt: 'select_account',
+    },
+    // Native iOS uses idToken; audience is the App ID (bundle), not a Service ID.
+    // clientSecret is only required for the web OAuth redirect path we do not use.
+    apple: {
+      clientId: appleAppBundleId,
+      clientSecret: '',
+      appBundleIdentifier: appleAppBundleId,
     },
   },
   databaseHooks: {
@@ -49,6 +71,17 @@ export const auth = betterAuth({
             create: { userId: user.id },
             update: {},
           });
+          // Fire-and-forget: sign-up must not wait on analytics.
+          void prisma.analyticsEvent
+            .create({
+              data: {
+                name: 'sign_up_completed',
+                userId: user.id,
+                properties: {},
+                emitter: 'server',
+              },
+            })
+            .catch(() => undefined);
         },
       },
     },
@@ -87,6 +120,7 @@ export const auth = betterAuth({
     'http://localhost:4321',
     'healthy://',
     'exp://*',
+    'https://appleid.apple.com',
   ],
 });
 
