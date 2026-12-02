@@ -24,6 +24,12 @@ jest.mock('expo-notifications', () => ({
   SchedulableTriggerInputTypes: { DATE: 'date' },
 }));
 
+jest.mock('expo-apple-authentication', () => ({
+  isAvailableAsync: jest.fn(async () => false),
+  signInAsync: jest.fn(async () => ({ identityToken: null, fullName: null })),
+  AppleAuthenticationScope: { FULL_NAME: 0, EMAIL: 1 },
+}));
+
 jest.mock('expo-image-manipulator', () => {
   const FlipType = { Horizontal: 'horizontal', Vertical: 'vertical' };
   const SaveFormat = { JPEG: 'jpeg', PNG: 'png', WEBP: 'webp' };

@@ -37,6 +37,29 @@ export function GoogleAuthButton({
   );
 }
 
+export function AppleAuthButton({
+  disabled = false,
+  loading = false,
+  isLastUsed = false,
+  onPress,
+  testID = 'auth-apple',
+}: AuthChoiceButtonProps) {
+  const { colors } = useTheme();
+
+  return (
+    <FormButton
+      disabled={disabled}
+      label="Continue with Apple"
+      leading={<MaterialCommunityIcons color={colors.text} name="apple" size={20} />}
+      loading={loading}
+      onPress={onPress}
+      testID={testID}
+      trailing={isLastUsed ? <LastUsedTag /> : null}
+      variant="outline"
+    />
+  );
+}
+
 export function EmailAuthButton({
   disabled = false,
   isLastUsed = false,

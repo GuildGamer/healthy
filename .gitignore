@@ -48,6 +48,14 @@ cdk.out/
 # Local process supervision (make lane-b)
 .run/
 
+# Deploy satellite scratch clones (override path via DEPLOY_SYNC_DIR)
+.tmp-deploy-sync/
+
+# Accidental root native / Expo leftovers (CNG lives under apps/mobile/)
+/ios/
+/android/
+/app.json
+
 # Misc
 *.tsbuildinfo
 .vercel

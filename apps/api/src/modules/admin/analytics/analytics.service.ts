@@ -14,7 +14,7 @@ import {
   ENGAGEMENT_HOLDOUT_VARIANT_HOLDOUT,
   ENGAGEMENT_HOLDOUT_VARIANT_TREATMENT,
 } from '../../shared-modules/engagement/index.js';
-import type { PrismaClient } from '@product/db';
+import { Prisma, type PrismaClient } from '@product/db';
 import {
   type AuthenticatedAdmin,
   requireAdmin,
@@ -705,6 +705,9 @@ export class AdminAnalyticsService {
   /**
    * Share of active members who did a set or joined a contest within 24 hours
    * of sign-up. Replaces the old “picked a health category” definition.
+   *
+   * Per-user minima come from the database so Node never holds every
+   * completion, attempt, or join row.
    */
   private async dayOneActivationRate(): Promise<number> {
     const members = await this.prisma.user.findMany({
@@ -716,29 +719,21 @@ export class AdminAnalyticsService {
     }
 
     const userIds = members.map((member) => member.id);
-    const [completions, attempts, joins] = await Promise.all([
-      this.prisma.userChallenge.findMany({
+    const [completions, attempts, guestJoins] = await Promise.all([
+      this.prisma.userChallenge.groupBy({
+        by: ['userId'],
         where: {
           userId: { in: userIds },
           completedAt: { not: null },
         },
-        select: { userId: true, completedAt: true },
+        _min: { completedAt: true },
       }),
-      this.prisma.matchAttempt.findMany({
+      this.prisma.matchAttempt.groupBy({
+        by: ['userId'],
         where: { userId: { in: userIds } },
-        select: { userId: true, recordedAt: true },
+        _min: { recordedAt: true },
       }),
-      this.prisma.matchParticipant.findMany({
-        where: {
-          userId: { in: userIds },
-          acceptedAt: { not: null },
-        },
-        select: {
-          userId: true,
-          acceptedAt: true,
-          match: { select: { hostUserId: true } },
-        },
-      }),
+      this.firstGuestAccepts(userIds),
     ]);
 
     const firstActivity = new Map<string, number>();
@@ -754,16 +749,13 @@ export class AdminAnalyticsService {
     };
 
     for (const row of completions) {
-      consider(row.userId, row.completedAt);
+      consider(row.userId, row._min.completedAt);
     }
     for (const row of attempts) {
-      consider(row.userId, row.recordedAt);
+      consider(row.userId, row._min.recordedAt);
     }
-    for (const row of joins) {
-      if (row.userId === row.match.hostUserId) {
-        continue;
-      }
-      consider(row.userId, row.acceptedAt);
+    for (const row of guestJoins) {
+      consider(row.userId, row.firstAcceptedAt);
     }
 
     const dayMs = 24 * 60 * 60 * 1000;
@@ -776,5 +768,27 @@ export class AdminAnalyticsService {
     }
 
     return rate(activated, members.length);
+  }
+
+  /**
+   * Earliest accepted seat that is not the host's own. Prisma cannot compare
+   * participant userId to match.hostUserId, so this stays one tagged query.
+   */
+  private async firstGuestAccepts(
+    userIds: readonly string[],
+  ): Promise<Array<{ userId: string; firstAcceptedAt: Date }>> {
+    if (userIds.length === 0) {
+      return [];
+    }
+
+    return this.prisma.$queryRaw<Array<{ userId: string; firstAcceptedAt: Date }>>`
+      SELECT mp."userId", MIN(mp."acceptedAt") AS "firstAcceptedAt"
+      FROM "match_participants" mp
+      INNER JOIN "matches" m ON m.id = mp."matchId"
+      WHERE mp."acceptedAt" IS NOT NULL
+        AND mp."userId" <> m."hostUserId"
+        AND mp."userId" IN (${Prisma.join(userIds)})
+      GROUP BY mp."userId"
+    `;
   }
 }

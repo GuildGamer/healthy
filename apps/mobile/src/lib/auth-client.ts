@@ -114,6 +114,36 @@ export async function signInWithGoogle(): Promise<AuthActionResult> {
   );
 }
 
+/** Native iOS Sign in with Apple — identity token verified by Better Auth. */
+export async function signInWithAppleIdToken(input: {
+  identityToken: string;
+  /** Apple only sends the name on the first authorization. */
+  fullName?: { givenName: string | null; familyName: string | null } | null;
+}): Promise<AuthActionResult> {
+  const givenName = input.fullName?.givenName?.trim() || undefined;
+  const familyName = input.fullName?.familyName?.trim() || undefined;
+  const hasName = Boolean(givenName || familyName);
+
+  return asActionResult(
+    await client.signIn.social({
+      provider: 'apple',
+      idToken: {
+        token: input.identityToken,
+        ...(hasName
+          ? {
+              user: {
+                name: {
+                  ...(givenName ? { firstName: givenName } : {}),
+                  ...(familyName ? { lastName: familyName } : {}),
+                },
+              },
+            }
+          : {}),
+      },
+    }),
+  );
+}
+
 export async function sendSignupVerificationOtp(email: string): Promise<AuthActionResult> {
   return asActionResult(
     await client.emailOtp.sendVerificationOtp({

@@ -94,7 +94,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     // appStoreUrl: 'https://apps.apple.com/app/idXXXXXXXXX',
     infoPlist: {
       NSCameraUsageDescription:
-        'Beatset uses the camera to count reps on this phone and optionally record a proof clip of your set.',
+        'Beatset uses the camera to count reps, optionally record a proof clip, and take a profile or gym proof photo.',
       NSPhotoLibraryAddUsageDescription:
         'Beatset saves proof clips you choose to keep in your Photos library.',
       NSLocationWhenInUseUsageDescription:
@@ -288,14 +288,15 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       'expo-camera',
       {
         cameraPermission:
-          'Beatset uses the camera to prove gym sessions and count push-ups on this phone.',
+          'Beatset uses the camera to count reps, optionally record a proof clip, and take a profile or gym proof photo.',
         recordAudioAndroid: false,
       },
     ],
     [
       'expo-image-picker',
       {
-        cameraPermission: 'Beatset uses the camera for gym proof and your profile photo.',
+        cameraPermission:
+          'Beatset uses the camera to count reps, optionally record a proof clip, and take a profile or gym proof photo.',
         photosPermission: 'Beatset uses your photos so you can set a profile picture.',
         microphonePermission: false,
       },
@@ -310,8 +311,11 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         locationAlwaysPermission:
           'Beatset uses your location in the background so a walk keeps measuring after you lock the phone.',
         isIosBackgroundLocationEnabled: true,
-        isAndroidBackgroundLocationEnabled: true,
-        isAndroidForegroundServiceEnabled: true,
+        // Android walks and offer monitoring use a foreground watch only
+        // (expo/expo#49424). Do not declare background location or an FGS until
+        // that path ships and Play disclosure is ready.
+        isAndroidBackgroundLocationEnabled: false,
+        isAndroidForegroundServiceEnabled: false,
       },
     ],
     // Clears TaskManager prefs before RN loads so a restored Android walk

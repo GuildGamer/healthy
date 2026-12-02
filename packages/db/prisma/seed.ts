@@ -667,23 +667,55 @@ const tipSeeds: TipSeed[] = [
   },
 ];
 
+const DEFAULT_APPLE_BUNDLE_ID = 'com.healthyapp.app';
+
+/** Explicit `true`/`false`; unset falls back to `defaultWhenUnset`. */
+function envFlag(name: string, defaultWhenUnset: boolean): boolean {
+  const raw = process.env[name]?.trim().toLowerCase();
+  if (raw === undefined || raw === '') {
+    return defaultWhenUnset;
+  }
+  return raw === 'true' || raw === '1' || raw === 'yes';
+}
+
 /**
- * Disposable seed data for local/E2E environments.
- * Safe to re-run: waitlist email, challenge slugs, and tip slugs are upserted.
+ * Monthly Apple IAP SKU for the starter plan.
+ * Prefer `APPLE_IAP_MONTHLY_PRODUCT_ID`, else `${APPLE_BUNDLE_ID}.premium.month`.
+ */
+function resolveAppleMonthlyProductId(): string {
+  const explicit = process.env.APPLE_IAP_MONTHLY_PRODUCT_ID?.trim();
+  if (explicit) {
+    return explicit;
+  }
+
+  const bundleId = process.env.APPLE_BUNDLE_ID?.trim() || DEFAULT_APPLE_BUNDLE_ID;
+  return `${bundleId}.premium.month`;
+}
+
+/**
+ * Catalog + optional local fixtures.
+ * Safe to re-run: challenge/tip/membership/experiment rows are upserted.
+ * Set `SEED_DEV_FIXTURES=false` on prod/staging to skip disposable waitlist rows.
  */
 async function main(): Promise<void> {
   assertLeanStarterDefaults(challengeSeeds);
 
-  await prisma.waitlistEntry.upsert({
-    where: { email: 'seed@example.com' },
-    create: {
-      email: 'seed@example.com',
-      source: 'seed',
-    },
-    update: {
-      source: 'seed',
-    },
-  });
+  const seedDevFixtures = envFlag('SEED_DEV_FIXTURES', true);
+  const appleMonthlyProductId = resolveAppleMonthlyProductId();
+  const appleProductLive = envFlag('SEED_APPLE_PRODUCT_LIVE', false);
+
+  if (seedDevFixtures) {
+    await prisma.waitlistEntry.upsert({
+      where: { email: 'seed@example.com' },
+      create: {
+        email: 'seed@example.com',
+        source: 'seed',
+      },
+      update: {
+        source: 'seed',
+      },
+    });
+  }
 
   for (const challenge of challengeSeeds) {
     const completionKind = challenge.completionKind ?? 'check_in';
@@ -843,22 +875,34 @@ async function main(): Promise<void> {
       },
       update: { currency: 'USD', amountMinor: 200 },
     });
-    await prisma.membershipProduct.upsert({
+    const existingAppleProduct = await prisma.membershipProduct.findFirst({
       where: {
-        provider_providerProductId: {
-          provider: 'apple',
-          providerProductId: 'com.healthyapp.app.premium.month',
-        },
-      },
-      create: {
         planId: starter.id,
         provider: 'apple',
-        providerProductId: 'com.healthyapp.app.premium.month',
         marketKey: '*',
-        isLive: false,
       },
-      update: {},
+      select: { id: true },
     });
+
+    if (existingAppleProduct) {
+      await prisma.membershipProduct.update({
+        where: { id: existingAppleProduct.id },
+        data: {
+          providerProductId: appleMonthlyProductId,
+          isLive: appleProductLive,
+        },
+      });
+    } else {
+      await prisma.membershipProduct.create({
+        data: {
+          planId: starter.id,
+          provider: 'apple',
+          providerProductId: appleMonthlyProductId,
+          marketKey: '*',
+          isLive: appleProductLive,
+        },
+      });
+    }
   }
 
   await prisma.experiment.upsert({
@@ -942,7 +986,7 @@ async function main(): Promise<void> {
 
   // eslint-disable-next-line no-console
   console.log(
-    `Seed complete: waitlist seed@example.com, ${challengeSeeds.length} challenges, ${tipSeeds.length} tips, membership starter, engagement holdout`,
+    `Seed complete: ${seedDevFixtures ? 'dev fixtures, ' : ''}${challengeSeeds.length} challenges, ${tipSeeds.length} tips, membership starter (${appleMonthlyProductId}, isLive=${appleProductLive}), engagement holdout`,
   );
 }
 

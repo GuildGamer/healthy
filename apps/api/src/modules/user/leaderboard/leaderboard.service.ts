@@ -5,6 +5,7 @@ import { rankingWindow, startOfUtcDay, weekStartKey } from '../../../shared/util
 import { PRISMA } from '../../shared-modules/database/prisma.tokens.js';
 import { LEADERBOARD_SIZE, NEIGHBOURS_EACH_SIDE, NO_STANDING } from './constants/leaderboard.js';
 import type { LeaderboardEntryDto, ListLeaderboardDto, ListLeaderboardQuery } from './dto/index.js';
+import { countStrictlyAhead, neighbourhoodAround } from './leaderboard-ranking.js';
 import type { CurrentUserStanding, UserTotal } from './types/standing.js';
 import type { LedgerWindow } from './types/ledger-window.js';
 import { publicNameFor } from './pseudonym.js';
@@ -34,7 +35,7 @@ export class LeaderboardService {
     const currentUserPoints = await this.pointsFor(user.id, window);
     const currentUserVisible = await this.isVisibleOnLeaderboard(user.id);
     const standing = currentUserVisible
-      ? await this.standingFor(user.id, currentUserPoints, where)
+      ? await this.standingFor(user.id, currentUserPoints, window)
       : NO_STANDING;
     const currentUserRankAtDayStart =
       standing.rank === null ? null : await this.rankAtDayStart(user.id, window, now);
@@ -53,29 +54,40 @@ export class LeaderboardService {
   }
 
   /**
-   * The caller's place and the people either side of it, read from one
-   * ordered pass so both agree with `entries`, ties included. The pass walks
-   * every scoring user — acceptable at this size, and the point to revisit
-   * with a materialised ranking before the user base grows.
+   * The caller's place and the people either side of it. Rank order matches
+   * `entries` (points desc, userId asc) without loading every scoring user.
    */
   private async standingFor(
     userId: string,
     points: number,
-    where: Prisma.PointLedgerEntryWhereInput,
+    window: LedgerWindow,
   ): Promise<CurrentUserStanding> {
     if (points === 0) {
       return NO_STANDING;
     }
 
-    const ordered = await this.totals(where);
-    const index = ordered.findIndex((total) => total.userId === userId);
-    if (index === -1) {
+    const neighbours = await neighbourhoodAround(
+      this.prisma,
+      userId,
+      window,
+      NEIGHBOURS_EACH_SIDE,
+    );
+    const caller = neighbours.find((row) => row.userId === userId);
+    if (!caller) {
       return NO_STANDING;
     }
 
-    const firstIndex = Math.max(0, index - NEIGHBOURS_EACH_SIDE);
-    const neighbours = ordered.slice(firstIndex, index + NEIGHBOURS_EACH_SIDE + 1);
-    return { rank: index + 1, around: await this.toEntries(neighbours, firstIndex, userId) };
+    const displayNames = await this.displayNamesFor(neighbours.map((row) => row.userId));
+
+    return {
+      rank: caller.rank,
+      around: neighbours.map((row) => ({
+        rank: row.rank,
+        displayName: publicNameFor(row.userId, displayNames.get(row.userId)),
+        points: row.points,
+        isCurrentUser: row.userId === userId,
+      })),
+    };
   }
 
   private async toEntries(
@@ -110,7 +122,7 @@ export class LeaderboardService {
 
     const earlierWindow: LedgerWindow = { ...window, end: dayStart };
     const pointsThen = await this.pointsFor(userId, earlierWindow);
-    return this.rankFor(userId, pointsThen, this.ledgerWhere(earlierWindow));
+    return this.rankFor(userId, pointsThen, earlierWindow);
   }
 
   private async isVisibleOnLeaderboard(userId: string): Promise<boolean> {
@@ -156,10 +168,10 @@ export class LeaderboardService {
     };
   }
 
-  /** Every scoring user, best first, unless `take` caps it. */
+  /** Top of the board only — capped so the page stays a small payload. */
   private async totals(
     where: Prisma.PointLedgerEntryWhereInput,
-    take?: number,
+    take: number,
   ): Promise<UserTotal[]> {
     const grouped = await this.prisma.pointLedgerEntry.groupBy({
       by: ['userId'],
@@ -198,26 +210,17 @@ export class LeaderboardService {
     return total._sum.delta ?? 0;
   }
 
-  /** Counts who is ahead, which walks every scoring user, as `standingFor` does. */
+  /** Competition rank via a count of users with a strictly greater sum. */
   private async rankFor(
     userId: string,
     points: number,
-    where: Prisma.PointLedgerEntryWhereInput,
+    window: LedgerWindow,
   ): Promise<number | null> {
     if (points === 0) {
       return null;
     }
 
-    const ahead = await this.prisma.pointLedgerEntry.groupBy({
-      by: ['userId'],
-      where: {
-        ...where,
-        userId: { not: userId },
-      },
-      _sum: { delta: true },
-      having: { delta: { _sum: { gt: points } } },
-    });
-
-    return ahead.length + 1;
+    const ahead = await countStrictlyAhead(this.prisma, userId, points, window);
+    return ahead + 1;
   }
 }

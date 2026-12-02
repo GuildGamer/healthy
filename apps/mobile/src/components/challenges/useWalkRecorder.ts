@@ -18,6 +18,7 @@ import {
   setWalkLocationListener,
   type WalkLocationFix,
 } from '@/lib/walk-background-location';
+import { requestWalkBackgroundLocationIfAllowed } from '@/lib/walk-background-location-disclosure';
 import { setWalkControlHandler } from '@/lib/walk-control';
 import { disarmWalkOfferMonitor } from '@/lib/walk-offer-monitor';
 import {
@@ -410,23 +411,10 @@ export function useWalkRecorder(): WalkRecorder {
       await disarmWalkOfferMonitor();
 
       // Background is what keeps the walk measuring after the phone locks.
-      // When the walker refuses it, or this binary has no task manager /
-      // foreground-service entries, fall back to a foreground watch so a walk
-      // with the app open still works. Android skips the FGS path entirely
-      // (expo/expo#49424); do not ask for Always location we will not use.
-      let canBackground = false;
-      if (
-        Platform.OS !== 'android' &&
-        isWalkLocationTaskReady() &&
-        location.requestBackgroundPermissionsAsync
-      ) {
-        try {
-          const background = await location.requestBackgroundPermissionsAsync();
-          canBackground = background.status === location.PermissionStatus.GRANTED;
-        } catch {
-          canBackground = false;
-        }
-      }
+      // Explain Always on iOS before the system dialog; skip Always on Android
+      // (expo/expo#49424). Foreground watch still works if Always is refused.
+      const canBackground =
+        isWalkLocationTaskReady() && (await requestWalkBackgroundLocationIfAllowed(location));
 
       await beforeRecording?.();
 

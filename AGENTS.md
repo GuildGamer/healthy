@@ -44,7 +44,15 @@ This repository is steered by Cursor rules in `.cursor/rules/`. Read them before
 - `docs/testing.md` — device + CI testing loop
 - `docs/releases.md` — EAS Update vs store
 - `docs/store-compliance.md` — App Store / Play pre-submit gate (Console + device)
-- `docs/splitting-repos.md` — optional later split
+- `docs/deploy.md` — push = monolith + satellite sync; envs; two Apple teams; branch `dev`
+- `docs/splitting-repos.md` — satellite sync mechanics
+
+## Push convention
+
+When the human says **push** (without narrowing), follow `docs/deploy.md`: commit
+shipable work if needed, push monorepo **`dev`**, then `make push-sync` (API +
+mobile satellites to `origin/dev`). Keep store Path A (Kizito / `com.beatset.app`)
+distinct from friend Codemagic (`com.healthyapp.tfpreview`).
 
 ## Locked stack (do not casually replace)
 

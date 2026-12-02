@@ -7,7 +7,8 @@ Configured in `apps/mobile/eas.json`:
 | Profile | Purpose |
 |---------|---------|
 | `development` | Dev client with `expo-dev-client` for **physical devices** (internal IPA/APK) — not an iOS Simulator build. Local Simulator/emulator: `make ios` / `make android` in `docs/testing.md` |
-| `preview` | Internal distribution builds |
+| `preview` | Internal distribution builds (EAS `preview` env — staging API) |
+| `preview-apk` | Same preview/staging app as an installable Android APK |
 | `production` | Store binaries (Android App Bundle) |
 | `production-apk` | Same production app as an installable Android APK |
 | `e2e-test` | Android APK / iOS simulator for Maestro |

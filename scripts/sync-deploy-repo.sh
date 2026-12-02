@@ -10,6 +10,7 @@
 #   ./scripts/sync-deploy-repo.sh api --push
 #   ./scripts/sync-deploy-repo.sh mobile --push
 #
+# Default sync branch is `dev` (override with DEPLOY_SYNC_BRANCH).
 # Requires: rsync, git, gh (for --create)
 
 set -euo pipefail
@@ -33,6 +34,7 @@ done
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 ORG="${DEPLOY_REPO_ORG:-GuildGamer}"
+DEPLOY_BRANCH="${DEPLOY_SYNC_BRANCH:-dev}"
 
 case "$TARGET" in
   api)
@@ -73,16 +75,32 @@ mkdir -p "$WORK_ROOT"
 if [[ -d "${OUT}/.git" ]]; then
   echo "+ Updating existing clone at ${OUT}"
   git -C "$OUT" fetch origin
-  git -C "$OUT" checkout main 2>/dev/null || git -C "$OUT" checkout -B main
-  git -C "$OUT" reset --hard "origin/main" 2>/dev/null || true
+  if git -C "$OUT" show-ref --verify --quiet "refs/remotes/origin/${DEPLOY_BRANCH}"; then
+    git -C "$OUT" checkout -B "${DEPLOY_BRANCH}" "origin/${DEPLOY_BRANCH}"
+  elif git -C "$OUT" show-ref --verify --quiet "refs/remotes/origin/main"; then
+    git -C "$OUT" checkout -B "${DEPLOY_BRANCH}" origin/main
+  else
+    git -C "$OUT" checkout -B "${DEPLOY_BRANCH}"
+  fi
+  git -C "$OUT" reset --hard "origin/${DEPLOY_BRANCH}" 2>/dev/null \
+    || git -C "$OUT" reset --hard origin/main 2>/dev/null \
+    || true
 else
   if git ls-remote "$REMOTE_URL" HEAD >/dev/null 2>&1; then
     echo "+ Cloning ${REMOTE_URL}"
     git clone "$REMOTE_URL" "$OUT"
+    git -C "$OUT" fetch origin
+    if git -C "$OUT" show-ref --verify --quiet "refs/remotes/origin/${DEPLOY_BRANCH}"; then
+      git -C "$OUT" checkout -B "${DEPLOY_BRANCH}" "origin/${DEPLOY_BRANCH}"
+    elif git -C "$OUT" show-ref --verify --quiet "refs/remotes/origin/main"; then
+      git -C "$OUT" checkout -B "${DEPLOY_BRANCH}" origin/main
+    else
+      git -C "$OUT" checkout -B "${DEPLOY_BRANCH}"
+    fi
   else
     echo "+ Initialising new repo at ${OUT}"
     mkdir -p "$OUT"
-    git -C "$OUT" init -b main
+    git -C "$OUT" init -b "${DEPLOY_BRANCH}"
     git -C "$OUT" remote add origin "$REMOTE_URL" 2>/dev/null || \
       git -C "$OUT" remote set-url origin "$REMOTE_URL"
   fi
@@ -256,9 +274,9 @@ else
 fi
 
 if [[ "$PUSH" -eq 1 ]]; then
-  echo "+ Pushing to ${REMOTE_URL}"
-  git -C "$OUT" push -u origin HEAD:main
-  echo "+ Pushed ${ORG}/${REMOTE_NAME}"
+  echo "+ Pushing to ${REMOTE_URL} (${DEPLOY_BRANCH})"
+  git -C "$OUT" push -u origin "HEAD:${DEPLOY_BRANCH}"
+  echo "+ Pushed ${ORG}/${REMOTE_NAME} → ${DEPLOY_BRANCH}"
 else
   echo "+ Dry run complete (no --push). Review: ${OUT}"
   echo "  Then: $0 ${TARGET} --push"

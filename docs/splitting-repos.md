@@ -23,6 +23,7 @@ deployable unit.
 (`apps/…` + `packages/…`) so Docker and EAS keep working.
 
 Develop in `healthy`. Sync when you need the satellite updated for deploy.
+Operational loop (envs, Apple teams, “push” = monolith + sync): [`deploy.md`](deploy.md).
 
 ## Sync deploy satellites
 
@@ -36,12 +37,13 @@ Or via Make:
 ```bash
 make sync-deploy-api
 make sync-deploy-mobile
+make push-sync          # both
 ```
 
 Flags:
 
 - `--create` — create the private GitHub repo under `GuildGamer` if missing (`gh`)
-- `--push` — push the synced tree to `origin/main`
+- `--push` — push the synced tree to `origin/dev` (override with `DEPLOY_SYNC_BRANCH`)
 
 Without `--push`, the script writes a local clone under
 `$TMPDIR/healthy-deploy-sync/` for review.

@@ -86,7 +86,7 @@ Beatset is a private, invite-only fitness contest app. Friends challenge each
 other; the camera counts reps; optional proof clips stay inside the group.
 Groups are not publicly discoverable.
 
-Sign-in: <fill>
+Sign-in: email/password, Sign in with Apple, or Google. Demo uses email/password.
 Core loop: invite link → join match → complete a counted set → board updates.
 Camera: on-device rep counting and optional proof clip of the set.
   Non-members get two lifetime free camera-counted starts (solo, practice, or

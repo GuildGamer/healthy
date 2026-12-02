@@ -37,6 +37,7 @@ export type LocationModule = {
   Accuracy: { Balanced: number; High: number };
   ActivityType?: { Fitness: number };
   requestForegroundPermissionsAsync: () => Promise<{ status: string }>;
+  getBackgroundPermissionsAsync?: () => Promise<{ status: string }>;
   requestBackgroundPermissionsAsync?: () => Promise<{ status: string }>;
   hasStartedLocationUpdatesAsync?: (taskName: string) => Promise<boolean>;
   startLocationUpdatesAsync?: (

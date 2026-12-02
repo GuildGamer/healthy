@@ -29,4 +29,15 @@ describe('SlidingWindowRateLimiter', () => {
     vi.advanceTimersByTime(60_001);
     expect(limiter.tryConsume('ip:2.2.2.2', 1)).toBe(true);
   });
+
+  it('drops idle keys after the window when another key is consumed', () => {
+    vi.useFakeTimers();
+    const limiter = new SlidingWindowRateLimiter();
+    expect(limiter.tryConsume('ip:old', 1)).toBe(true);
+    expect(limiter.retainedKeyCount()).toBe(1);
+
+    vi.advanceTimersByTime(60_001);
+    expect(limiter.tryConsume('ip:new', 1)).toBe(true);
+    expect(limiter.retainedKeyCount()).toBe(1);
+  });
 });

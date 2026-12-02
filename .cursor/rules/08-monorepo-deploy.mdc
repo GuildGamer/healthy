@@ -37,3 +37,12 @@ Internal deps use `workspace:*`. Do not publish private packages unless splittin
 
 Node/pnpm via `.mise.toml`. Root scripts orchestrate; package scripts own the work.
 `Makefile` targets must echo the underlying command.
+
+## Push = monolith + satellites
+
+When the human says **push**, follow `docs/deploy.md`: land on integration
+branch **`dev`**, push `GuildGamer/healthy`, then `make push-sync` (API + mobile
+satellites → `origin/dev`). Do not stop at monorepo-only push unless they say so.
+
+Keep Apple teams separate: store Path A (`com.beatset.app`, Kizito) vs friend
+Codemagic (`com.healthyapp.tfpreview`).

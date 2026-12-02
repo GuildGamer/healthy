@@ -1,7 +1,8 @@
 import { InlineNotice } from '@/components/forms';
 import { FrontDoorLayout, FrontDoorTitle } from './FrontDoorLayout';
 import { SwitchLink } from './FrontDoorText';
-import { EmailAuthButton, GoogleAuthButton } from './SocialAuthButton';
+import { AppleAuthButton, EmailAuthButton, GoogleAuthButton } from './SocialAuthButton';
+import { useAppleSignIn } from './use-apple-sign-in';
 import { useGoogleSignIn } from './use-google-sign-in';
 import { useLastSignInMethod } from './use-last-sign-in-method';
 import { WelcomeDeck } from './WelcomeDeck';
@@ -20,21 +21,34 @@ export function WelcomeBackScreen({
   onNewHerePress,
   onSignedIn,
 }: WelcomeBackScreenProps) {
+  const apple = useAppleSignIn(onSignedIn);
   const google = useGoogleSignIn(onSignedIn);
   const lastSignInMethod = useLastSignInMethod();
+  const socialBusy = apple.isPending || google.isPending;
+  const socialError = apple.errorMessage ?? google.errorMessage;
 
   return (
     <FrontDoorLayout
       dock={
         <>
+          {apple.isAvailable ? (
+            <AppleAuthButton
+              disabled={google.isPending}
+              isLastUsed={lastSignInMethod === 'apple'}
+              loading={apple.isPending}
+              onPress={() => void apple.start()}
+              testID="login-apple"
+            />
+          ) : null}
           <GoogleAuthButton
+            disabled={apple.isPending}
             isLastUsed={lastSignInMethod === 'google'}
             loading={google.isPending}
             onPress={() => void google.start()}
             testID="login-google"
           />
           <EmailAuthButton
-            disabled={google.isPending}
+            disabled={socialBusy}
             isLastUsed={lastSignInMethod === 'email'}
             onPress={onEmailPress}
             testID="login-with-email"
@@ -55,9 +69,7 @@ export function WelcomeBackScreen({
         title="Welcome back"
       />
       <WelcomeDeck />
-      {google.errorMessage ? (
-        <InlineNotice icon="offline" message={google.errorMessage} tone="error" />
-      ) : null}
+      {socialError ? <InlineNotice icon="offline" message={socialError} tone="error" /> : null}
     </FrontDoorLayout>
   );
 }

@@ -90,7 +90,12 @@ export const WALK_COPY = {
   keepGoing: 'Keep going, or finish when you like.',
   locationOffTitle: 'Location is off for Beatset.',
   locationOffBody:
-    'We use it only while you record, to measure the walk. You can turn it on in Settings.',
+    'We use it to measure your walk, including after you lock the phone when you allow Always. You can turn it on in Settings.',
+  backgroundLocationTitle: 'Keep measuring with the phone locked?',
+  backgroundLocationBody:
+    'Beatset needs Always location so a walk keeps counting after you lock the phone. A lock-screen card shows distance while you walk. You can stay on While Using instead — then keep Beatset open to measure.',
+  backgroundLocationContinue: 'Continue',
+  backgroundLocationSkip: 'While Using only',
   openSettings: 'Open Settings',
   distance: 'distance',
   steps: 'steps today',

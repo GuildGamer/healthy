@@ -65,10 +65,13 @@ async function startBackgroundUpdates(location: LocationModule): Promise<boolean
   }
 
   try {
-    const background = location.requestBackgroundPermissionsAsync
-      ? await location.requestBackgroundPermissionsAsync()
-      : null;
-    if (background && background.status !== location.PermissionStatus.GRANTED) {
+    // Do not prompt for Always here — that disclosure belongs to Start walk.
+    // Reuse Always only if the walker already granted it for an active walk.
+    if (!location.getBackgroundPermissionsAsync) {
+      return false;
+    }
+    const background = await location.getBackgroundPermissionsAsync();
+    if (background.status !== location.PermissionStatus.GRANTED) {
       return false;
     }
 

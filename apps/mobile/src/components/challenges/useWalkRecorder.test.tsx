@@ -22,6 +22,10 @@ jest.mock('@/lib/walk-background-location', () => ({
   isWalkLocationTaskReady: jest.fn(() => true),
 }));
 
+jest.mock('@/lib/walk-background-location-disclosure', () => ({
+  requestWalkBackgroundLocationIfAllowed: jest.fn(async () => true),
+}));
+
 jest.mock('@/lib/walk-offer-monitor', () => ({
   disarmWalkOfferMonitor: jest.fn(async () => undefined),
 }));

@@ -7,7 +7,8 @@ import { DeckCard } from './DeckCard';
 import { FrontDoorLayout, FrontDoorTitle } from './FrontDoorLayout';
 import { FieldNote, SwitchLink, TermsLine } from './FrontDoorText';
 import { inviteDeckCard, inviteJoinLine, invitePrivacyNote } from './invite-copy';
-import { EmailAuthButton, GoogleAuthButton } from './SocialAuthButton';
+import { AppleAuthButton, EmailAuthButton, GoogleAuthButton } from './SocialAuthButton';
+import { useAppleSignIn } from './use-apple-sign-in';
 import { useGoogleSignIn } from './use-google-sign-in';
 import { usePendingInvite } from './use-pending-sign-up';
 import { WelcomeDeck } from './WelcomeDeck';
@@ -27,21 +28,35 @@ export function CreateAccountScreen({
   onLoginPress,
   onSignedIn,
 }: CreateAccountScreenProps) {
+  const apple = useAppleSignIn(onSignedIn);
   const google = useGoogleSignIn(onSignedIn);
   const pendingInvite = usePendingInvite();
+  const socialBusy = apple.isPending || google.isPending;
 
   if (pendingInvite.isPending) {
     return <ScreenLoader />;
   }
 
   const invite = pendingInvite.invite;
+  const socialError = apple.errorMessage ?? google.errorMessage;
 
   return (
     <FrontDoorLayout
       dock={
         <>
-          <GoogleAuthButton loading={google.isPending} onPress={() => void google.start()} />
-          <EmailAuthButton disabled={google.isPending} onPress={onEmailPress} />
+          {apple.isAvailable ? (
+            <AppleAuthButton
+              disabled={google.isPending}
+              loading={apple.isPending}
+              onPress={() => void apple.start()}
+            />
+          ) : null}
+          <GoogleAuthButton
+            disabled={apple.isPending}
+            loading={google.isPending}
+            onPress={() => void google.start()}
+          />
+          <EmailAuthButton disabled={socialBusy} onPress={onEmailPress} />
           <TermsLine />
           <SwitchLink
             action="Log in"
@@ -64,9 +79,7 @@ export function CreateAccountScreen({
           <WelcomeDeck />
         </>
       )}
-      {google.errorMessage ? (
-        <InlineNotice icon="offline" message={google.errorMessage} tone="error" />
-      ) : null}
+      {socialError ? <InlineNotice icon="offline" message={socialError} tone="error" /> : null}
     </FrontDoorLayout>
   );
 }
