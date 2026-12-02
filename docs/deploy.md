@@ -99,11 +99,40 @@ stop and reselect.
 1. Land work on monorepo `dev` → **push** (monolith + satellite sync).
 2. Confirm Render (or API host) tracks `healthy-api` **`dev`** and has migrated.
 3. Seed / verify prod catalog if needed (membership NG + `*` prices, Apple SKU).
-4. `IOS_BUNDLE_IDENTIFIER=com.beatset.app eas build --profile production --platform ios`
-5. `eas submit --platform ios --latest` → TestFlight smoke ([`store-compliance.md`](store-compliance.md)).
-6. ASC → attach build → Submit for Review.
+4. **CI (preferred):** after `healthy-mobile` `dev` updates, EAS Workflow
+   [`.eas/workflows/deploy-testflight.yml`](../apps/mobile/.eas/workflows/deploy-testflight.yml)
+   fingerprints the project:
+   - **Same native fingerprint as an existing production iOS build** →
+     `eas update` on channel `production` (OTA).
+   - **New fingerprint** → `eas build` (production) → TestFlight upload only
+     (not App Store Review).
+5. Smoke the TestFlight build ([`store-compliance.md`](store-compliance.md)).
+6. ASC → attach build → **Submit for Review** (still human).
 
-OTA / channels: [`releases.md`](releases.md).
+Manual fallback (same Path A ids):
+
+```bash
+cd apps/mobile
+IOS_BUNDLE_IDENTIFIER=com.beatset.app eas build --profile production --platform ios
+eas submit --platform ios --latest
+# or OTA when fingerprint matches:
+IOS_BUNDLE_IDENTIFIER=com.beatset.app eas update --channel production --message "…"
+```
+
+### EAS Workflow setup (once)
+
+1. Expo dashboard → project **healthy** → connect GitHub repo
+   **`GuildGamer/healthy-mobile`** (not only the monorepo).
+2. Ensure EAS **production** environment has `IOS_BUNDLE_IDENTIFIER=com.beatset.app`
+   (also set in `eas.json` production `env` for Path A).
+3. ASC API key / Apple credentials for Kizito Path A already usable by EAS Submit.
+4. Pushes to satellite `dev` (via `make sync-deploy-mobile`) trigger the workflow.
+   Manual: `eas workflow:run .eas/workflows/deploy-testflight.yml` from `apps/mobile`.
+
+Friend Codemagic (`com.healthyapp.tfpreview`) stays separate — see
+[`codemagic-ios.md`](codemagic-ios.md).
+
+OTA / channels detail: [`releases.md`](releases.md).
 
 ## Make targets
 

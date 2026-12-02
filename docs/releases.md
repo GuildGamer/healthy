@@ -26,6 +26,13 @@ whose native tree matches. Native dependency, permission, config-plugin, or
 local-module changes need a new store/build cycle; after that build, publish a
 fresh update for the new fingerprint.
 
+**Path A CI:** push → `make push-sync` → `healthy-mobile` `dev` runs
+`.eas/workflows/deploy-testflight.yml`. Same fingerprint as an existing
+production iOS build → OTA on channel `production`; otherwise production
+build + TestFlight upload. Always use `IOS_BUNDLE_IDENTIFIER=com.beatset.app`
+(and EAS production env) so fingerprints match store/TF binaries. Details:
+[`deploy.md`](deploy.md).
+
 Older installs built under the previous `appVersion` policy still report
 runtime `1.0.0`. To push a JS safety net to them (for example guards that skip
 missing native modules instead of crashing), publish once with an explicit

@@ -1,0 +1,68 @@
+# Path A (Beatset / Kizito) → TestFlight or OTA.
+# Friend Codemagic / com.healthyapp.tfpreview is a separate pipeline — do not
+# point this workflow at that team.
+#
+# Runs on healthy-mobile `dev` when the Expo project is linked to that GitHub
+# repo. Manual: `eas workflow:run .eas/workflows/deploy-testflight.yml`
+#
+# Decision: fingerprint → if a production iOS build already exists for that
+# hash, publish an EAS Update; otherwise build and upload to TestFlight only
+# (never App Store "Submit for Review").
+
+name: Deploy Path A to TestFlight
+
+on:
+  push:
+    branches: ['dev']
+  workflow_dispatch: {}
+
+jobs:
+  fingerprint:
+    name: Fingerprint
+    type: fingerprint
+    environment: production
+    # Must match eas.json production env so OTA fingerprints match binaries.
+    env:
+      IOS_BUNDLE_IDENTIFIER: com.beatset.app
+
+  get_ios_build:
+    name: Existing iOS build?
+    needs: [fingerprint]
+    type: get-build
+    params:
+      platform: ios
+      profile: production
+      fingerprint_hash: ${{ needs.fingerprint.outputs.ios_fingerprint_hash }}
+
+  publish_ios_update:
+    name: OTA update (iOS)
+    needs: [get_ios_build]
+    if: ${{ needs.get_ios_build.outputs.build_id }}
+    type: update
+    environment: production
+    env:
+      IOS_BUNDLE_IDENTIFIER: com.beatset.app
+    params:
+      channel: production
+      platform: ios
+      message: ${{ github.commit_message || 'OTA update (fingerprint unchanged)' }}
+
+  build_ios:
+    name: Build iOS
+    needs: [get_ios_build]
+    if: ${{ !needs.get_ios_build.outputs.build_id }}
+    type: build
+    params:
+      platform: ios
+      profile: production
+
+  testflight_ios:
+    name: Upload to TestFlight
+    needs: [build_ios]
+    type: testflight
+    params:
+      build_id: ${{ needs.build_ios.outputs.build_id }}
+      profile: production
+      # TestFlight processing only — not App Store Review.
+      submit_beta_review: false
+      changelog: ${{ github.commit_message || 'Native binary for TestFlight (Path A / Beatset)' }}

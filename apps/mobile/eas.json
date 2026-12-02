@@ -25,7 +25,11 @@
     },
     "production": {
       "autoIncrement": true,
-      "channel": "production"
+      "channel": "production",
+      "environment": "production",
+      "env": {
+        "IOS_BUNDLE_IDENTIFIER": "com.beatset.app"
+      }
     },
     "production-apk": {
       "extends": "production",
