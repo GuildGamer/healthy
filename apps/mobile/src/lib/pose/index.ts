@@ -39,6 +39,19 @@ export {
   QuickPoseThresholdCounter,
 } from './quickpose-threshold-counter';
 export {
+  PUSHUP_GO_ALL_THE_WAY_DOWN,
+  PUSHUP_RETURN_FRACTION,
+  PUSHUP_RETURN_HOLD_MS,
+  PUSHUP_SHALLOW_PROMPT_MS,
+  PUSHUP_TOP_BAND,
+  PUSHUP_TOP_STILL_EPSILON,
+  PUSHUP_TOP_STILL_MS,
+  PushupReturnGate,
+  minShoulderDropForBody,
+  type PushupReturnGateDecision,
+  type PushupReturnGateTickInput,
+} from './pushup-return-gate';
+export {
   QUICKPOSE_PUSHUP_FEATURE,
   QUICKPOSE_PUSHUP_FEATURES,
   snapshotFromQuickPose,

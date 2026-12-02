@@ -74,6 +74,25 @@ export class QuickPoseThresholdCounter {
     return this.state;
   }
 
+  /**
+   * Clear an armed half-rep without counting — used when a shallow top pump
+   * crossed enter/exit without real shoulder travel.
+   */
+  abandon(): QuickPoseCountState {
+    if (this.state.isEntered) {
+      this.state = poseComplete(this.state.count);
+    }
+    return this.state;
+  }
+
+  get isEntered(): boolean {
+    return this.state.isEntered;
+  }
+
+  get countValue(): number {
+    return this.state.count;
+  }
+
   reset(): void {
     this.state = poseComplete(0);
     this.lastCompleteAtMs = 0;

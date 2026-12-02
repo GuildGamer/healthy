@@ -138,6 +138,8 @@ export function quickPoseFraming(input: {
 
 /** Shown when a half-rep is armed but nothing else is coaching. */
 export const POSE_COME_ALL_THE_WAY_UP = 'Come all the way up.';
+/** Shown after a shallow top pump that never left the plank. */
+export const POSE_GO_ALL_THE_WAY_DOWN = 'Go all the way down.';
 
 /**
  * Whether this frame may move the rep counter. Needs a body reading from
@@ -176,17 +178,22 @@ export function snapshotFromQuickPose(input: {
   framingFeedback: string | null;
   stanceFeedback: string | null;
   counter: QuickPoseCountState;
+  /** Native return-gate shallow-top prompt. */
+  showGoAllTheWayDown?: boolean;
 }): PushupCounterSnapshot {
   const framing = quickPoseFraming({
     measure: input.measure,
     insideMeasure: input.insideMeasure,
   });
   const downness = input.measure ?? 0;
-  // While a half-rep is armed, lock-out coaching beats form/stance so a short
-  // pump is told to finish. Framing still wins — they must stay readable.
-  const coachPrompt = input.counter.isEntered
-    ? (input.framingFeedback ?? POSE_COME_ALL_THE_WAY_UP)
-    : (input.formFeedback ?? input.framingFeedback ?? input.stanceFeedback);
+  // Framing first, then lock-out / shallow-top, then form/stance.
+  const coachPrompt = input.framingFeedback
+    ? input.framingFeedback
+    : input.counter.isEntered
+      ? POSE_COME_ALL_THE_WAY_UP
+      : input.showGoAllTheWayDown
+        ? POSE_GO_ALL_THE_WAY_DOWN
+        : (input.formFeedback ?? input.stanceFeedback);
 
   return {
     count: input.counter.count,

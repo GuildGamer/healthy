@@ -7,6 +7,7 @@ final class PoseCountEngine {
   static let insideReps = 0.95
   static let insideHold = 0.88
   static let comeAllTheWayUp = "Come all the way up."
+  static let goAllTheWayDown = PushupReturnGate.goAllTheWayDown
 
   private static let lungesFeatures = ["fitness.lunges.left", "fitness.lunges.right"]
   private static let featureByMetric: [String: String] = [
@@ -41,6 +42,7 @@ final class PoseCountEngine {
   private var counter = ThresholdCounter.forMetric("pushups")
   private var hold = HoldTimer()
   private var subjectLock = SubjectLock()
+  private var returnGate = PushupReturnGate()
   private var lastOkStance = false
   private var lastTickMs: Int64 = 0
 
@@ -108,26 +110,49 @@ final class PoseCountEngine {
     let lockFeedback: String? =
       (landmarksAvailable && frame != nil && stanceOk && !lock.isLocked)
       ? SubjectLock.coachPrompt : nil
-    if let measure,
-      lock.mayFeedCounter,
-      Self.shouldCountPoseRep(
-        measure: measure,
-        insideMeasure: insideMeasure,
-        finishingRep: finishingRep,
-        stanceOk: stanceOk,
-        finishingStanceOk: lastOkStance
-      )
-    {
-      counter.tick(value: measure, nowMs: nowMs)
+    var showGoAllTheWayDown = false
+    if let measure {
+      let mayFeed =
+        lock.mayFeedCounter
+        && Self.shouldCountPoseRep(
+          measure: measure,
+          insideMeasure: insideMeasure,
+          finishingRep: finishingRep,
+          stanceOk: stanceOk,
+          finishingStanceOk: lastOkStance
+        )
+      if metric == "pushups" {
+        let decision = returnGate.tick(
+          measure: measure,
+          shoulderY: PushupReturnGate.shoulderY(from: frame),
+          bodyExtent: PushupReturnGate.bodyExtent(from: frame),
+          nowMs: nowMs,
+          isEntered: finishingRep,
+          mayDecide: mayFeed
+        )
+        showGoAllTheWayDown = decision.showGoAllTheWayDown
+        if mayFeed {
+          if decision.abandon {
+            counter.abandon()
+          } else if let feed = decision.feedMeasure {
+            counter.tick(value: feed, nowMs: nowMs)
+          }
+        }
+      } else if mayFeed {
+        counter.tick(value: measure, nowMs: nowMs)
+      }
     }
 
-    // While a half-rep is armed, lock-out coaching beats form/stance so a short
-    // pump is told to finish. Framing still wins — they must stay readable.
+    // Framing first, then lock-out / shallow-top coaches, then form/stance/lock.
     let coach: String?
-    if counter.isEntered {
-      coach = framingFeedback ?? Self.comeAllTheWayUp
+    if let framingFeedback {
+      coach = framingFeedback
+    } else if counter.isEntered {
+      coach = Self.comeAllTheWayUp
+    } else if showGoAllTheWayDown {
+      coach = Self.goAllTheWayDown
     } else {
-      coach = formFeedback ?? framingFeedback ?? (stanceFeedback ?? lockFeedback)
+      coach = formFeedback ?? stanceFeedback ?? lockFeedback
     }
 
     return Snapshot(
@@ -145,6 +170,7 @@ final class PoseCountEngine {
     counter = ThresholdCounter.forMetric(metric)
     hold = HoldTimer()
     subjectLock.reset()
+    returnGate.reset()
   }
 
   private func exerciseMeasure(_ results: [String: Double]) -> Double? {

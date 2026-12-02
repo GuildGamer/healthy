@@ -30,6 +30,11 @@ internal class ThresholdCounter(
     return countChanged
   }
 
+  /** Clear an armed half-rep without counting (shallow top pump). */
+  fun abandon() {
+    isEntered = false
+  }
+
   fun reset() {
     count = 0
     isEntered = false

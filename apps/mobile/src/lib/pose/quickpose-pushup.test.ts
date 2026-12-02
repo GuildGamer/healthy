@@ -52,7 +52,7 @@ describe('snapshotFromQuickPose', () => {
     expect(snapshot.coachPrompt).toBe('Move into the box');
   });
 
-  it('surfaces form feedback for the HUD', () => {
+  it('keeps framing ahead of form when not in a half-rep', () => {
     const snapshot = snapshotFromQuickPose({
       measure: 0.4,
       insideMeasure: 1,
@@ -62,8 +62,35 @@ describe('snapshotFromQuickPose', () => {
       counter: { type: 'poseComplete', count: 1, isEntered: false },
     });
 
-    expect(snapshot.coachPrompt).toBe('Lower your hips');
+    expect(snapshot.coachPrompt).toBe('Move into the box');
     expect(snapshot.phase).toBe('up');
+  });
+
+  it('surfaces form feedback when framing is quiet', () => {
+    const snapshot = snapshotFromQuickPose({
+      measure: 0.4,
+      insideMeasure: 1,
+      formFeedback: 'Lower your hips',
+      framingFeedback: null,
+      stanceFeedback: 'Get into position',
+      counter: { type: 'poseComplete', count: 1, isEntered: false },
+    });
+
+    expect(snapshot.coachPrompt).toBe('Lower your hips');
+  });
+
+  it('surfaces the shallow-top coach after a refused top pump', () => {
+    const snapshot = snapshotFromQuickPose({
+      measure: 0.2,
+      insideMeasure: 1,
+      formFeedback: null,
+      framingFeedback: null,
+      stanceFeedback: null,
+      showGoAllTheWayDown: true,
+      counter: { type: 'poseComplete', count: 0, isEntered: false },
+    });
+
+    expect(snapshot.coachPrompt).toBe('Go all the way down.');
   });
 
   it('surfaces stance feedback when form and framing are quiet', () => {

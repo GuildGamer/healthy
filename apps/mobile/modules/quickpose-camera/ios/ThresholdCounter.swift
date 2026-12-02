@@ -44,6 +44,11 @@ final class ThresholdCounter {
     return countChanged
   }
 
+  /// Clear an armed half-rep without counting (shallow top pump).
+  func abandon() {
+    isEntered = false
+  }
+
   func reset() {
     count = 0
     isEntered = false

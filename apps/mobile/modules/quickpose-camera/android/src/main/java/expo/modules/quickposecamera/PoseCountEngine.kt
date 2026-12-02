@@ -17,6 +17,7 @@ internal class PoseCountEngine {
   private var counter = ThresholdCounter.forMetric(metric)
   private var hold = HoldTimer()
   private var subjectLock = SubjectLock()
+  private var returnGate = PushupReturnGate()
   private var lastOkStance = false
   private var lastTickMs = 0L
 
@@ -90,27 +91,47 @@ internal class PoseCountEngine {
       } else {
         null
       }
-    if (
-      measure != null &&
+    var showGoAllTheWayDown = false
+    if (measure != null) {
+      val mayFeed =
         lock.mayFeedCounter &&
-        shouldCountPoseRep(
-          measure = measure,
-          insideMeasure = insideMeasure,
-          finishingRep = finishingRep,
-          stanceOk = stanceOk,
-          finishingStanceOk = lastOkStance,
-        )
-    ) {
-      counter.tick(measure, nowMs)
+          shouldCountPoseRep(
+            measure = measure,
+            insideMeasure = insideMeasure,
+            finishingRep = finishingRep,
+            stanceOk = stanceOk,
+            finishingStanceOk = lastOkStance,
+          )
+      if (metric == "pushups") {
+        val decision =
+          returnGate.tick(
+            measure = measure,
+            shoulderY = PushupReturnGate.shoulderY(frame),
+            bodyExtent = PushupReturnGate.bodyExtent(frame),
+            nowMs = nowMs,
+            isEntered = finishingRep,
+            mayDecide = mayFeed,
+          )
+        showGoAllTheWayDown = decision.showGoAllTheWayDown
+        if (mayFeed) {
+          if (decision.abandon) {
+            counter.abandon()
+          } else if (decision.feedMeasure != null) {
+            counter.tick(decision.feedMeasure, nowMs)
+          }
+        }
+      } else if (mayFeed) {
+        counter.tick(measure, nowMs)
+      }
     }
 
-    // While a half-rep is armed, lock-out coaching beats form/stance so a short
-    // pump is told to finish. Framing still wins — they must stay readable.
+    // Framing first, then lock-out / shallow-top coaches, then form/stance/lock.
     val coach =
-      if (counter.isEntered) {
-        framingFeedback ?: COME_ALL_THE_WAY_UP
-      } else {
-        formFeedback ?: framingFeedback ?: (stanceFeedback ?: lockFeedback)
+      when {
+        framingFeedback != null -> framingFeedback
+        counter.isEntered -> COME_ALL_THE_WAY_UP
+        showGoAllTheWayDown -> GO_ALL_THE_WAY_DOWN
+        else -> formFeedback ?: stanceFeedback ?: lockFeedback
       }
 
     return Snapshot(
@@ -131,6 +152,7 @@ internal class PoseCountEngine {
     counter = ThresholdCounter.forMetric(metric)
     hold = HoldTimer()
     subjectLock.reset()
+    returnGate.reset()
   }
 
   private fun exerciseMeasure(results: Map<String, Double>): Double? {
@@ -192,6 +214,7 @@ internal class PoseCountEngine {
     const val INSIDE_REPS = 0.95
     const val INSIDE_HOLD = 0.88
     const val COME_ALL_THE_WAY_UP = "Come all the way up."
+    const val GO_ALL_THE_WAY_DOWN = PushupReturnGate.GO_ALL_THE_WAY_DOWN
 
     private val LUNGES_FEATURES = listOf("fitness.lunges.left", "fitness.lunges.right")
 

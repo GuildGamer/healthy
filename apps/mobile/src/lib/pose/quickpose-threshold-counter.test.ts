@@ -67,4 +67,16 @@ describe('QuickPoseThresholdCounter', () => {
 
     expect(counter.count(0.2, t0 + QUICKPOSE_MIN_REP_INTERVAL_MS + 20).count).toBe(2);
   });
+
+  it('abandons an armed half-rep without counting', () => {
+    const counter = new QuickPoseThresholdCounter({
+      enterThreshold: QUICKPOSE_PUSHUP_ENTER_THRESHOLD,
+      exitThreshold: QUICKPOSE_PUSHUP_EXIT_THRESHOLD,
+    });
+
+    expect(counter.count(0.75).type).toBe('poseEntered');
+    expect(counter.abandon().type).toBe('poseComplete');
+    expect(counter.state.count).toBe(0);
+    expect(counter.state.isEntered).toBe(false);
+  });
 });
