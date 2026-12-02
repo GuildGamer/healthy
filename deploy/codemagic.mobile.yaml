@@ -1,5 +1,9 @@
 # Copied to repo root as codemagic.yaml on `make sync-deploy-mobile`.
 # Setup steps: docs/codemagic-ios.md
+#
+# Trigger this workflow from Codemagic on healthy-mobile branch **staging**
+# only (Kwoopnan / friend ASC, com.healthyapp.tfpreview).
+# Path A / Kizito store builds use EAS on branch **prod** — not this file.
 
 workflows:
   ios-testflight:

@@ -1,9 +1,9 @@
 # Path A (Beatset / Kizito) → TestFlight or OTA.
-# Friend Codemagic / com.healthyapp.tfpreview is a separate pipeline — do not
-# point this workflow at that team.
+# Trigger: healthy-mobile branch **prod** only.
+# Friend Codemagic (Kwoopnan / com.healthyapp.tfpreview) watches **staging** —
+# never share this workflow’s Apple team or trigger branch with that pipeline.
 #
-# Runs on healthy-mobile `dev` when the Expo project is linked to that GitHub
-# repo. Manual: `eas workflow:run .eas/workflows/deploy-testflight.yml`
+# Manual: `eas workflow:run .eas/workflows/deploy-testflight.yml`
 #
 # Decision: fingerprint → if a production iOS build already exists for that
 # hash, publish an EAS Update; otherwise build and upload to TestFlight only
@@ -13,7 +13,7 @@ name: Deploy Path A to TestFlight
 
 on:
   push:
-    branches: ['dev']
+    branches: ['prod']
   workflow_dispatch: {}
 
 jobs:

@@ -44,5 +44,10 @@ When the human says **push**, follow `docs/deploy.md`: land on integration
 branch **`dev`**, push `GuildGamer/healthy`, then `make push-sync` (API + mobile
 satellites → `origin/dev`). Do not stop at monorepo-only push unless they say so.
 
-Keep Apple teams separate: store Path A (`com.beatset.app`, Kizito) vs friend
-Codemagic (`com.healthyapp.tfpreview`).
+Promote mobile CI explicitly:
+- **`make push-sync-prod`** → Kizito Path A EAS (`healthy-mobile` `prod`,
+  `com.beatset.app`)
+- **`make push-sync-staging`** → Kwoopnan Codemagic (`healthy-mobile` `staging`,
+  `com.healthyapp.tfpreview`)
+
+Never point Codemagic at `prod` or Path A EAS at `staging`.

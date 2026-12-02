@@ -1,6 +1,6 @@
 SHELL := /bin/bash
 
-.PHONY: help install up down logs migrate migrate-deploy seed api mobile ios android website admin e2e-website build typecheck test test-integration openapi openapi-check split-repos sync-brand-tokens sync-deploy-api sync-deploy-mobile push-sync lane-b lane-b-stop lane-b-restart lane-b-status lane-b-logs
+.PHONY: help install up down logs migrate migrate-deploy seed api mobile ios android website admin e2e-website build typecheck test test-integration openapi openapi-check split-repos sync-brand-tokens sync-deploy-api sync-deploy-mobile push-sync push-sync-staging push-sync-prod lane-b lane-b-stop lane-b-restart lane-b-status lane-b-logs
 
 help:
 	@echo "Available targets:"; grep -E '^[a-zA-Z0-9_-]+:' Makefile | cut -d: -f1 | sort
@@ -115,7 +115,9 @@ sync-brand-tokens:
 	@echo "+ bash scripts/sync-brand-tokens.sh"
 	@bash scripts/sync-brand-tokens.sh
 
-# Deploy satellites (GuildGamer/healthy-api, healthy-mobile) → origin/dev — see docs/deploy.md
+# Deploy satellites (GuildGamer/healthy-api, healthy-mobile) — see docs/deploy.md
+# Default branch for sync is `dev` (DEPLOY_SYNC_BRANCH). Path A EAS watches
+# mobile `prod`; Codemagic (Kwoopnan) watches mobile `staging`.
 sync-deploy-api:
 	@echo "+ bash scripts/sync-deploy-repo.sh api --create --push"
 	@bash scripts/sync-deploy-repo.sh api --create --push
@@ -128,3 +130,13 @@ push-sync:
 	@echo "+ make sync-deploy-api && make sync-deploy-mobile"
 	@$(MAKE) sync-deploy-api
 	@$(MAKE) sync-deploy-mobile
+
+# Friend TestFlight (Kwoopnan / Codemagic) — healthy-mobile staging only.
+push-sync-staging:
+	@echo "+ DEPLOY_SYNC_BRANCH=staging make sync-deploy-mobile"
+	@DEPLOY_SYNC_BRANCH=staging bash scripts/sync-deploy-repo.sh mobile --create --push
+
+# Path A store / Kizito EAS — healthy-mobile prod only.
+push-sync-prod:
+	@echo "+ DEPLOY_SYNC_BRANCH=prod make sync-deploy-mobile"
+	@DEPLOY_SYNC_BRANCH=prod bash scripts/sync-deploy-repo.sh mobile --create --push

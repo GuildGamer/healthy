@@ -57,16 +57,18 @@ Mark secrets as **Secret**.
 
 ## 4. Push the config and build
 
-From the monorepo:
+From the monorepo (friend / Kwoopnan lane only):
 
 ```bash
-make sync-deploy-mobile
+make push-sync-staging
 ```
 
-Then in Codemagic:
+In Codemagic, watch GitHub branch **`staging`** on `GuildGamer/healthy-mobile`
+(not `dev`, not `prod` — those are for integration and Kizito Path A / EAS).
 
-1. Branch **main** → **Check for configuration files**.
-2. Start workflow **iOS TestFlight (friend account)**.
+1. Branch **staging** → **Check for configuration files**.
+2. Start workflow **iOS TestFlight (friend account)** (or auto-build on push to
+   `staging`).
 
 ## 5. After a green build
 

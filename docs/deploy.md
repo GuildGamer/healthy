@@ -33,13 +33,23 @@ make push-sync   # sync api + mobile satellites to origin/dev
 |------|----------------|------|
 | [GuildGamer/healthy](https://github.com/GuildGamer/healthy) | `dev` | Source of truth |
 | [GuildGamer/healthy-api](https://github.com/GuildGamer/healthy-api) | `dev` | Render / API deploy |
-| [GuildGamer/healthy-mobile](https://github.com/GuildGamer/healthy-mobile) | `dev` | EAS / Codemagic |
+| [GuildGamer/healthy-mobile](https://github.com/GuildGamer/healthy-mobile) | `dev` | Integration sync; promote to `staging` / `prod` for CI |
 | [GuildGamer/healthy-website](https://github.com/GuildGamer/healthy-website) | `dev` | Marketing site |
 
 `main` may still exist for historical deploys; **do not** treat it as the
-integration branch. Point Render, EAS, and Codemagic at **`dev`**.
+integration branch. Day-to-day sync lands on **`dev`**. Mobile CI branches:
 
-Override satellite branch only if needed: `DEPLOY_SYNC_BRANCH=main make sync-deploy-api`.
+| Branch on `healthy-mobile` | Who / tool | Bundle |
+|----------------------------|------------|--------|
+| **`prod`** | Kizito Path A — EAS `deploy-testflight.yml` | `com.beatset.app` |
+| **`staging`** | Kwoopnan friend — Codemagic | `com.healthyapp.tfpreview` |
+| **`dev`** | Sync target only (no TF auto-deploy) | — |
+
+```bash
+make push-sync            # api + mobile → origin/dev
+make push-sync-staging    # mobile → origin/staging (Codemagic / Kwoopnan)
+make push-sync-prod       # mobile → origin/prod (EAS / Kizito)
+```
 
 ## Environments
 
@@ -94,50 +104,48 @@ Mixing teams (wrong Dist cert, wrong push key Team ID, wrong ASC API key) fails
 signing or uploads. If a prompt shows a Team ID that is not the one you intend,
 stop and reselect.
 
-## Usual ship loop (store iOS)
+## Usual ship loop (store iOS — Kizito)
 
-1. Land work on monorepo `dev` → **push** (monolith + satellite sync).
-2. Confirm Render (or API host) tracks `healthy-api` **`dev`** and has migrated.
-3. Seed / verify prod catalog if needed (membership NG + `*` prices, Apple SKU).
-4. **CI (preferred):** after `healthy-mobile` `dev` updates, EAS Workflow
+1. Land work on monorepo `dev` → **push** (monolith + `make push-sync`).
+2. Confirm Render tracks `healthy-api` **`dev`** and has migrated.
+3. Seed / verify prod catalog if needed.
+4. Promote mobile to Path A CI: **`make push-sync-prod`** (writes `healthy-mobile`
+   **`prod`**). EAS Workflow
    [`.eas/workflows/deploy-testflight.yml`](../apps/mobile/.eas/workflows/deploy-testflight.yml)
-   fingerprints the project:
-   - **Same native fingerprint as an existing production iOS build** →
-     `eas update` on channel `production` (OTA).
-   - **New fingerprint** → `eas build` (production) → TestFlight upload only
-     (not App Store Review).
-5. Smoke the TestFlight build ([`store-compliance.md`](store-compliance.md)).
-6. ASC → attach build → **Submit for Review** (still human).
+   then:
+   - **Same fingerprint as an existing production iOS build** → OTA (`production`)
+   - **New fingerprint** → production build → TestFlight only (not App Review)
+5. Smoke TestFlight ([`store-compliance.md`](store-compliance.md)).
+6. ASC → attach build → **Submit for Review** (human).
 
-Manual fallback (same Path A ids):
+### Friend TestFlight (Kwoopnan)
 
-```bash
-cd apps/mobile
-IOS_BUNDLE_IDENTIFIER=com.beatset.app eas build --profile production --platform ios
-eas submit --platform ios --latest
-# or OTA when fingerprint matches:
-IOS_BUNDLE_IDENTIFIER=com.beatset.app eas update --channel production --message "…"
-```
+1. `make push-sync-staging` → `healthy-mobile` **`staging`**
+2. Codemagic workflow **iOS TestFlight (friend account)** on branch **`staging`**
+   (`com.healthyapp.tfpreview`) — see [`codemagic-ios.md`](codemagic-ios.md).
 
-### EAS Workflow setup (once)
+### EAS Workflow setup (once — Kizito)
 
-1. Expo dashboard → project **healthy** → connect GitHub repo
-   **`GuildGamer/healthy-mobile`** (not only the monorepo).
-2. Ensure EAS **production** environment has `IOS_BUNDLE_IDENTIFIER=com.beatset.app`
-   (also set in `eas.json` production `env` for Path A).
-3. ASC API key / Apple credentials for Kizito Path A already usable by EAS Submit.
-4. Pushes to satellite `dev` (via `make sync-deploy-mobile`) trigger the workflow.
-   Manual: `eas workflow:run .eas/workflows/deploy-testflight.yml` from `apps/mobile`.
+1. Expo → **healthy** → connect GitHub **`GuildGamer/healthy-mobile`**.
+2. EAS **production** env: `IOS_BUNDLE_IDENTIFIER=com.beatset.app` (also in
+   `eas.json` production `env`).
+3. Apple credentials = Kizito Path A for EAS Submit / TestFlight job.
+4. Workflow runs on satellite **`prod`** pushes (`make push-sync-prod`), or
+   `eas workflow:run .eas/workflows/deploy-testflight.yml`.
 
-Friend Codemagic (`com.healthyapp.tfpreview`) stays separate — see
-[`codemagic-ios.md`](codemagic-ios.md).
+### Codemagic setup (once — Kwoopnan)
 
-OTA / channels detail: [`releases.md`](releases.md).
+In Codemagic, set the app to watch **`staging`** only (not `dev` / `prod`).
+Refresh config after sync. Details: [`codemagic-ios.md`](codemagic-ios.md).
+
+OTA / channels: [`releases.md`](releases.md).
 
 ## Make targets
 
 ```bash
-make sync-deploy-api      # sync + push healthy-api → origin/dev
-make sync-deploy-mobile   # sync + push healthy-mobile → origin/dev
-make push-sync            # both satellites
+make sync-deploy-api       # healthy-api → origin/dev
+make sync-deploy-mobile    # healthy-mobile → origin/dev
+make push-sync             # both → origin/dev
+make push-sync-staging     # healthy-mobile → origin/staging (Codemagic)
+make push-sync-prod        # healthy-mobile → origin/prod (EAS Path A)
 ```
