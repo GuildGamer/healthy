@@ -30,6 +30,8 @@ workflows:
         # blanks the group value before the lookup runs.
         IOS_BUNDLE_IDENTIFIER: com.healthyapp.tfpreview
         ANDROID_PACKAGE: com.healthyapp.tfpreview
+        # Staging invites live on stage.beatset.tech. Do not claim beatset.tech.
+        LINK_HOST: stage.beatset.tech
         # The staging profile "healthy app" has no Sign in with Apple capability.
         # 0 drops the entitlement and hides the button for this TestFlight only.
         # Delete this line for a team whose App ID includes the capability.
@@ -80,11 +82,13 @@ workflows:
           export IOS_BUNDLE_IDENTIFIER
           export ANDROID_PACKAGE
           export IOS_BUILD_NUMBER
+          export LINK_HOST
           # This workflow's profile ("healthy app") has no Sign in with Apple
           # capability. Set the flag here so an environment group cannot turn
           # the entitlement back on before prebuild.
           export EXPO_PUBLIC_APPLE_SIGN_IN=0
           echo "Sign in with Apple entitlement: off (staging profile)."
+          echo "Universal link host: ${LINK_HOST}"
           npx expo prebuild --platform ios --clean
       - name: Install CocoaPods
         script: |

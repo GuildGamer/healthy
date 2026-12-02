@@ -1,20 +1,33 @@
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
 /**
- * Host for universal / app links. New invites use `beatset.tech` with no
- * redirect: iOS and Android will not open the app from a link that redirects.
- * `www.gethealthyapp.com` stays claimed so links already sent still open the
- * app. `/match/<token>` mirrors `app/match/[token]`. `/progress/report` is the
+ * Host for universal / app links. Production invites use `beatset.tech` with
+ * no redirect: iOS and Android will not open the app from a link that redirects.
+ * Staging uses `stage.beatset.tech` so that binary cannot claim production
+ * invites. Override with `LINK_HOST` before prebuild.
+ *
+ * Production also claims the previous site and `www` so links already sent
+ * still open the app. A non-production host claims only itself.
+ *
+ * `/match/<token>` mirrors `app/match/[token]`. `/progress/report` is the
  * recap email. `/app/progress/report` is the path older mail used; `path` is
  * exact so it does not also claim `/progress/reports`. `/open` is the quiet
  * recap CTA onto today's deck.
  *
  * `associatedDomains` and `intentFilters` are native. They apply only after
- * a new dev-client build (`make ios` / `make android`), not an EAS Update.
+ * a new native build (`make ios` / `make android` / Codemagic / EAS), not an
+ * EAS Update.
  */
-const LINK_HOST = 'beatset.tech';
-const LEGACY_LINK_HOST = 'www.gethealthyapp.com';
-const LINK_HOSTS = [LINK_HOST, LEGACY_LINK_HOST] as const;
+const PRODUCTION_LINK_HOST = 'beatset.tech';
+const LINK_HOST = process.env.LINK_HOST?.trim() || PRODUCTION_LINK_HOST;
+const PRODUCTION_LINK_HOSTS = [
+  PRODUCTION_LINK_HOST,
+  'www.beatset.tech',
+  'www.gethealthyapp.com',
+  'gethealthyapp.com',
+] as const;
+const LINK_HOSTS: readonly string[] =
+  LINK_HOST === PRODUCTION_LINK_HOST ? PRODUCTION_LINK_HOSTS : [LINK_HOST];
 /** Trailing slash matters: without it Android would also claim `/matches/...`. */
 const MATCH_INVITE_PATH_PREFIX = '/match/';
 const PROOF_VERIFY_PATH_PREFIX = '/v/';
@@ -361,6 +374,12 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     },
     /** False only on a staging binary whose profile cannot sign Sign in with Apple. */
     appleSignInEnabled: APPLE_SIGN_IN_ENABLED,
+    /**
+     * Hosts this binary claims for universal / app links. JS invite, open, and
+     * report parsers read this so a staging install accepts stage.beatset.tech
+     * and rejects production hosts. Missing at runtime falls back to production.
+     */
+    linkHosts: [...LINK_HOSTS],
     /**
      * Numeric App Store id (not the bundle id). Required for the Profile
      * “Rate the app” write-review deep link on iOS. Leave unset until listed.

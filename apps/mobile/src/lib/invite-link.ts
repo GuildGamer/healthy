@@ -1,23 +1,16 @@
 /**
  * Maps an invite URL onto `app/match/[token]`.
  *
- * New shares are `https://beatset.tech/match/<token>`. `www.beatset.tech` is
- * accepted if a link arrives that way. The previous site stays accepted so
- * invites already sent still open the app. `healthy://` is only the fallback
- * the website fires from inside a webview.
+ * New shares are `https://<link-host>/match/<token>`. Production also accepts
+ * the previous site and www. Staging binaries accept only stage.beatset.tech.
+ * `healthy://` is only the fallback the website fires from inside a webview.
  */
 
-const CANONICAL_INVITE_HOST = 'beatset.tech';
+import { acceptedLinkHosts } from './link-hosts';
+
 const APP_SCHEME = 'healthy:';
 const TOKEN_PATTERN = /^[A-Za-z0-9_-]{8,64}$/;
 const INVITE_PATH_PATTERN = /^\/match\/([A-Za-z0-9_-]{8,64})\/?$/;
-
-const INVITE_HOSTS = new Set([
-  CANONICAL_INVITE_HOST,
-  'www.beatset.tech',
-  'www.gethealthyapp.com',
-  'gethealthyapp.com',
-]);
 
 export function inviteHrefFromUrl(value: string): `/match/${string}` | null {
   const url = parseUrl(value);
@@ -54,7 +47,7 @@ function tokenFromInviteUrl(url: URL): string | null {
 }
 
 function tokenFromWebInvite(url: URL): string | null {
-  if (!INVITE_HOSTS.has(url.hostname)) {
+  if (!acceptedLinkHosts().has(url.hostname)) {
     return null;
   }
 

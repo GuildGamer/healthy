@@ -1,23 +1,18 @@
 /**
  * Maps a recap email link onto `app/progress/report`.
  *
- * New mail uses `https://beatset.tech/progress/report`. Mail already sent used
- * the previous host and `/app/progress/report`; both still open. `healthy://`
- * is the fallback the website fires when the universal link stays in the browser.
+ * New mail uses `https://<link-host>/progress/report`. Mail already sent used
+ * the previous host and `/app/progress/report`; both still open on production
+ * binaries. `healthy://` is the fallback the website fires when the universal
+ * link stays in the browser.
  */
 
-const CANONICAL_HOST = 'beatset.tech';
+import { acceptedLinkHosts, canonicalLinkHost } from './link-hosts';
+
 const APP_SCHEME = 'healthy:';
 const DAY_KEY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const PERIODS = new Set(['week', 'month', 'year']);
 const REPORT_PATHS = new Set(['/progress/report', '/app/progress/report']);
-
-const HOSTS = new Set([
-  CANONICAL_HOST,
-  'www.beatset.tech',
-  'www.gethealthyapp.com',
-  'gethealthyapp.com',
-]);
 
 type ReportPeriod = 'week' | 'month' | 'year';
 
@@ -91,7 +86,10 @@ function reportUrl(value: string): URL | null {
   }
 
   if (url.protocol === 'https:' || url.protocol === 'http:') {
-    if (!HOSTS.has(url.hostname) || !REPORT_PATHS.has(normalizePath(url.pathname))) {
+    if (
+      !acceptedLinkHosts().has(url.hostname) ||
+      !REPORT_PATHS.has(normalizePath(url.pathname))
+    ) {
       return null;
     }
 
@@ -113,7 +111,7 @@ function reportUrl(value: string): URL | null {
 function reportUrlFromPath(value: string): URL | null {
   let url: URL;
   try {
-    url = new URL(value, `https://${CANONICAL_HOST}`);
+    url = new URL(value, `https://${canonicalLinkHost()}`);
   } catch {
     return null;
   }

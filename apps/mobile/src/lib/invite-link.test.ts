@@ -1,8 +1,22 @@
 import { inviteHrefFromUrl } from './invite-link';
 
+jest.mock('expo-constants', () => ({
+  expoConfig: {
+    extra: {} as Record<string, unknown>,
+  },
+}));
+
+const constants = require('expo-constants') as {
+  expoConfig: { extra: Record<string, unknown> };
+};
+
 const TOKEN = 'abc_token-1';
 
 describe('inviteHrefFromUrl', () => {
+  afterEach(() => {
+    constants.expoConfig.extra = {};
+  });
+
   it('maps the shared https invite to the join route', () => {
     expect(inviteHrefFromUrl(`https://beatset.tech/match/${TOKEN}`)).toBe(`/match/${TOKEN}`);
   });
@@ -12,6 +26,14 @@ describe('inviteHrefFromUrl', () => {
       `/match/${TOKEN}`,
     );
     expect(inviteHrefFromUrl(`https://gethealthyapp.com/match/${TOKEN}`)).toBe(`/match/${TOKEN}`);
+  });
+
+  it('maps a staging invite when the binary claims that host', () => {
+    constants.expoConfig.extra = { linkHosts: ['stage.beatset.tech'] };
+    expect(inviteHrefFromUrl(`https://stage.beatset.tech/match/${TOKEN}`)).toBe(
+      `/match/${TOKEN}`,
+    );
+    expect(inviteHrefFromUrl(`https://beatset.tech/match/${TOKEN}`)).toBeNull();
   });
 
   it('tolerates a trailing slash', () => {

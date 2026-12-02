@@ -82,13 +82,23 @@ eas build:download --platform android --latest --output ~/Downloads/beatset-prod
 
 Smoke-test release candidates on real devices before promoting.
 
-### Friend TestFlight invites
+### Invite hosts (one host → one app)
 
-Invite links open the TestFlight build when `IOS_APP_ID` on the website lists
-both the store bundle (`TEAM.com.healthyapp.app`) and the friend preview
-(`TEAM.com.healthyapp.tfpreview`). Set `PUBLIC_TESTFLIGHT_URL` to the public
-TestFlight link so the invite page can walk recipients through install when the
-App Store listing is not live yet.
+Production and staging use separate websites so a tap cannot open the wrong
+install:
+
+| Env | Invite host | App that claims it | Website `IOS_APP_ID` |
+|-----|-------------|--------------------|----------------------|
+| Production | `https://beatset.tech` | `com.beatset.app` | `XK28VRMT3G.com.beatset.app` |
+| Staging | `https://stage.beatset.tech` | `com.healthyapp.tfpreview` | `<friend Team ID>.com.healthyapp.tfpreview` |
+
+Each host's association file must name only that env's app. The staging binary
+sets `LINK_HOST=stage.beatset.tech` at prebuild; production sets
+`LINK_HOST=beatset.tech`. Do not list both app IDs on one host.
+
+Until the store listings are live, leave `PUBLIC_APP_STORE_URL` and
+`PUBLIC_PLAY_STORE_URL` empty so both sites show the waitlist. There is no
+TestFlight install path on the website.
 
 ## API
 

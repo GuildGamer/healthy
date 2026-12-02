@@ -31,6 +31,7 @@ jobs:
     # Must match eas.json production env so OTA fingerprints match binaries.
     env:
       IOS_BUNDLE_IDENTIFIER: com.beatset.app
+      LINK_HOST: beatset.tech
 
   get_ios_build:
     name: Existing iOS build?
@@ -49,6 +50,7 @@ jobs:
     environment: production
     env:
       IOS_BUNDLE_IDENTIFIER: com.beatset.app
+      LINK_HOST: beatset.tech
     params:
       channel: production
       platform: ios

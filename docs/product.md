@@ -12,7 +12,7 @@ screen, push, and string either feeds that loop or gets out of its way.
 1. Host does a set (camera counts it).
 2. Host shares: "I did 40. Think you can beat me?"
 3. WhatsApp / Messages preview shows the name, score, rule, and deadline.
-4. Invite page gets the recipient into TestFlight or the app.
+4. Invite opens the app when installed, or the waitlist (later the store) when not.
 5. Sign-up asks for a first name only.
 6. Recipient is auto-joined and lands on "Beat 40".
 7. They do a set. The host gets "Ada just passed you".

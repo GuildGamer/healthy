@@ -1,20 +1,14 @@
 /**
  * Maps a quiet-recap `/open` link onto the day deck (`/(tabs)`).
  *
- * `https://beatset.tech/open` is the mail CTA. `healthy://open` is the
+ * `https://<link-host>/open` is the mail CTA. `healthy://open` is the
  * fallback the website fires when the universal link stays in the browser.
  */
 
-const CANONICAL_HOST = 'beatset.tech';
+import { acceptedLinkHosts, canonicalLinkHost } from './link-hosts';
+
 const APP_SCHEME = 'healthy:';
 const OPEN_PATH = '/open';
-
-const HOSTS = new Set([
-  CANONICAL_HOST,
-  'www.beatset.tech',
-  'www.gethealthyapp.com',
-  'gethealthyapp.com',
-]);
 
 export function openHrefFromUrl(value: string): '/(tabs)' | null {
   const url = openUrl(value.trim());
@@ -38,7 +32,7 @@ function openUrl(value: string): URL | null {
   }
 
   if (url.protocol === 'https:' || url.protocol === 'http:') {
-    if (!HOSTS.has(url.hostname) || normalizePath(url.pathname) !== OPEN_PATH) {
+    if (!acceptedLinkHosts().has(url.hostname) || normalizePath(url.pathname) !== OPEN_PATH) {
       return null;
     }
 
@@ -60,7 +54,7 @@ function openUrl(value: string): URL | null {
 function openUrlFromPath(value: string): URL | null {
   let url: URL;
   try {
-    url = new URL(value, `https://${CANONICAL_HOST}`);
+    url = new URL(value, `https://${canonicalLinkHost()}`);
   } catch {
     return null;
   }

@@ -28,7 +28,8 @@
       "channel": "production",
       "environment": "production",
       "env": {
-        "IOS_BUNDLE_IDENTIFIER": "com.beatset.app"
+        "IOS_BUNDLE_IDENTIFIER": "com.beatset.app",
+        "LINK_HOST": "beatset.tech"
       }
     },
     "production-apk": {

@@ -406,28 +406,30 @@ moving groups next to challenges is exactly when the mismatch becomes visible.
 
 ## Growth loop
 
-Invites are `https://beatset.tech/match/<token>`. That host must answer
-with HTTP 200 and no redirect, because a redirected URL cannot be a universal
-or app link. The path deliberately matches the app's
-`app/match/[token]` route, so the universal link resolves with no extra
-linking config, and the same URL is a real web page for anyone without the app.
+Production invites are `https://beatset.tech/match/<token>`. Staging invites
+are `https://stage.beatset.tech/match/<token>`. Each host must answer with
+HTTP 200 and no redirect, because a redirected URL cannot be a universal or
+app link. The path deliberately matches the app's `app/match/[token]` route,
+so the universal link resolves with no extra linking config, and the same URL
+is a real web page for anyone without the app.
 
 The URL is built server-side from `WEBSITE_URL` and handed to clients as
 `MatchBoard.inviteUrl`. No client composes an invite link, so a staging API
-cannot mint a production one.
+cannot mint a production one. The production binary claims only production
+hosts; the staging binary claims only `stage.beatset.tech`
+(`LINK_HOST` at prebuild).
 
-The web page is static and token-agnostic: it explains what a group challenge
-is and points at the store, or at the waitlist while the app is unlisted. It
-does not name the host. Personalising it would mean a public endpoint that
-turns a guessed token into someone's display name, and the conversion it buys
-is not worth that surface. A small script reads the token from the path and
+The web page points at the store once those URLs are set, or at the waitlist
+while the app is unlisted. A small script reads the token from the path and
 offers "Open in the app" by custom scheme, which is the recovery path when a
-link is opened inside a webview that swallows universal links.
+link is opened inside a webview that swallows universal links. Prefer the
+https link: `healthy://` cannot tell the two installs apart.
 
 Association files are generated from environment values (`IOS_APP_ID`,
-`ANDROID_SHA256_CERT_FINGERPRINTS`). Unset means the files claim nothing, so
-an unverifiable association degrades to the web page rather than breaking the
-link.
+`ANDROID_PACKAGE_NAME`, `ANDROID_SHA256_CERT_FINGERPRINTS`). Unset means the
+files claim nothing, so an unverifiable association degrades to the web page
+rather than breaking the link. Never put both the store and friend app IDs on
+the same host.
 
 Group creation and joining stay free. The invite link is the acquisition loop;
 gating it behind an entitlement would trade growth for a small amount of revenue.

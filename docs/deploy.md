@@ -53,17 +53,19 @@ make push-sync-prod       # mobile → origin/prod (EAS / Kizito)
 
 ## Environments
 
-| Env | API | Mobile binary | Seed flags (typical) |
-|-----|-----|---------------|----------------------|
-| **Local** | `localhost` / docker Postgres | Dev client | `SEED_DEV_FIXTURES=true`, `SEED_APPLE_PRODUCT_LIVE=false` |
-| **Staging** | `https://stage-api.beatset.tech` (or current staging host) | Internal / TestFlight preview | `SEED_DEV_FIXTURES=false`, live Apple product when ASC sandbox SKU exists |
-| **Production** | Production API host | Store / production TestFlight | `SEED_DEV_FIXTURES=false`, `SEED_APPLE_PRODUCT_LIVE=true`, Beatset bundle + IAP ids |
+| Env | API | Website / invites | Mobile binary | Seed flags (typical) |
+|-----|-----|-------------------|---------------|----------------------|
+| **Local** | `localhost` / docker Postgres | local or unset | Dev client | `SEED_DEV_FIXTURES=true`, `SEED_APPLE_PRODUCT_LIVE=false` |
+| **Staging** | `https://stage-api.beatset.tech` | `https://stage.beatset.tech` (`WEBSITE_URL`) | Friend TestFlight (`LINK_HOST=stage.beatset.tech`) | `SEED_DEV_FIXTURES=false`, live Apple product when ASC sandbox SKU exists |
+| **Production** | Production API host | `https://beatset.tech` | Store / production TestFlight (`LINK_HOST=beatset.tech`) | `SEED_DEV_FIXTURES=false`, `SEED_APPLE_PRODUCT_LIVE=true`, Beatset bundle + IAP ids |
 
 Rules:
 
-- One API base URL ↔ one mobile `EXPO_PUBLIC_API_URL` / `BETTER_AUTH_URL` pair.
+- One API base URL ↔ one mobile `EXPO_PUBLIC_API_URL` / `BETTER_AUTH_URL` pair ↔ one `WEBSITE_URL` / `LINK_HOST`.
 - Never point a store binary at staging, or a throwaway TestFlight id at prod
   membership products, without intending to.
+- One invite host claims one app. Do not put both `com.beatset.app` and
+  `com.healthyapp.tfpreview` in the same association file.
 - Catalog seed is **manual** (`DATABASE_URL=… pnpm --filter @product/db seed`).
   Migrations stay on pre-deploy (`prisma migrate deploy`) only — never seed on
   boot. See seed env vars in `.env.example`.
