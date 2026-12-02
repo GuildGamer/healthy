@@ -6,6 +6,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.ImageFormat
 import android.graphics.Matrix
+import android.graphics.PixelFormat
 import android.graphics.SurfaceTexture
 import android.hardware.camera2.CameraCaptureSession
 import android.hardware.camera2.CameraCharacteristics
@@ -21,11 +22,13 @@ import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
 import android.util.Log
+import android.util.Range
 import android.util.Size
 import android.view.Gravity
 import android.view.Surface
 import android.view.SurfaceHolder
 import android.view.SurfaceView
+import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.core.content.ContextCompat
@@ -37,6 +40,14 @@ import kotlin.coroutines.resumeWithException
 import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelChildren
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.suspendCancellableCoroutine
 
 /**
@@ -45,6 +56,10 @@ import kotlinx.coroutines.suspendCancellableCoroutine
  *
  * Targets: preview surface, ML SurfaceTexture, and an ImageReader for proof encoding.
  * Format: largest 16:9 size at or under 1920 wide (same helper QuickPose uses).
+ *
+ * The stickman overlay is a translucent media overlay above the preview so the
+ * person stays visible. The capture session rebinds when the preview surface is
+ * replaced after setFixedSize / layout.
  */
 internal class PoseCameraSession(
   context: Context,
@@ -53,7 +68,6 @@ internal class PoseCameraSession(
 ) : FrameLayout(context) {
   private val previewView = SurfaceView(context)
   private val overlayView = SurfaceView(context)
-  private val previewReady = CompletableDeferred<Surface>()
 
   private var cameraThread: HandlerThread? = null
   private var cameraHandler: Handler? = null
@@ -64,6 +78,14 @@ internal class PoseCameraSession(
   private var mlSurface: Surface? = null
   private var sensorOrientation = 0
   private var cameraSize = Size(1920, 1080)
+  private var targetFpsRange: Range<Int>? = null
+  private var boundPreviewSurface: Surface? = null
+  private var previewSurfaceWaiter: CompletableDeferred<Surface>? = null
+  @Volatile
+  private var latestPreviewSurface: Surface? = null
+  private val bindMutex = Mutex()
+  private val sessionScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+  private var rebindJob: Job? = null
   private val latestProofFrame = AtomicReference<ProofCameraFrame?>(null)
 
   var isRunning = false
@@ -74,17 +96,25 @@ internal class PoseCameraSession(
   var isCapturingProof = false
 
   init {
+    // Must run before the overlay surface is created (before addView).
+    overlayView.setZOrderMediaOverlay(true)
+    overlayView.holder.setFormat(PixelFormat.TRANSLUCENT)
+
     previewView.holder.addCallback(
       object : SurfaceHolder.Callback {
-        override fun surfaceCreated(holder: SurfaceHolder) {
-          if (!previewReady.isCompleted) {
-            previewReady.complete(holder.surface)
-          }
+        override fun surfaceCreated(holder: SurfaceHolder) = Unit
+
+        override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
+          if (width == 0 || height == 0) return
+          val surface = holder.surface ?: return
+          if (!surface.isValid) return
+          offerPreviewSurface(surface)
         }
 
-        override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) = Unit
-
-        override fun surfaceDestroyed(holder: SurfaceHolder) = Unit
+        override fun surfaceDestroyed(holder: SurfaceHolder) {
+          // Drop the binding so we do not keep writing to a dead surface.
+          boundPreviewSurface = null
+        }
       },
     )
     addView(
@@ -108,10 +138,7 @@ internal class PoseCameraSession(
     cameraThread = thread
     cameraHandler = Handler(thread.looper)
 
-    if (previewView.holder.surface?.isValid == true && !previewReady.isCompleted) {
-      previewReady.complete(previewView.holder.surface)
-    }
-    previewReady.await()
+    awaitLaidOut()
 
     val manager = context.getSystemService(Context.CAMERA_SERVICE) as CameraManager
     val cameraId = selectCameraId(manager, useFrontCamera)
@@ -120,8 +147,8 @@ internal class PoseCameraSession(
 
     val selected =
       getPreviewOutputSize(
-        previewView.width.coerceAtLeast(1),
-        previewView.height.coerceAtLeast(1),
+        width.coerceAtLeast(1),
+        height.coerceAtLeast(1),
         characteristics,
         SurfaceTexture::class.java,
       ).let { size ->
@@ -129,8 +156,12 @@ internal class PoseCameraSession(
         if (size.width <= MAX_WIDTH) size else Size(MAX_WIDTH, MAX_HEIGHT)
       }
     cameraSize = selected
-    previewView.holder.setFixedSize(selected.width, selected.height)
-    sizePreviewToCamera(selected)
+
+    targetFpsRange =
+      characteristics.get(CameraCharacteristics.CONTROL_AE_AVAILABLE_TARGET_FPS_RANGES)
+        ?.firstOrNull { range -> range.lower <= TARGET_FPS && TARGET_FPS <= range.upper }
+
+    val previewSurface = awaitPreviewSurfaceAfterResize(selected)
 
     val opened = openCamera(manager, cameraId, cameraHandler)
     camera = opened
@@ -164,30 +195,10 @@ internal class PoseCameraSession(
       }
     }, cameraHandler)
 
-    val previewSurface = previewView.holder.surface
-    val readerSurface = reader.surface
-    val requestBuilder =
-      opened.createCaptureRequest(CameraDevice.TEMPLATE_PREVIEW).apply {
-        addTarget(previewSurface)
-        addTarget(textureSurface)
-        addTarget(readerSurface)
-      }
-    characteristics.get(CameraCharacteristics.CONTROL_AE_AVAILABLE_TARGET_FPS_RANGES)
-      ?.firstOrNull { range -> range.lower <= TARGET_FPS && TARGET_FPS <= range.upper }
-      ?.let { range ->
-        requestBuilder.set(CaptureRequest.CONTROL_AE_TARGET_FPS_RANGE, range)
-      }
-    val request = requestBuilder.build()
+    // Register before onCameraStarted so QuickPose can mark the overlay translucent.
+    quickPose.setOverlayView(overlayView)
 
-    val mainExecutor = ContextCompat.getMainExecutor(context)
-    session =
-      createCaptureSession(
-        camera = opened,
-        surfaces = listOf(previewSurface, textureSurface, readerSurface),
-        executor = mainExecutor,
-      ).also { captureSession ->
-        captureSession.setRepeatingRequest(request, null, cameraHandler)
-      }
+    bindCaptureSession(previewSurface)
 
     texture.detachFromGLContext()
     val upscale =
@@ -202,9 +213,13 @@ internal class PoseCameraSession(
       upscale,
     )
     texture.setOnFrameAvailableListener(quickPose)
-    quickPose.setOverlayView(overlayView)
 
     isRunning = true
+    // setFixedSize may replace the surface after the startup waiter resolved.
+    val currentPreview = previewView.holder.surface
+    if (currentPreview != null && currentPreview.isValid && currentPreview !== boundPreviewSurface) {
+      requestRebind(currentPreview)
+    }
     return selected
   }
 
@@ -244,6 +259,11 @@ internal class PoseCameraSession(
     isRunning = false
     isCapturingProof = false
     latestProofFrame.set(null)
+    rebindJob?.cancel()
+    rebindJob = null
+    latestPreviewSurface = null
+    previewSurfaceWaiter = null
+    boundPreviewSurface = null
     try {
       session?.close()
     } catch (_: Exception) {
@@ -263,23 +283,171 @@ internal class PoseCameraSession(
     cameraThread?.quitSafely()
     cameraThread = null
     cameraHandler = null
+    sessionScope.coroutineContext.cancelChildren()
   }
 
-  private fun sizePreviewToCamera(size: Size) {
-    val cameraAspect = size.width.toFloat() / size.height.toFloat()
-    previewView.post {
-      val viewWidth = width.takeIf { it > 0 } ?: return@post
-      val viewHeight = height.takeIf { it > 0 } ?: return@post
-      val fitHeight = (viewWidth * cameraAspect).roundToInt()
-      val params =
-        if (fitHeight >= viewHeight) {
-          LayoutParams(viewWidth, fitHeight, Gravity.CENTER)
-        } else {
-          LayoutParams((viewHeight / cameraAspect).roundToInt(), viewHeight, Gravity.CENTER)
-        }
-      previewView.layoutParams = params
-      overlayView.layoutParams = LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+  /**
+   * Completes any startup waiter and, once the camera is running, rebuilds the
+   * capture session when the preview surface is replaced.
+   */
+  private fun offerPreviewSurface(surface: Surface) {
+    if (!surface.isValid) return
+    previewSurfaceWaiter?.let { waiter ->
+      if (!waiter.isCompleted) {
+        waiter.complete(surface)
+      }
     }
+    if (!isRunning || camera == null) return
+    if (surface === boundPreviewSurface) return
+    requestRebind(surface)
+  }
+
+  private fun requestRebind(previewSurface: Surface) {
+    latestPreviewSurface = previewSurface
+    if (rebindJob?.isActive == true) return
+    rebindJob =
+      sessionScope.launch {
+        bindMutex.withLock {
+          while (isRunning) {
+            val next = latestPreviewSurface ?: break
+            if (next === boundPreviewSurface || !next.isValid) {
+              if (latestPreviewSurface === next) {
+                latestPreviewSurface = null
+              }
+              break
+            }
+            try {
+              bindCaptureSession(next)
+            } catch (error: Exception) {
+              Log.w(TAG, "Preview rebind failed", error)
+            }
+            if (latestPreviewSurface === next) {
+              latestPreviewSurface = null
+              break
+            }
+          }
+        }
+      }
+  }
+
+  private suspend fun bindCaptureSession(previewSurface: Surface) {
+    val opened = camera ?: return
+    val textureSurface = mlSurface ?: return
+    val readerSurface = imageReader?.surface ?: return
+    if (!previewSurface.isValid) return
+
+    try {
+      session?.close()
+    } catch (_: Exception) {
+    }
+    session = null
+
+    val requestBuilder =
+      opened.createCaptureRequest(CameraDevice.TEMPLATE_PREVIEW).apply {
+        addTarget(previewSurface)
+        addTarget(textureSurface)
+        addTarget(readerSurface)
+        targetFpsRange?.let { range ->
+          set(CaptureRequest.CONTROL_AE_TARGET_FPS_RANGE, range)
+        }
+      }
+    val request = requestBuilder.build()
+    val mainExecutor = ContextCompat.getMainExecutor(context)
+    session =
+      createCaptureSession(
+        camera = opened,
+        surfaces = listOf(previewSurface, textureSurface, readerSurface),
+        executor = mainExecutor,
+      ).also { captureSession ->
+        captureSession.setRepeatingRequest(request, null, cameraHandler)
+      }
+    boundPreviewSurface = previewSurface
+  }
+
+  /** Waits until this view has a non-zero size so aspect-fit layout is correct. */
+  private suspend fun awaitLaidOut() {
+    if (width > 0 && height > 0) return
+    suspendCancellableCoroutine { continuation ->
+      val listener =
+        object : OnLayoutChangeListener {
+          override fun onLayoutChange(
+            view: View,
+            left: Int,
+            top: Int,
+            right: Int,
+            bottom: Int,
+            oldLeft: Int,
+            oldTop: Int,
+            oldRight: Int,
+            oldBottom: Int,
+          ) {
+            if (width <= 0 || height <= 0) return
+            removeOnLayoutChangeListener(this)
+            if (continuation.isActive) {
+              continuation.resume(Unit)
+            }
+          }
+        }
+      addOnLayoutChangeListener(listener)
+      if (width > 0 && height > 0) {
+        removeOnLayoutChangeListener(listener)
+        if (continuation.isActive) {
+          continuation.resume(Unit)
+        }
+      }
+      continuation.invokeOnCancellation {
+        removeOnLayoutChangeListener(listener)
+      }
+    }
+  }
+
+  /**
+   * Applies aspect-fit layout and buffer size, then waits for the preview
+   * surface that follows. Yields one main-looper turn so setFixedSize can
+   * recreate the holder before falling back to the current valid surface.
+   */
+  private suspend fun awaitPreviewSurfaceAfterResize(size: Size): Surface {
+    val waiter = CompletableDeferred<Surface>()
+    previewSurfaceWaiter = waiter
+    applyPreviewLayout(size)
+    previewView.holder.setFixedSize(size.width, size.height)
+    // Let surfaceDestroyed / surfaceCreated / surfaceChanged from setFixedSize run.
+    suspendCancellableCoroutine { continuation ->
+      previewView.post {
+        if (continuation.isActive) {
+          continuation.resume(Unit)
+        }
+      }
+    }
+    if (!waiter.isCompleted) {
+      val surface = previewView.holder.surface
+      if (surface != null && surface.isValid) {
+        waiter.complete(surface)
+      } else {
+        waiter.completeExceptionally(IllegalStateException("Preview surface not ready after resize"))
+      }
+    }
+    return try {
+      waiter.await()
+    } finally {
+      if (previewSurfaceWaiter === waiter) {
+        previewSurfaceWaiter = null
+      }
+    }
+  }
+
+  /** Sizes the preview to the camera aspect. Leaves overlay sizing to QuickPose. */
+  private fun applyPreviewLayout(size: Size) {
+    val viewWidth = width.takeIf { it > 0 } ?: return
+    val viewHeight = height.takeIf { it > 0 } ?: return
+    val cameraAspect = size.width.toFloat() / size.height.toFloat()
+    val fitHeight = (viewWidth * cameraAspect).roundToInt()
+    previewView.layoutParams =
+      if (fitHeight >= viewHeight) {
+        LayoutParams(viewWidth, fitHeight, Gravity.CENTER)
+      } else {
+        LayoutParams((viewHeight / cameraAspect).roundToInt(), viewHeight, Gravity.CENTER)
+      }
   }
 
   private companion object {
