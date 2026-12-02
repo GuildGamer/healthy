@@ -114,7 +114,9 @@ stop and reselect.
    [`.eas/workflows/deploy-testflight.yml`](../apps/mobile/.eas/workflows/deploy-testflight.yml)
    then:
    - **Same fingerprint as an existing production iOS build** → OTA (`production`)
-   - **New fingerprint** → production build → TestFlight only (not App Review)
+   - **New fingerprint** → production build → EAS Submit to TestFlight only
+     (not App Review). A TestFlight workflow job that takes an EAS `build_id`
+     needs a paid Expo plan; this account uses the free-plan submit job.
 5. Smoke TestFlight ([`store-compliance.md`](store-compliance.md)).
 6. ASC → attach build → **Submit for Review** (human).
 

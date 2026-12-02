@@ -28,7 +28,8 @@ fresh update for the new fingerprint.
 
 **Path A CI (Kizito):** `make push-sync-prod` → `healthy-mobile` **`prod`** runs
 `.eas/workflows/deploy-testflight.yml`. Same fingerprint → OTA; else production
-build + TestFlight. Bundle `com.beatset.app` only.
+build, then EAS Submit so the IPA lands in TestFlight. Bundle `com.beatset.app`
+only. The TestFlight job that uploads an EAS `build_id` needs a paid Expo plan.
 
 **Friend CI (Kwoopnan):** `make push-sync-staging` → `healthy-mobile`
 **`staging`** → Codemagic (`com.healthyapp.tfpreview`). Do not point Codemagic

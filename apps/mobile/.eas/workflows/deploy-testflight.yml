@@ -8,6 +8,13 @@
 # Decision: fingerprint → if a production iOS build already exists for that
 # hash, publish an EAS Update; otherwise build and upload to TestFlight only
 # (never App Store "Submit for Review").
+#
+# The upload is an EAS Submit job. A TestFlight job that takes an EAS
+# build_id is a paid-plan feature (nurulmasihs-team is on the free plan).
+# `eas submit` uploads the IPA to App Store Connect for TestFlight
+# processing and does not submit for App Review. "What to Test" notes,
+# groups, and Beta App Review need a later testflight job with
+# asc_build_id (App Store Connect build already uploaded), or a paid plan.
 
 name: Deploy Path A to TestFlight
 
@@ -56,13 +63,10 @@ jobs:
       platform: ios
       profile: production
 
-  testflight_ios:
+  submit_ios:
     name: Upload to TestFlight
     needs: [build_ios]
-    type: testflight
+    type: submit
     params:
       build_id: ${{ needs.build_ios.outputs.build_id }}
       profile: production
-      # TestFlight processing only — not App Store Review.
-      submit_beta_review: false
-      changelog: ${{ github.commit_message || 'Native binary for TestFlight (Path A / Beatset)' }}
