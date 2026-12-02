@@ -5,8 +5,6 @@ import { createTestPrismaClient, resetDatabase } from '../../../../test/integrat
 import { dayKeyFor, previousDayKey } from '../../../shared/utils/day-key.js';
 import { readEnvironment } from '../../shared-modules/config/environment.js';
 import { EntitlementService } from '../../shared-modules/subscriptions/entitlement.service.js';
-import { EnrollmentsService } from '../enrollments/enrollments.service.js';
-import { RemindersService } from '../reminders/reminders.service.js';
 import { MeService } from './me.service.js';
 
 const user = { id: 'u-me', email: 'ada@example.com', name: 'Ada' };
@@ -45,7 +43,6 @@ beforeAll(() => {
   me = new MeService(
     prisma,
     readEnvironment(process.env as NodeJS.ProcessEnv),
-    new EnrollmentsService(prisma, new RemindersService(prisma)),
     new EntitlementService(prisma),
   );
 });

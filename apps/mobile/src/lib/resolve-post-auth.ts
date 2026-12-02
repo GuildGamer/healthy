@@ -18,7 +18,8 @@ export type ResolvePostAuthOptions = {
  * Always attempts deferred-invite claim first (fail-soft) so Store installs
  * that land on onboarding still keep the Match token in SecureStore.
  *
- * Enrolls fitness defaults once when the profile has no categories yet.
+ * Records the fitness category once when the profile has none yet. Workouts
+ * stay empty until the person adds one.
  */
 export async function resolvePostAuthHref(
   options: ResolvePostAuthOptions = {},

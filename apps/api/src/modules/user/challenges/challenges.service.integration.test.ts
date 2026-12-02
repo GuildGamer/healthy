@@ -87,7 +87,6 @@ beforeAll(() => {
   me = new MeService(
     prisma,
     readEnvironment(process.env as NodeJS.ProcessEnv),
-    enrollments,
     new EntitlementService(prisma),
   );
   todayDetails = new TodayService(prisma);

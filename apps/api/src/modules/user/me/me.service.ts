@@ -19,7 +19,6 @@ import { longestConsecutiveDayRun } from '../../../shared/utils/day-run.js';
 import { ENVIRONMENT, type Environment } from '../../shared-modules/config/index.js';
 import { PRISMA } from '../../shared-modules/database/prisma.tokens.js';
 import { EntitlementService } from '../../shared-modules/subscriptions/entitlement.service.js';
-import { EnrollmentsService } from '../enrollments/enrollments.service.js';
 import { publicNameFor } from '../leaderboard/pseudonym.js';
 import { streakStatusFor } from '../streak/index.js';
 import type { MeDto } from './dto/index.js';
@@ -29,7 +28,6 @@ export class MeService {
   constructor(
     @Inject(PRISMA) private readonly prisma: PrismaClient,
     @Inject(ENVIRONMENT) private readonly environment: Environment,
-    private readonly enrollments: EnrollmentsService,
     private readonly entitlements: EntitlementService,
   ) {}
 
@@ -176,10 +174,8 @@ export class MeService {
       },
     });
 
-    // Picking conditions is what gives someone a starter set of challenges;
-    // without this a new account would land on an empty home screen.
-    await this.enrollments.enrollDefaultsFor(user.id, uniqueCategories);
-
+    // Categories only scope the catalog. A new account stays empty until the
+    // person adds a workout themselves.
     return this.getMe(user);
   }
 

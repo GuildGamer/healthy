@@ -58,11 +58,6 @@ function createPrismaMock(
   };
 }
 
-/** Enrolling defaults is exercised in its own suite; here it just has to exist. */
-function createEnrollmentsMock() {
-  return { enrollDefaultsFor: vi.fn().mockResolvedValue(undefined) };
-}
-
 function createEntitlementsMock() {
   return { ensureReviewerGrant: vi.fn().mockResolvedValue(undefined) };
 }
@@ -71,12 +66,7 @@ function createMeService(
   prisma: ReturnType<typeof createPrismaMock> = createPrismaMock(),
   entitlements: ReturnType<typeof createEntitlementsMock> = createEntitlementsMock(),
 ) {
-  return new MeService(
-    prisma as never,
-    mockEnvironment as never,
-    createEnrollmentsMock() as never,
-    entitlements as never,
-  );
+  return new MeService(prisma as never, mockEnvironment as never, entitlements as never);
 }
 
 const user = { id: 'u1', email: 'a@b.co', name: 'Ada' };
