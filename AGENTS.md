@@ -51,8 +51,9 @@ This repository is steered by Cursor rules in `.cursor/rules/`. Read them before
 
 When the human says **push** (without narrowing), follow `docs/deploy.md`: commit
 shipable work if needed, push monorepo **`dev`**, then `make push-sync` (API +
-mobile satellites to `origin/dev`). Keep store Path A (Kizito / `com.beatset.app`)
-distinct from friend Codemagic (`com.healthyapp.tfpreview`).
+mobile → `origin/dev`). Promote explicitly: `make push-sync-prod` (Kizito EAS /
+`com.beatset.app`) or `make push-sync-staging` (Kwoopnan Codemagic /
+`com.healthyapp.tfpreview`).
 
 ## Locked stack (do not casually replace)
 
