@@ -57,7 +57,11 @@ import {
   submitMatchAttemptContract,
 } from './matches.js';
 import { POSE_METRICS } from './match-board.js';
-import { getMembershipOfferContract, syncApplePurchaseContract } from './membership.js';
+import {
+  getMembershipOfferContract,
+  syncApplePurchaseContract,
+  syncGooglePurchaseContract,
+} from './membership.js';
 import { getPracticeTotalsContract, recordPracticeSessionContract } from './practice.js';
 import {
   activityProofClipSchema,
@@ -346,6 +350,8 @@ export type {
   SubscriptionProvider,
   SubscriptionStatus,
   SyncApplePurchaseOutput,
+  SyncGooglePurchaseInput,
+  SyncGooglePurchaseOutput,
 } from './membership.js';
 
 export const challengeVitalsSchema = z.object({
@@ -1062,6 +1068,7 @@ export const appContract = {
   listTips: listTipsContract,
   getMembershipOffer: getMembershipOfferContract,
   syncApplePurchase: syncApplePurchaseContract,
+  syncGooglePurchase: syncGooglePurchaseContract,
   createMatch: createMatchContract,
   listMyMatches: listMyMatchesContract,
   previewMatch: previewMatchContract,

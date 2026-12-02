@@ -137,6 +137,8 @@ export const membershipOfferedPlanSchema = z.object({
   amountMinor: z.number().int().positive(),
   /** App Store product id. Null until the Apple SKU is configured. */
   appleProductId: z.string().min(1).nullable(),
+  /** Google Play product id. Null until the Play SKU is configured. */
+  googleProductId: z.string().min(1).nullable(),
 });
 
 export const membershipCurrentSubscriptionSchema = z.object({
@@ -171,6 +173,7 @@ export const membershipOfferSchema = z.object({
   currentSubscription: membershipCurrentSubscriptionSchema.nullable(),
   plans: z.array(membershipOfferedPlanSchema).min(1),
   appleProductId: z.string().min(1).nullable(),
+  googleProductId: z.string().min(1).nullable(),
 });
 
 export const syncApplePurchaseInputSchema = z.object({
@@ -182,6 +185,12 @@ export const syncApplePurchaseOutputSchema = z.object({
   currentPeriodEndsAt: z.string().datetime().nullable(),
 });
 
+export const syncGooglePurchaseInputSchema = z.object({
+  purchaseToken: z.string().min(1),
+});
+
+export const syncGooglePurchaseOutputSchema = syncApplePurchaseOutputSchema;
+
 export const getMembershipOfferContract = oc
   .route({ method: 'GET', path: '/membership/offer' })
   .output(membershipOfferSchema);
@@ -190,6 +199,11 @@ export const syncApplePurchaseContract = oc
   .route({ method: 'POST', path: '/membership/apple/sync' })
   .input(syncApplePurchaseInputSchema)
   .output(syncApplePurchaseOutputSchema);
+
+export const syncGooglePurchaseContract = oc
+  .route({ method: 'POST', path: '/membership/google/sync' })
+  .input(syncGooglePurchaseInputSchema)
+  .output(syncGooglePurchaseOutputSchema);
 
 export type MembershipPlan = z.infer<typeof membershipPlanSchema>;
 export type UpsertMembershipPlanInput = z.infer<
@@ -206,4 +220,10 @@ export type MembershipOffer = z.infer<typeof membershipOfferSchema>;
 export type SyncApplePurchaseInput = z.infer<typeof syncApplePurchaseInputSchema>;
 export type SyncApplePurchaseOutput = z.infer<
   typeof syncApplePurchaseOutputSchema
+>;
+export type SyncGooglePurchaseInput = z.infer<
+  typeof syncGooglePurchaseInputSchema
+>;
+export type SyncGooglePurchaseOutput = z.infer<
+  typeof syncGooglePurchaseOutputSchema
 >;

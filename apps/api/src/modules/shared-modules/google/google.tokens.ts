@@ -1,0 +1,1 @@
+export const GOOGLE_PLAY_CLIENT = Symbol('GOOGLE_PLAY_CLIENT');

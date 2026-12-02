@@ -34,6 +34,7 @@
     "@thallesp/nestjs-better-auth": "^2.7.0",
     "better-auth": "1.7.2",
     "dotenv": "^16.6.1",
+    "google-auth-library": "^11.3.4",
     "morgan": "^1.12.1",
     "nodemailer": "^9.0.6",
     "reflect-metadata": "^0.2.2",

@@ -4,6 +4,7 @@ import { Platform } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import type { Metrics } from 'react-native-safe-area-context';
 import { isAppleIapNativeAvailable } from '@/lib/apple-membership';
+import { isGoogleIapNativeAvailable } from '@/lib/google-membership';
 import { apiClient } from '@/lib/api';
 import { PricingScreen } from './PricingScreen';
 
@@ -22,6 +23,34 @@ jest.mock('@/lib/apple-membership', () => {
   };
 });
 
+jest.mock('@/lib/google-membership', () => {
+  const actual = jest.requireActual(
+    '@/lib/google-membership',
+  ) as typeof import('@/lib/google-membership');
+  return {
+    ...actual,
+    isGoogleIapNativeAvailable: jest.fn(() => true),
+  };
+});
+
+jest.mock('@/lib/use-google-membership', () => ({
+  useGoogleMembership: () => ({
+    busy: false,
+    error: null,
+    restore: jest.fn(),
+    subscribe: jest.fn(),
+  }),
+}));
+
+jest.mock('@/lib/use-apple-membership', () => ({
+  useAppleMembership: () => ({
+    busy: false,
+    error: null,
+    restore: jest.fn(),
+    subscribe: jest.fn(),
+  }),
+}));
+
 const offer = {
   planId: 'plan-month',
   slug: 'healthy-starter',
@@ -37,9 +66,10 @@ const offer = {
   amountMinor: 100_000,
   paymentMethods: [{ id: 'card' as const, label: 'Card', hint: 'Visa or Mastercard' }],
   hasMembership: false,
-    freeCameraStartsRemaining: 2,
+  freeCameraStartsRemaining: 2,
   currentSubscription: null,
   appleProductId: 'com.healthyapp.app.premium.month',
+  googleProductId: 'com.beatset.app.premium.month',
   plans: [
     {
       planId: 'plan-month',
@@ -53,6 +83,7 @@ const offer = {
       currency: 'NGN' as const,
       amountMinor: 100_000,
       appleProductId: 'com.healthyapp.app.premium.month',
+      googleProductId: 'com.beatset.app.premium.month',
     },
   ],
 };
@@ -62,6 +93,7 @@ jest.mock('@/lib/api', () => ({
   apiClient: {
     getMembershipOffer: jest.fn(async () => offer),
     syncApplePurchase: jest.fn(),
+    syncGooglePurchase: jest.fn(),
   },
   apiQuery: {},
 }));
@@ -96,17 +128,30 @@ describe('PricingScreen Apple IAP', () => {
     expect(screen.queryByTestId('pricing-method-card')).toBeNull();
   });
 
-  it('hides non-store payment methods on Android and explains checkout is not ready', async () => {
+  it('hides non-store payment methods on Android and shows Subscribe plus Restore', async () => {
     renderPricing('android');
 
     expect(await screen.findByTestId('pricing-pay')).toBeOnTheScreen();
-    expect(screen.getByText('Coming soon on Android')).toBeOnTheScreen();
+    expect(screen.getByText('Subscribe for ₦1000 a month')).toBeOnTheScreen();
+    expect(screen.getByTestId('pricing-restore')).toBeOnTheScreen();
     expect(screen.queryByTestId('pricing-method-card')).toBeNull();
-    expect(screen.queryByTestId('pricing-restore')).toBeNull();
+    expect(
+      screen.getByText(
+        'Cancel any time in Google Play. Walks stay free. Two free camera-counted sets, then membership.',
+      ),
+    ).toBeOnTheScreen();
+  });
+
+  it('keeps Subscribe and Restore visible when Play Billing is not linked', async () => {
+    jest.mocked(isGoogleIapNativeAvailable).mockReturnValueOnce(false);
+    renderPricing('android');
+
+    expect(await screen.findByTestId('pricing-pay')).toBeOnTheScreen();
+    expect(screen.getByTestId('pricing-restore')).toBeOnTheScreen();
     fireEvent.press(screen.getByTestId('pricing-pay'));
     expect(
       screen.getByText(
-        'Membership checkout on Android is not available yet. Walks stay free. Two free camera-counted sets, then membership.',
+        'This Android install cannot take Google Play payments yet. Rebuild the app and open it again.',
       ),
     ).toBeOnTheScreen();
   });

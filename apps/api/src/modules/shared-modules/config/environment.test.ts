@@ -13,6 +13,7 @@ describe('readEnvironment', () => {
     expect(environment.mail).toEqual({ mode: 'log' });
     expect(environment.evidenceVision).toEqual({ mode: 'accept' });
     expect(environment.appleIap).toEqual({ mode: 'disabled' });
+    expect(environment.googlePlay).toEqual({ mode: 'disabled' });
     expect(environment.storage).toEqual({ mode: 'disabled' });
     expect(environment.adminAppUrl).toBe('http://localhost:3001');
     expect(environment.websiteUrl).toBe('https://beatset.tech');
@@ -345,6 +346,27 @@ describe('readEnvironment', () => {
     expect(() => readEnvironment({ APPLE_ENVIRONMENT: 'staging' })).toThrow(
       /APPLE_ENVIRONMENT must be 'sandbox' or 'production'/,
     );
+  });
+
+  it('enables Google Play when a service-account JSON is set', () => {
+    const environment = readEnvironment({
+      GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: JSON.stringify({
+        client_email: 'eas-play-submit@beatset-app.iam.gserviceaccount.com',
+        private_key: '-----BEGIN PRIVATE KEY-----\nTEST\n-----END PRIVATE KEY-----\n',
+      }),
+    });
+
+    expect(environment.googlePlay).toEqual({
+      mode: 'enabled',
+      packageName: 'com.beatset.app',
+      serviceAccountJson: expect.stringContaining('eas-play-submit'),
+    });
+  });
+
+  it('rejects invalid Google Play service-account JSON', () => {
+    expect(() =>
+      readEnvironment({ GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: '{not-json' }),
+    ).toThrow(/GOOGLE_PLAY_SERVICE_ACCOUNT_JSON must be a service-account JSON/);
   });
 
   it('uses SendByte when the live key is set and no provider is chosen', () => {

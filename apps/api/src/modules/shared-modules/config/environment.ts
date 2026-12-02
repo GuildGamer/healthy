@@ -106,6 +106,14 @@ export type AppleIapConfig =
       appAppleId: number | null;
     };
 
+export type GooglePlayConfig =
+  | { mode: 'disabled' }
+  | {
+      mode: 'enabled';
+      packageName: string;
+      serviceAccountJson: string;
+    };
+
 /**
  * Object storage for proof clips. `STORAGE_PROVIDER` selects one.
  * Leave it unset locally to boot without a bucket; deployed environments
@@ -145,6 +153,7 @@ export type Environment = {
   mail: MailConfig;
   evidenceVision: EvidenceVisionConfig;
   appleIap: AppleIapConfig;
+  googlePlay: GooglePlayConfig;
   storage: StorageConfig;
   /** Origin of the Next.js admin console. */
   adminAppUrl: string;
@@ -420,6 +429,36 @@ function readAppleIap(source: NodeJS.ProcessEnv): AppleIapConfig {
   };
 }
 
+function readGooglePlay(source: NodeJS.ProcessEnv): GooglePlayConfig {
+  const serviceAccountJson = readOptional(source.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON);
+  if (!serviceAccountJson) {
+    return { mode: 'disabled' };
+  }
+
+  try {
+    const parsed: unknown = JSON.parse(serviceAccountJson);
+    if (
+      typeof parsed !== 'object' ||
+      parsed === null ||
+      !('client_email' in parsed) ||
+      !('private_key' in parsed)
+    ) {
+      throw new Error('missing fields');
+    }
+  } catch {
+    throw new Error(
+      'GOOGLE_PLAY_SERVICE_ACCOUNT_JSON must be a service-account JSON object',
+    );
+  }
+
+  return {
+    mode: 'enabled',
+    packageName:
+      readConfigured(source.GOOGLE_PLAY_PACKAGE_NAME) ?? 'com.beatset.app',
+    serviceAccountJson,
+  };
+}
+
 function readSchedulerMode(value: string | undefined): SchedulerMode {
   const mode = readOptional(value) ?? 'in_process';
 
@@ -638,6 +677,7 @@ export function readEnvironment(source: NodeJS.ProcessEnv = process.env): Enviro
     mail: readMail(source, mailPolicy),
     evidenceVision: readEvidenceVision(source, isProd),
     appleIap: readAppleIap(source),
+    googlePlay: readGooglePlay(source),
     storage: readStorage(source, !isLocal),
     adminAppUrl: readOptional(source.ADMIN_APP_URL) ?? 'http://localhost:3001',
     // Not localhost by default: an invite is shared with someone else, so a

@@ -7007,6 +7007,17 @@
                                 "type": "null"
                               }
                             ]
+                          },
+                          "googleProductId": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           }
                         },
                         "required": [
@@ -7020,12 +7031,24 @@
                           "ctaLabel",
                           "currency",
                           "amountMinor",
-                          "appleProductId"
+                          "appleProductId",
+                          "googleProductId"
                         ]
                       },
                       "minItems": 1
                     },
                     "appleProductId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "googleProductId": {
                       "anyOf": [
                         {
                           "type": "string",
@@ -7053,7 +7076,8 @@
                     "hasMembership",
                     "currentSubscription",
                     "plans",
-                    "appleProductId"
+                    "appleProductId",
+                    "googleProductId"
                   ]
                 }
               }
@@ -7079,6 +7103,62 @@
                 },
                 "required": [
                   "signedTransactionInfo"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "hasMembership": {
+                      "type": "boolean"
+                    },
+                    "currentPeriodEndsAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "hasMembership",
+                    "currentPeriodEndsAt"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/membership/google/sync": {
+      "post": {
+        "operationId": "syncGooglePurchase",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "purchaseToken": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "purchaseToken"
                 ]
               }
             }

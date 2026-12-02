@@ -34,6 +34,11 @@ describe('MembershipOfferService', () => {
                 providerProductId: 'com.healthyapp.app.premium.month',
                 marketKey: '*',
               },
+              {
+                provider: 'google',
+                providerProductId: 'com.beatset.app.premium.month',
+                marketKey: '*',
+              },
             ],
           },
           {
@@ -75,10 +80,13 @@ describe('MembershipOfferService', () => {
     expect(offer.currentSubscription).toBeNull();
     expect(offer.hasMembership).toBe(false);
     expect(offer.appleProductId).toBe('com.healthyapp.app.premium.month');
+    expect(offer.googleProductId).toBe('com.beatset.app.premium.month');
     expect(offer.plans[0]?.appleProductId).toBe(
       'com.healthyapp.app.premium.month',
     );
+    expect(offer.plans[0]?.googleProductId).toBe('com.beatset.app.premium.month');
     expect(offer.plans[1]?.appleProductId).toBeNull();
+    expect(offer.plans[1]?.googleProductId).toBeNull();
   });
 
   it('includes the current subscription when Premium is active', async () => {

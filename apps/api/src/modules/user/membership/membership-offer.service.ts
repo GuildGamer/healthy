@@ -67,6 +67,7 @@ export class MembershipOfferService {
         currency: price.currency,
         amountMinor: price.amountMinor,
         appleProductId: appleProductIdFor(plan.products),
+        googleProductId: googleProductIdFor(plan.products),
         marketKey: price.marketKey,
       });
     }
@@ -96,6 +97,7 @@ export class MembershipOfferService {
       currentSubscription,
       plans: offered.map(toOfferedPlan),
       appleProductId: defaultPlan.appleProductId,
+      googleProductId: defaultPlan.googleProductId,
     };
   }
 
@@ -134,16 +136,30 @@ function toOfferedPlan(plan: MembershipOfferedPlan & { marketKey: string }): Mem
     currency: plan.currency,
     amountMinor: plan.amountMinor,
     appleProductId: plan.appleProductId,
+    googleProductId: plan.googleProductId,
   };
 }
 
 function appleProductIdFor(
   products: Array<{ provider: string; providerProductId: string; marketKey: string }>,
 ): string | null {
-  const apple = products.filter((product) => product.provider === 'apple');
+  return productIdFor(products, 'apple');
+}
+
+function googleProductIdFor(
+  products: Array<{ provider: string; providerProductId: string; marketKey: string }>,
+): string | null {
+  return productIdFor(products, 'google');
+}
+
+function productIdFor(
+  products: Array<{ provider: string; providerProductId: string; marketKey: string }>,
+  provider: 'apple' | 'google',
+): string | null {
+  const matching = products.filter((product) => product.provider === provider);
   return (
-    apple.find((product) => product.marketKey === '*')?.providerProductId ??
-    apple[0]?.providerProductId ??
+    matching.find((product) => product.marketKey === '*')?.providerProductId ??
+    matching[0]?.providerProductId ??
     null
   );
 }

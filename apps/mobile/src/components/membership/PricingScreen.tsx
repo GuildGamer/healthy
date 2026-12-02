@@ -10,7 +10,8 @@ import { SettingsGroup, SettingsLinkRow, SettingsNote } from '@/components/setti
 import { trackEvent } from '@/lib/analytics';
 import { apiClient } from '@/lib/api';
 import { resolveAppleProductId } from '@/lib/apple-membership';
-import { AppleCheckoutFooter, PendingCheckoutFooter } from './CheckoutFooter';
+import { resolveGoogleProductId } from '@/lib/google-membership';
+import { AppleCheckoutFooter, GoogleCheckoutFooter } from './CheckoutFooter';
 import {
   MEMBERSHIP_INTERVAL_UNIT,
   manageSubscriptionLink,
@@ -106,6 +107,7 @@ function OfferView({
 }) {
   const [selectedPlanId, setSelectedPlanId] = useState(offer.planId);
   const isAppleCheckout = Platform.OS === 'ios';
+  const isGoogleCheckout = Platform.OS === 'android';
   const plan =
     offer.plans.find((candidate) => candidate.planId === selectedPlanId) ?? offer.plans[0];
 
@@ -119,10 +121,11 @@ function OfferView({
 
   const amountLabel = formatMembershipAmount(plan.currency, plan.amountMinor);
   const intervalUnit = MEMBERSHIP_INTERVAL_UNIT[plan.interval];
-  const ctaLabel = isAppleCheckout
-    ? plan.ctaLabel?.trim() || `Subscribe for ${amountLabel} ${intervalUnit}`
-    : 'Coming soon on Android';
+  const ctaLabel =
+    plan.ctaLabel?.trim() || `Subscribe for ${amountLabel} ${intervalUnit}`;
   const fallbackHeadline = source === 'success' ? WIN_HEADLINE : DEFAULT_HEADLINE;
+  const showPlanChoice =
+    (isAppleCheckout || isGoogleCheckout) && offer.plans.length > 1;
 
   return (
     <PricingShell
@@ -137,9 +140,16 @@ function OfferView({
               interval: plan.interval,
             })}
           />
-        ) : (
-          <PendingCheckoutFooter ctaLabel={ctaLabel} />
-        )
+        ) : isGoogleCheckout ? (
+          <GoogleCheckoutFooter
+            ctaLabel={ctaLabel}
+            productId={resolveGoogleProductId({
+              planGoogleProductId: plan.googleProductId,
+              offerGoogleProductId: offer.googleProductId,
+              interval: plan.interval,
+            })}
+          />
+        ) : null
       }
       onClose={onClose}
       testID="pricing-screen"
@@ -149,7 +159,7 @@ function OfferView({
         perks={plan.features.map(punctuateMembershipCopy)}
         title={punctuateMembershipCopy(plan.headline?.trim() || fallbackHeadline)}
       />
-      {isAppleCheckout && offer.plans.length > 1 ? (
+      {showPlanChoice ? (
         <PlanChoice
           onSelect={(planId) => {
             setSelectedPlanId(planId);
@@ -165,7 +175,7 @@ function OfferView({
       <SettingsNote centered>
         {isAppleCheckout
           ? 'Cancel any time in the App Store. Walks stay free. Two free camera-counted sets, then membership.'
-          : 'Android membership will use Google Play Billing when it ships. Walks stay free. Two free camera-counted sets, then membership.'}
+          : 'Cancel any time in Google Play. Walks stay free. Two free camera-counted sets, then membership.'}
       </SettingsNote>
     </PricingShell>
   );

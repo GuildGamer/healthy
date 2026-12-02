@@ -5,6 +5,7 @@ export type {
   Environment,
   EvidenceVisionConfig,
   EvidenceVisionProvider,
+  GooglePlayConfig,
   MailConfig,
   MailProvider,
   ProofClipEncodingConfig,

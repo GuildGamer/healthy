@@ -695,6 +695,21 @@ function resolveAppleMonthlyProductId(): string {
   return `${bundleId}.premium.month`;
 }
 
+const DEFAULT_GOOGLE_MONTHLY_PRODUCT_ID = 'com.beatset.app.premium.month';
+
+/**
+ * Monthly Google Play SKU for the starter plan.
+ * Prefer `GOOGLE_IAP_MONTHLY_PRODUCT_ID`, else `com.beatset.app.premium.month`.
+ */
+function resolveGoogleMonthlyProductId(): string {
+  const explicit = process.env.GOOGLE_IAP_MONTHLY_PRODUCT_ID?.trim();
+  if (explicit) {
+    return explicit;
+  }
+
+  return DEFAULT_GOOGLE_MONTHLY_PRODUCT_ID;
+}
+
 /**
  * Catalog + optional local fixtures.
  * Safe to re-run: challenge/tip/membership/experiment rows are upserted.
@@ -706,6 +721,8 @@ async function main(): Promise<void> {
   const seedDevFixtures = envFlag('SEED_DEV_FIXTURES', true);
   const appleMonthlyProductId = resolveAppleMonthlyProductId();
   const appleProductLive = envFlag('SEED_APPLE_PRODUCT_LIVE', false);
+  const googleMonthlyProductId = resolveGoogleMonthlyProductId();
+  const googleProductLive = envFlag('SEED_GOOGLE_PRODUCT_LIVE', false);
 
   if (seedDevFixtures) {
     await prisma.waitlistEntry.upsert({
@@ -829,7 +846,7 @@ async function main(): Promise<void> {
       prices: {
         create: [
           { marketKey: 'NG', currency: 'NGN', amountMinor: 120_000 },
-          { marketKey: '*', currency: 'USD', amountMinor: 200 },
+          { marketKey: '*', currency: 'USD', amountMinor: 399 },
         ],
       },
     },
@@ -874,9 +891,9 @@ async function main(): Promise<void> {
         planId: starter.id,
         marketKey: '*',
         currency: 'USD',
-        amountMinor: 200,
+        amountMinor: 399,
       },
-      update: { currency: 'USD', amountMinor: 200 },
+      update: { currency: 'USD', amountMinor: 399 },
     });
     const existingAppleProduct = await prisma.membershipProduct.findFirst({
       where: {
@@ -903,6 +920,35 @@ async function main(): Promise<void> {
           providerProductId: appleMonthlyProductId,
           marketKey: '*',
           isLive: appleProductLive,
+        },
+      });
+    }
+
+    const existingGoogleProduct = await prisma.membershipProduct.findFirst({
+      where: {
+        planId: starter.id,
+        provider: 'google',
+        marketKey: '*',
+      },
+      select: { id: true },
+    });
+
+    if (existingGoogleProduct) {
+      await prisma.membershipProduct.update({
+        where: { id: existingGoogleProduct.id },
+        data: {
+          providerProductId: googleMonthlyProductId,
+          isLive: googleProductLive,
+        },
+      });
+    } else {
+      await prisma.membershipProduct.create({
+        data: {
+          planId: starter.id,
+          provider: 'google',
+          providerProductId: googleMonthlyProductId,
+          marketKey: '*',
+          isLive: googleProductLive,
         },
       });
     }
@@ -989,7 +1035,7 @@ async function main(): Promise<void> {
 
   // eslint-disable-next-line no-console
   console.log(
-    `Seed complete: ${seedDevFixtures ? 'dev fixtures, ' : ''}${challengeSeeds.length} challenges, ${tipSeeds.length} tips, membership starter (${appleMonthlyProductId}, isLive=${appleProductLive}), engagement holdout`,
+    `Seed complete: ${seedDevFixtures ? 'dev fixtures, ' : ''}${challengeSeeds.length} challenges, ${tipSeeds.length} tips, membership starter (apple=${appleMonthlyProductId}, isLive=${appleProductLive}; google=${googleMonthlyProductId}, isLive=${googleProductLive}), engagement holdout`,
   );
 }
 

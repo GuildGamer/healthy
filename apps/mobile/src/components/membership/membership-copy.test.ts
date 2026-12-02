@@ -19,6 +19,7 @@ function plan(overrides: Partial<MembershipOfferedPlan>): MembershipOfferedPlan 
     currency: 'NGN',
     amountMinor: 250_000,
     appleProductId: null,
+    googleProductId: null,
     ...overrides,
   };
 }

@@ -26,7 +26,7 @@ const empty: UpsertMembershipPlanInput = {
   paymentMethodIds: [],
   prices: [
     { marketKey: 'NG', currency: 'NGN', amountMinor: 120_000 },
-    { marketKey: MEMBERSHIP_DEFAULT_MARKET, currency: 'USD', amountMinor: 200 },
+    { marketKey: MEMBERSHIP_DEFAULT_MARKET, currency: 'USD', amountMinor: 399 },
   ],
 };
 
