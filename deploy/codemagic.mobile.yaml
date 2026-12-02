@@ -80,12 +80,11 @@ workflows:
           export IOS_BUNDLE_IDENTIFIER
           export ANDROID_PACKAGE
           export IOS_BUILD_NUMBER
-          export EXPO_PUBLIC_APPLE_SIGN_IN
-          if [ "${EXPO_PUBLIC_APPLE_SIGN_IN:-}" = "0" ]; then
-            echo "Sign in with Apple entitlement: off (staging profile)."
-          else
-            echo "Sign in with Apple entitlement: on."
-          fi
+          # This workflow's profile ("healthy app") has no Sign in with Apple
+          # capability. Set the flag here so an environment group cannot turn
+          # the entitlement back on before prebuild.
+          export EXPO_PUBLIC_APPLE_SIGN_IN=0
+          echo "Sign in with Apple entitlement: off (staging profile)."
           npx expo prebuild --platform ios --clean
       - name: Install CocoaPods
         script: |

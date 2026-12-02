@@ -209,6 +209,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-font',
     'expo-iap',
     ...(APPLE_SIGN_IN_ENABLED ? (['expo-apple-authentication'] as const) : []),
+    // Must stay in the user plugin list when the flag is off. Expo still
+    // applies expo-apple-authentication from the installed package, and this
+    // removes the entitlement that plugin writes.
+    './plugins/with-strip-apple-sign-in.js',
     'expo-video',
     // Background set sync while the app is closed (needs a new binary).
     'expo-background-task',
