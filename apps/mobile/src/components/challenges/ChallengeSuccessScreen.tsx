@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
+  ScrollView,
   StyleSheet,
   Switch,
   Text,
@@ -344,22 +345,30 @@ export function ChallengeSuccessScreen(props: ChallengeSuccessScreenProps) {
         </View>
       ) : null}
       <View style={styles.body}>
-        <ShareCapture shotRef={shareImage.shotRef}>
-          {(corners) => (
-            <View style={styles.posterWrap}>
-              <SharePosterCard
-                corners={corners}
-                fillId={selectedFill}
-                poster={poster}
-                runLine={activityRunLine}
-                testID={
-                  corners === 'round' ? 'share-poster-image' : 'share-poster-image-capture'
-                }
-              />
-            </View>
-          )}
-        </ShareCapture>
-        <WhyItMatters tip={benefitTip} />
+        <ScrollView
+          bounces={false}
+          contentContainerStyle={styles.bodyScroll}
+          showsVerticalScrollIndicator={false}
+          style={styles.bodyScrollView}
+          testID="challenge-success-body-scroll"
+        >
+          <ShareCapture shotRef={shareImage.shotRef}>
+            {(corners) => (
+              <View style={styles.posterWrap}>
+                <SharePosterCard
+                  corners={corners}
+                  fillId={selectedFill}
+                  poster={poster}
+                  runLine={activityRunLine}
+                  testID={
+                    corners === 'round' ? 'share-poster-image' : 'share-poster-image-capture'
+                  }
+                />
+              </View>
+            )}
+          </ShareCapture>
+          <WhyItMatters tip={benefitTip} />
+        </ScrollView>
       </View>
       <View style={styles.actions}>
         {clipFailed ? <DeckSheetMessage message={POSE_COPY.proofFailed} /> : null}
@@ -848,10 +857,20 @@ const createStyles = (theme: Theme) =>
     },
     body: {
       flex: 1,
+      minHeight: 0,
+      // Clip tip text so it cannot paint over the sticky Colour / Share row.
+      overflow: 'hidden',
+    },
+    bodyScrollView: {
+      flex: 1,
+    },
+    bodyScroll: {
+      flexGrow: 1,
+      alignItems: 'center',
       paddingHorizontal: spacing.lg,
       paddingTop: spacing.md,
-      minHeight: 0,
-      alignItems: 'center',
+      paddingBottom: spacing.sm,
+      gap: spacing.sm,
     },
     posterWrap: {
       marginTop: 18,
