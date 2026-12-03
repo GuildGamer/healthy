@@ -1,6 +1,7 @@
 package expo.modules.quickposecamera
 
-import kotlin.math.abs
+import kotlin.math.acos
+import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 
@@ -8,7 +9,8 @@ import kotlin.math.min
  * Spec: apps/mobile/src/lib/pose/pushup-return-gate.ts
  * QuickPose's push-up score still arms a rep. The shoulders must travel down
  * and most of the way back to that person's own plank before the exit sample
- * is allowed to complete it.
+ * is allowed to complete it. When the camera can see elbow bend (side view),
+ * the arms must also return near lockout.
  */
 internal class PushupReturnGate {
   data class Decision(
@@ -17,21 +19,30 @@ internal class PushupReturnGate {
     val showGoAllTheWayDown: Boolean,
   )
 
+  private data class TopSample(
+    val y: Double,
+    val atMs: Long,
+  )
+
   private var topY: Double? = null
   private var bottomY: Double? = null
   private var lastShoulderY: Double? = null
-  private var stillAnchorY: Double? = null
-  private var stillSinceMs: Long = 0
-  private var returnSinceMs: Long? = null
+  private var topSamples: MutableList<TopSample> = mutableListOf()
+  private var returnConfirmFramesCount = 0
+  private var returnLatched = false
+  private var exitBelowSinceMs: Long? = null
+  private var minElbowAngleDegrees: Double? = null
   private var shallowUntilMs: Long = 0
 
   fun reset() {
     topY = null
     bottomY = null
     lastShoulderY = null
-    stillAnchorY = null
-    stillSinceMs = 0
-    returnSinceMs = null
+    topSamples = mutableListOf()
+    returnConfirmFramesCount = 0
+    returnLatched = false
+    exitBelowSinceMs = null
+    minElbowAngleDegrees = null
     shallowUntilMs = 0
   }
 
@@ -42,14 +53,23 @@ internal class PushupReturnGate {
     nowMs: Long,
     isEntered: Boolean,
     mayDecide: Boolean,
+    topEligible: Boolean,
+    elbowAngleDegrees: Double?,
   ): Decision {
+    val previousShoulder = lastShoulderY
     if (shoulderY != null) {
       lastShoulderY = shoulderY
     }
     val shoulder = shoulderY ?: lastShoulderY
 
-    if (!isEntered && measure < EXIT_THRESHOLD) {
-      learnTop(shoulder, nowMs)
+    if (!isEntered && measure < EXIT_THRESHOLD && topEligible && shoulder != null) {
+      val sampleY =
+        if (shoulderY != null && previousShoulder != null) {
+          max(shoulderY, previousShoulder)
+        } else {
+          shoulder
+        }
+      recordTopSample(sampleY, nowMs)
     }
 
     if (!mayDecide) {
@@ -74,52 +94,41 @@ internal class PushupReturnGate {
     }
 
     expandBottom(shoulder)
+    trackElbow(elbowAngleDegrees)
+    updateReturnLatch(shoulder, elbowAngleDegrees)
 
     if (measure >= EXIT_THRESHOLD) {
-      returnSinceMs = null
+      exitBelowSinceMs = null
       return Decision(feedMeasure = measure, abandon = false, showGoAllTheWayDown = false)
     }
 
     return decideExit(measure, shoulder, bodyExtent, nowMs)
   }
 
-  private fun learnTop(shoulder: Double?, nowMs: Long) {
-    if (shoulder == null) {
-      return
-    }
-    val anchor = stillAnchorY
-    if (anchor == null || abs(shoulder - anchor) > TOP_STILL_EPSILON) {
-      stillAnchorY = shoulder
-      stillSinceMs = nowMs
-      return
-    }
-    if (nowMs - stillSinceMs < TOP_STILL_MS) {
-      return
-    }
-    tryUpdateTop(shoulder)
+  private fun recordTopSample(sampleY: Double, nowMs: Long) {
+    topSamples.add(TopSample(y = sampleY, atMs = nowMs))
+    val cutoff = nowMs - TOP_WINDOW_MS
+    topSamples = topSamples.filter { it.atMs >= cutoff }.toMutableList()
   }
 
-  private fun tryUpdateTop(sampleY: Double) {
-    val current = topY
-    if (current == null) {
-      topY = sampleY
-      return
+  private fun peakTopFromWindow(): Double? {
+    val first = topSamples.firstOrNull() ?: return null
+    var peak = first.y
+    for (sample in topSamples) {
+      if (sample.y < peak) {
+        peak = sample.y
+      }
     }
-    if (sampleY <= current) {
-      topY = sampleY
-      return
-    }
-    if (sampleY - current <= TOP_BAND) {
-      topY = 0.8 * current + 0.2 * sampleY
-    }
+    return peak
   }
 
   private fun beginArmed(shoulder: Double?) {
-    if (topY == null && shoulder != null) {
-      topY = shoulder
-    }
+    topY = peakTopFromWindow() ?: shoulder
     bottomY = shoulder ?: topY
-    returnSinceMs = null
+    returnConfirmFramesCount = 0
+    returnLatched = false
+    exitBelowSinceMs = null
+    minElbowAngleDegrees = null
   }
 
   private fun expandBottom(shoulder: Double?) {
@@ -129,6 +138,54 @@ internal class PushupReturnGate {
     val current = bottomY
     if (current == null || shoulder > current) {
       bottomY = shoulder
+    }
+  }
+
+  private fun trackElbow(elbowAngleDegrees: Double?) {
+    if (elbowAngleDegrees == null) {
+      return
+    }
+    val current = minElbowAngleDegrees
+    if (current == null || elbowAngleDegrees < current) {
+      minElbowAngleDegrees = elbowAngleDegrees
+    }
+  }
+
+  private fun lockoutRequired(): Boolean {
+    val minAngle = minElbowAngleDegrees ?: return false
+    return minAngle <= DOWN_ANGLE_DEG
+  }
+
+  private fun lockoutSatisfied(elbowAngleDegrees: Double?): Boolean {
+    if (!lockoutRequired()) {
+      return true
+    }
+    return elbowAngleDegrees != null && elbowAngleDegrees >= UP_ANGLE_DEG
+  }
+
+  private fun shouldersReturned(shoulder: Double): Boolean {
+    val top = topY ?: return false
+    val bottom = bottomY ?: return false
+    val drop = bottom - top
+    val rise = bottom - shoulder
+    return rise + 1e-9 >= drop * RETURN_FRACTION
+  }
+
+  private fun updateReturnLatch(shoulder: Double?, elbowAngleDegrees: Double?) {
+    if (returnLatched) {
+      return
+    }
+    if (shoulder == null || !shouldersReturned(shoulder)) {
+      returnConfirmFramesCount = 0
+      return
+    }
+    if (!lockoutSatisfied(elbowAngleDegrees)) {
+      return
+    }
+    returnConfirmFramesCount += 1
+    if (returnConfirmFramesCount >= RETURN_CONFIRM_FRAMES) {
+      returnLatched = true
+      exitBelowSinceMs = null
     }
   }
 
@@ -150,39 +207,58 @@ internal class PushupReturnGate {
       return abandonShallow(nowMs)
     }
 
-    val rise = bottom - shoulder
-    if (rise + 1e-9 < drop * RETURN_FRACTION) {
-      returnSinceMs = null
-      return Decision(feedMeasure = null, abandon = false, showGoAllTheWayDown = false)
+    if (returnLatched) {
+      return Decision(feedMeasure = measure, abandon = false, showGoAllTheWayDown = false)
     }
 
-    if (returnSinceMs == null) {
-      returnSinceMs = nowMs
+    if (exitBelowSinceMs == null) {
+      exitBelowSinceMs = nowMs
     }
-    if (nowMs - returnSinceMs!! < RETURN_HOLD_MS) {
-      return Decision(feedMeasure = null, abandon = false, showGoAllTheWayDown = false)
+    if (nowMs - exitBelowSinceMs!! >= RETURN_STALL_MS) {
+      return abandonStalled(shoulder, nowMs)
     }
 
-    return Decision(feedMeasure = measure, abandon = false, showGoAllTheWayDown = false)
+    return Decision(feedMeasure = null, abandon = false, showGoAllTheWayDown = false)
   }
 
   private fun abandonShallow(nowMs: Long): Decision {
-    bottomY = null
-    returnSinceMs = null
+    clearArmedGeometry()
     shallowUntilMs = nowMs + SHALLOW_PROMPT_MS
     return Decision(feedMeasure = null, abandon = true, showGoAllTheWayDown = true)
   }
 
+  private fun abandonStalled(shoulder: Double?, nowMs: Long): Decision {
+    val seedY = bottomY ?: shoulder
+    clearArmedGeometry()
+    topSamples = mutableListOf()
+    topY = null
+    if (seedY != null) {
+      recordTopSample(seedY, nowMs)
+    }
+    return Decision(feedMeasure = null, abandon = true, showGoAllTheWayDown = false)
+  }
+
+  private fun clearArmedGeometry() {
+    bottomY = null
+    returnConfirmFramesCount = 0
+    returnLatched = false
+    exitBelowSinceMs = null
+    minElbowAngleDegrees = null
+  }
+
   companion object {
-    const val TOP_STILL_EPSILON = 0.008
-    const val TOP_STILL_MS = 200L
-    const val TOP_BAND = 0.015
+    const val TOP_WINDOW_MS = 1500L
     const val RETURN_FRACTION = 0.75
-    const val RETURN_HOLD_MS = 150L
+    const val RETURN_CONFIRM_FRAMES = 2
+    const val RETURN_STALL_MS = 1000L
     const val SHALLOW_PROMPT_MS = 1000L
     const val ENTER_THRESHOLD = ThresholdCounter.PUSHUP_ENTER
     const val EXIT_THRESHOLD = ThresholdCounter.PUSHUP_EXIT
     const val GO_ALL_THE_WAY_DOWN = "Go all the way down."
+    /** Spec: PUSHUP_UP_ANGLE_DEG in pushup-form.ts */
+    const val UP_ANGLE_DEG = 155.0
+    /** Spec: PUSHUP_DOWN_ANGLE_DEG in pushup-form.ts */
+    const val DOWN_ANGLE_DEG = 95.0
     private const val MIN_DROP_FLOOR = 0.02
     private const val MIN_DROP_CEILING = 0.055
     private const val MIN_DROP_BODY_FRACTION = 0.08
@@ -225,6 +301,67 @@ internal class PushupReturnGate {
         count += 1
       }
       return if (count < 3) 0.0 else maxY - minY
+    }
+
+    /** Best-arm elbow angle in degrees; mirrors bestElbowReading in pushup-form.ts. */
+    fun elbowAngleDegrees(frame: PoseStanceFrame?): Double? {
+      if (frame == null) {
+        return null
+      }
+      val strict = max(0.15, LANDMARK_MIN_SCORE)
+      val relaxed = max(0.12, LANDMARK_MIN_SCORE * 0.65)
+      for (scoreFloor in listOf(strict, relaxed)) {
+        val left = armElbowReading("left", frame, scoreFloor)
+        val right = armElbowReading("right", frame, scoreFloor)
+        if (left == null && right == null) {
+          continue
+        }
+        if (left != null && right != null) {
+          return if (left.meanScore >= right.meanScore) left.angleDegrees else right.angleDegrees
+        }
+        return left?.angleDegrees ?: right?.angleDegrees
+      }
+      return null
+    }
+
+    private data class ArmElbowReading(
+      val angleDegrees: Double,
+      val meanScore: Double,
+    )
+
+    private fun armElbowReading(
+      side: String,
+      frame: PoseStanceFrame,
+      scoreFloor: Double,
+    ): ArmElbowReading? {
+      val shoulder = usable(frame["${side}Shoulder"], scoreFloor) ?: return null
+      val elbow = usable(frame["${side}Elbow"], scoreFloor) ?: return null
+      val wrist = usable(frame["${side}Wrist"], scoreFloor) ?: return null
+      return ArmElbowReading(
+        angleDegrees = jointAngleDegrees(shoulder, elbow, wrist),
+        meanScore = (shoulder.score + elbow.score + wrist.score) / 3,
+      )
+    }
+
+    private fun jointAngleDegrees(
+      proximal: PoseStance.Point,
+      vertex: PoseStance.Point,
+      distal: PoseStance.Point,
+    ): Double {
+      val proximalVectorX = proximal.x - vertex.x
+      val proximalVectorY = proximal.y - vertex.y
+      val distalVectorX = distal.x - vertex.x
+      val distalVectorY = distal.y - vertex.y
+      val proximalLength = hypot(proximalVectorX, proximalVectorY)
+      val distalLength = hypot(distalVectorX, distalVectorY)
+      if (proximalLength < 1e-6 || distalLength < 1e-6) {
+        return 180.0
+      }
+      val cosine =
+        (proximalVectorX * distalVectorX + proximalVectorY * distalVectorY) /
+          (proximalLength * distalLength)
+      val clamped = min(1.0, max(-1.0, cosine))
+      return acos(clamped) * 180.0 / Math.PI
     }
 
     private fun usable(point: PoseStance.Point?, scoreFloor: Double = LANDMARK_MIN_SCORE): PoseStance.Point? =

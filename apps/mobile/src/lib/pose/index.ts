@@ -40,12 +40,11 @@ export {
 } from './quickpose-threshold-counter';
 export {
   PUSHUP_GO_ALL_THE_WAY_DOWN,
+  PUSHUP_RETURN_CONFIRM_FRAMES,
   PUSHUP_RETURN_FRACTION,
-  PUSHUP_RETURN_HOLD_MS,
+  PUSHUP_RETURN_STALL_MS,
   PUSHUP_SHALLOW_PROMPT_MS,
-  PUSHUP_TOP_BAND,
-  PUSHUP_TOP_STILL_EPSILON,
-  PUSHUP_TOP_STILL_MS,
+  PUSHUP_TOP_WINDOW_MS,
   PushupReturnGate,
   minShoulderDropForBody,
   type PushupReturnGateDecision,

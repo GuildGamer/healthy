@@ -128,7 +128,9 @@ final class PoseCountEngine {
           bodyExtent: PushupReturnGate.bodyExtent(from: frame),
           nowMs: nowMs,
           isEntered: finishingRep,
-          mayDecide: mayFeed
+          mayDecide: mayFeed,
+          topEligible: stanceOk && lock.isLocked,
+          elbowAngleDegrees: PushupReturnGate.elbowAngleDegrees(from: frame)
         )
         showGoAllTheWayDown = decision.showGoAllTheWayDown
         if mayFeed {

@@ -111,6 +111,8 @@ internal class PoseCountEngine {
             nowMs = nowMs,
             isEntered = finishingRep,
             mayDecide = mayFeed,
+            topEligible = stanceOk && lock.isLocked,
+            elbowAngleDegrees = PushupReturnGate.elbowAngleDegrees(frame),
           )
         showGoAllTheWayDown = decision.showGoAllTheWayDown
         if (mayFeed) {
