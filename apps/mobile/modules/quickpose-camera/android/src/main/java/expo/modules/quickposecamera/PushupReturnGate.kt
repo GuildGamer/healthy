@@ -7,16 +7,23 @@ import kotlin.math.min
 
 /**
  * Spec: apps/mobile/src/lib/pose/pushup-return-gate.ts
- * QuickPose's push-up score still arms a rep. The shoulders must travel down
- * and most of the way back to that person's own plank before the exit sample
- * is allowed to complete it. When the camera can see elbow bend (side view),
- * the arms must also return near lockout.
+ * QuickPose's push-up score arms a rep at depth. A latched shoulder return
+ * completes immediately via a synthetic exit — do not wait for the live
+ * score to fall below the exit threshold. When the camera can see elbow bend
+ * (side view), the arms must also return near lockout.
  */
 internal class PushupReturnGate {
   data class Decision(
     val feedMeasure: Double?,
     val abandon: Boolean,
     val showGoAllTheWayDown: Boolean,
+  )
+
+  data class DebugSnapshot(
+    val returnLatched: Boolean,
+    val confirmFrames: Int,
+    val riseFraction: Double?,
+    val decision: String,
   )
 
   private data class TopSample(
@@ -34,6 +41,13 @@ internal class PushupReturnGate {
   private var minElbowAngleDegrees: Double? = null
   private var shallowUntilMs: Long = 0
 
+  private var returnFraction = 0.75
+  private var returnConfirmFramesNeeded = 2
+  private var enterThreshold = ThresholdCounter.PUSHUP_ENTER
+  private var exitThreshold = ThresholdCounter.PUSHUP_EXIT
+  private var lastDebug =
+    DebugSnapshot(returnLatched = false, confirmFrames = 0, riseFraction = null, decision = "idle")
+
   fun reset() {
     topY = null
     bottomY = null
@@ -44,7 +58,31 @@ internal class PushupReturnGate {
     exitBelowSinceMs = null
     minElbowAngleDegrees = null
     shallowUntilMs = 0
+    lastDebug =
+      DebugSnapshot(returnLatched = false, confirmFrames = 0, riseFraction = null, decision = "idle")
   }
+
+  fun applyConfig(
+    returnFraction: Double?,
+    returnConfirmFrames: Int?,
+    enterThreshold: Double?,
+    exitThreshold: Double?,
+  ) {
+    if (returnFraction != null) {
+      this.returnFraction = min(1.0, max(0.4, returnFraction))
+    }
+    if (returnConfirmFrames != null) {
+      this.returnConfirmFramesNeeded = max(1, returnConfirmFrames)
+    }
+    if (enterThreshold != null) {
+      this.enterThreshold = min(0.95, max(0.4, enterThreshold))
+    }
+    if (exitThreshold != null) {
+      this.exitThreshold = min(this.enterThreshold - 0.05, max(0.05, exitThreshold))
+    }
+  }
+
+  fun debugSnapshot(): DebugSnapshot = lastDebug
 
   fun tick(
     measure: Double,
@@ -62,7 +100,7 @@ internal class PushupReturnGate {
     }
     val shoulder = shoulderY ?: lastShoulderY
 
-    if (!isEntered && measure < EXIT_THRESHOLD && topEligible && shoulder != null) {
+    if (!isEntered && measure < exitThreshold && topEligible && shoulder != null) {
       val sampleY =
         if (shoulderY != null && previousShoulder != null) {
           max(shoulderY, previousShoulder)
@@ -73,6 +111,7 @@ internal class PushupReturnGate {
     }
 
     if (!mayDecide) {
+      setDebug("blocked", shoulder)
       return Decision(
         feedMeasure = null,
         abandon = false,
@@ -81,11 +120,13 @@ internal class PushupReturnGate {
     }
 
     if (!isEntered) {
-      if (measure > ENTER_THRESHOLD) {
+      if (measure > enterThreshold) {
         beginArmed(shoulder)
         shallowUntilMs = 0
+        setDebug("armed", shoulder)
         return Decision(feedMeasure = measure, abandon = false, showGoAllTheWayDown = false)
       }
+      setDebug("idle", shoulder)
       return Decision(
         feedMeasure = measure,
         abandon = false,
@@ -97,12 +138,54 @@ internal class PushupReturnGate {
     trackElbow(elbowAngleDegrees)
     updateReturnLatch(shoulder, elbowAngleDegrees)
 
-    if (measure >= EXIT_THRESHOLD) {
+    armedGeometryAbandon(shoulder, bodyExtent, nowMs)?.let {
+      setDebug("shallow", shoulder)
+      return it
+    }
+
+    if (returnLatched) {
+      setDebug("complete", shoulder)
+      return feedLatchedExit()
+    }
+
+    if (measure >= exitThreshold) {
       exitBelowSinceMs = null
+      setDebug("armed", shoulder)
       return Decision(feedMeasure = measure, abandon = false, showGoAllTheWayDown = false)
     }
 
-    return decideExit(measure, shoulder, bodyExtent, nowMs)
+    if (shoulder == null) {
+      setDebug("shallow", null)
+      return abandonShallow(nowMs)
+    }
+    return decideExit(shoulder, nowMs)
+  }
+
+  private fun feedLatchedExit(): Decision {
+    exitBelowSinceMs = null
+    return Decision(
+      feedMeasure = exitThreshold - 1e-3,
+      abandon = false,
+      showGoAllTheWayDown = false,
+    )
+  }
+
+  private fun armedGeometryAbandon(
+    shoulder: Double?,
+    bodyExtent: Double,
+    nowMs: Long,
+  ): Decision? {
+    val top = topY
+    val bottom = bottomY
+    if (top == null || bottom == null || shoulder == null) {
+      return abandonShallow(nowMs)
+    }
+    val drop = bottom - top
+    val minDrop = minShoulderDropForBody(bodyExtent)
+    if (drop < minDrop) {
+      return abandonShallow(nowMs)
+    }
+    return null
   }
 
   private fun recordTopSample(sampleY: Double, nowMs: Long) {
@@ -168,7 +251,20 @@ internal class PushupReturnGate {
     val bottom = bottomY ?: return false
     val drop = bottom - top
     val rise = bottom - shoulder
-    return rise + 1e-9 >= drop * RETURN_FRACTION
+    return rise + 1e-9 >= drop * returnFraction
+  }
+
+  private fun riseFraction(shoulder: Double?): Double? {
+    val top = topY ?: return null
+    val bottom = bottomY ?: return null
+    if (shoulder == null) {
+      return null
+    }
+    val drop = bottom - top
+    if (drop <= 1e-9) {
+      return null
+    }
+    return (bottom - shoulder) / drop
   }
 
   private fun updateReturnLatch(shoulder: Double?, elbowAngleDegrees: Double?) {
@@ -183,42 +279,33 @@ internal class PushupReturnGate {
       return
     }
     returnConfirmFramesCount += 1
-    if (returnConfirmFramesCount >= RETURN_CONFIRM_FRAMES) {
+    if (returnConfirmFramesCount >= returnConfirmFramesNeeded) {
       returnLatched = true
       exitBelowSinceMs = null
     }
   }
 
-  private fun decideExit(
-    measure: Double,
-    shoulder: Double?,
-    bodyExtent: Double,
-    nowMs: Long,
-  ): Decision {
-    val top = topY
-    val bottom = bottomY
-    if (top == null || bottom == null || shoulder == null) {
-      return abandonShallow(nowMs)
-    }
-
-    val drop = bottom - top
-    val minDrop = minShoulderDropForBody(bodyExtent)
-    if (drop < minDrop) {
-      return abandonShallow(nowMs)
-    }
-
-    if (returnLatched) {
-      return Decision(feedMeasure = measure, abandon = false, showGoAllTheWayDown = false)
-    }
-
+  private fun decideExit(shoulder: Double, nowMs: Long): Decision {
     if (exitBelowSinceMs == null) {
       exitBelowSinceMs = nowMs
     }
     if (nowMs - exitBelowSinceMs!! >= RETURN_STALL_MS) {
+      setDebug("stall", shoulder)
       return abandonStalled(shoulder, nowMs)
     }
 
+    setDebug("waitingReturn", shoulder)
     return Decision(feedMeasure = null, abandon = false, showGoAllTheWayDown = false)
+  }
+
+  private fun setDebug(decision: String, shoulder: Double?) {
+    lastDebug =
+      DebugSnapshot(
+        returnLatched = returnLatched,
+        confirmFrames = returnConfirmFramesCount,
+        riseFraction = riseFraction(shoulder),
+        decision = decision,
+      )
   }
 
   private fun abandonShallow(nowMs: Long): Decision {
@@ -248,12 +335,8 @@ internal class PushupReturnGate {
 
   companion object {
     const val TOP_WINDOW_MS = 1500L
-    const val RETURN_FRACTION = 0.75
-    const val RETURN_CONFIRM_FRAMES = 2
     const val RETURN_STALL_MS = 1000L
     const val SHALLOW_PROMPT_MS = 1000L
-    const val ENTER_THRESHOLD = ThresholdCounter.PUSHUP_ENTER
-    const val EXIT_THRESHOLD = ThresholdCounter.PUSHUP_EXIT
     const val GO_ALL_THE_WAY_DOWN = "Go all the way down."
     /** Spec: PUSHUP_UP_ANGLE_DEG in pushup-form.ts */
     const val UP_ANGLE_DEG = 155.0

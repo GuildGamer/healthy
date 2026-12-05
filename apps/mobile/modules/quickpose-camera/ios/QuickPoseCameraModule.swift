@@ -35,6 +35,14 @@ public class QuickPoseCameraModule: Module {
         view.resetCountToken = token ?? 0
       }
 
+      Prop("pushupGateConfig") { (view: HealthyQuickPoseView, config: [String: Any]?) in
+        view.pushupGateConfig = config
+      }
+
+      Prop("gateDebugEnabled") { (view: HealthyQuickPoseView, enabled: Bool?) in
+        view.gateDebugEnabled = enabled ?? false
+      }
+
       Prop("proofRecording") { (view: HealthyQuickPoseView, config: [String: Any]?) in
         view.proofRecording = config
       }

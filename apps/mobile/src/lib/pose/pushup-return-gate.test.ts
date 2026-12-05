@@ -472,7 +472,7 @@ describe('PushupReturnGate with threshold counter', () => {
     expect(counter.countValue).toBe(2);
   });
 
-  it('counts five fast reps with no pause at the top', () => {
+  it('counts five continuous fast reps without waiting for a low exit score', () => {
     const gate = new PushupReturnGate();
     const counter = new QuickPoseThresholdCounter({
       enterThreshold: QUICKPOSE_PUSHUP_ENTER_THRESHOLD,
@@ -487,22 +487,23 @@ describe('PushupReturnGate with threshold counter', () => {
       drive(gate, counter, { measure: 0.8, shoulderY: TOP_Y + 0.02, nowMs: t });
       t += 40;
       drive(gate, counter, { measure: 0.95, shoulderY: BOTTOM_Y, nowMs: t });
+      // Return while QuickPose score is still high — no low-score pause.
       t += 40;
-      drive(gate, counter, { measure: 0.2, shoulderY: returnY, nowMs: t });
+      drive(gate, counter, { measure: 0.55, shoulderY: returnY, nowMs: t });
       t += 40;
-      drive(gate, counter, { measure: 0.2, shoulderY: returnY, nowMs: t });
-      // Clear the counter min-interval before the next arm.
-      t += QUICKPOSE_MIN_REP_INTERVAL_MS;
-      // Brief eligible top so the next arm freezes a real plank top.
-      drive(gate, counter, { measure: 0.1, shoulderY: TOP_Y, nowMs: t });
-      t += 40;
-      drive(gate, counter, { measure: 0.1, shoulderY: TOP_Y, nowMs: t });
-    }
+      drive(gate, counter, { measure: 0.55, shoulderY: returnY, nowMs: t });
 
-    expect(counter.countValue).toBe(5);
+      // Min-interval may defer the increment; keep feeding the latched exit.
+      while (counter.countValue < rep + 1) {
+        t += 40;
+        drive(gate, counter, { measure: 0.55, shoulderY: returnY, nowMs: t });
+        expect(t).toBeLessThan(1_000 + 5_000);
+      }
+      expect(counter.countValue).toBe(rep + 1);
+    }
   });
 
-  it('still counts when the score bounces above exit right after a confirmed return', () => {
+  it('counts on the latch frame while the live score is still above exit', () => {
     const gate = new PushupReturnGate();
     const counter = new QuickPoseThresholdCounter({
       enterThreshold: QUICKPOSE_PUSHUP_ENTER_THRESHOLD,
@@ -515,18 +516,75 @@ describe('PushupReturnGate with threshold counter', () => {
     drive(gate, counter, { measure: 0.8, shoulderY: TOP_Y + 0.02, nowMs: t });
     t += 40;
     drive(gate, counter, { measure: 0.95, shoulderY: BOTTOM_Y, nowMs: t });
-    // Confirm return while score is still high (heading down again).
     t += 40;
     drive(gate, counter, { measure: 0.55, shoulderY: returnY, nowMs: t });
-    t += 40;
-    drive(gate, counter, { measure: 0.55, shoulderY: returnY, nowMs: t });
-    expect(counter.isEntered).toBe(true);
     expect(counter.countValue).toBe(0);
 
-    // Score dips below exit — latched return must complete immediately.
     t += 40;
-    drive(gate, counter, { measure: 0.2, shoulderY: returnY, nowMs: t });
+    drive(gate, counter, { measure: 0.55, shoulderY: returnY, nowMs: t });
     expect(counter.countValue).toBe(1);
+    expect(counter.isEntered).toBe(false);
+  });
+
+  it('applyConfig preserves count and can require more confirm frames', () => {
+    const gate = new PushupReturnGate();
+    const counter = new QuickPoseThresholdCounter({
+      enterThreshold: QUICKPOSE_PUSHUP_ENTER_THRESHOLD,
+      exitThreshold: QUICKPOSE_PUSHUP_EXIT_THRESHOLD,
+    });
+    let t = fillTopWindow(gate, 1_000);
+    const returnY = BOTTOM_Y - 0.8 * (BOTTOM_Y - TOP_Y);
+
+    t += 40;
+    drive(gate, counter, { measure: 0.8, shoulderY: TOP_Y + 0.02, nowMs: t });
+    t += 40;
+    drive(gate, counter, { measure: 0.95, shoulderY: BOTTOM_Y, nowMs: t });
+    expect(counter.isEntered).toBe(true);
+
+    gate.applyConfig({ returnConfirmFrames: 4 });
+    counter.applyThresholds({ minIntervalMs: QUICKPOSE_MIN_REP_INTERVAL_MS });
+    expect(counter.countValue).toBe(0);
+    expect(counter.isEntered).toBe(true);
+
+    t += 40;
+    drive(gate, counter, { measure: 0.55, shoulderY: returnY, nowMs: t });
+    t += 40;
+    drive(gate, counter, { measure: 0.55, shoulderY: returnY, nowMs: t });
+    expect(counter.countValue).toBe(0);
+
+    t += 40;
+    drive(gate, counter, { measure: 0.55, shoulderY: returnY, nowMs: t });
+    t += 40;
+    drive(gate, counter, { measure: 0.55, shoulderY: returnY, nowMs: t });
+    expect(counter.countValue).toBe(1);
+  });
+
+  it('still counts when a low exit score never arrives after the return latches', () => {
+    const gate = new PushupReturnGate();
+    const counter = new QuickPoseThresholdCounter({
+      enterThreshold: QUICKPOSE_PUSHUP_ENTER_THRESHOLD,
+      exitThreshold: QUICKPOSE_PUSHUP_EXIT_THRESHOLD,
+    });
+    let t = fillTopWindow(gate, 1_000);
+    const returnY = BOTTOM_Y - 0.8 * (BOTTOM_Y - TOP_Y);
+
+    t += 40;
+    drive(gate, counter, { measure: 0.8, shoulderY: TOP_Y + 0.02, nowMs: t });
+    t += 40;
+    drive(gate, counter, { measure: 0.95, shoulderY: BOTTOM_Y, nowMs: t });
+    t += 40;
+    drive(gate, counter, { measure: 0.6, shoulderY: returnY, nowMs: t });
+    t += 40;
+    drive(gate, counter, { measure: 0.6, shoulderY: returnY, nowMs: t });
+    expect(counter.countValue).toBe(1);
+
+    // Score stays above exit for several more frames — must not undo the count.
+    for (let i = 0; i < 5; i += 1) {
+      t += 40;
+      drive(gate, counter, { measure: 0.6, shoulderY: returnY, nowMs: t });
+      expect(counter.countValue).toBe(1);
+      expect(counter.isEntered).toBe(false);
+    }
   });
 
   it('abandons a stalled return after one second without counting', () => {

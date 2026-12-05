@@ -2,23 +2,28 @@
  * Spec for native PushupReturnGate (Swift/Kotlin). Live counting runs in the
  * QuickPose module; keep thresholds and branch rules identical.
  *
- * QuickPose's push-up score still arms a rep. The shoulders must travel down
- * and most of the way back to that person's own plank before the exit sample
- * is allowed to complete it. Top and bottom pumps produce no count. When the
- * camera can see elbow bend (side view), the arms must also return near lockout.
+ * QuickPose's push-up score arms a rep at depth. The shoulders must travel
+ * down and most of the way back to that person's own plank; a latched return
+ * completes the rep immediately via a synthetic exit sample — do not wait for
+ * the live score to fall below the exit threshold. Top and bottom pumps
+ * produce no count. When the camera can see elbow bend (side view), the arms
+ * must also return near lockout.
  */
 import { PUSHUP_DOWN_ANGLE_DEG, PUSHUP_UP_ANGLE_DEG } from './pushup-form';
 import {
-  QUICKPOSE_PUSHUP_ENTER_THRESHOLD,
-  QUICKPOSE_PUSHUP_EXIT_THRESHOLD,
-} from './quickpose-threshold-counter';
+  DEFAULT_PUSHUP_GATE_CONFIG,
+  normalizePushupGateConfig,
+  type PushupGateConfig,
+  type PushupGateDebugDecision,
+  type PushupGateDebugSnapshot,
+} from './pushup-gate-config';
 
 /** Rolling window of eligible plank tops (ms). */
 export const PUSHUP_TOP_WINDOW_MS = 1500;
 /** Fraction of the shoulder drop that must be climbed to finish a rep. */
-export const PUSHUP_RETURN_FRACTION = 0.75;
+export const PUSHUP_RETURN_FRACTION = DEFAULT_PUSHUP_GATE_CONFIG.returnFraction;
 /** Consecutive qualifying frames before the return latches. */
-export const PUSHUP_RETURN_CONFIRM_FRAMES = 2;
+export const PUSHUP_RETURN_CONFIRM_FRAMES = DEFAULT_PUSHUP_GATE_CONFIG.returnConfirmFrames;
 /**
  * Abandon an armed rep that sits below the exit score without a latched
  * return — clears a stuck "Come all the way up."
@@ -78,9 +83,9 @@ type TopSample = {
 };
 
 /**
- * Decides whether an exit-threshold sample may reach the counter. Learns a
- * per-rep plank top from a short window of eligible frames, confirms the
- * shoulder return over consecutive frames, and abandons a stalled half-rep.
+ * Learns a per-rep plank top from eligible frames, confirms the shoulder
+ * return over consecutive frames, completes on latch (without waiting for a
+ * late QuickPose exit score), and abandons shallow or stalled half-reps.
  */
 export class PushupReturnGate {
   private topY: number | null = null;
@@ -93,6 +98,18 @@ export class PushupReturnGate {
   private minElbowAngleDegrees: number | null = null;
   private shallowUntilMs = 0;
 
+  private returnFraction = DEFAULT_PUSHUP_GATE_CONFIG.returnFraction;
+  private returnConfirmFramesNeeded = DEFAULT_PUSHUP_GATE_CONFIG.returnConfirmFrames;
+  private enterThreshold = DEFAULT_PUSHUP_GATE_CONFIG.enterThreshold;
+  private exitThreshold = DEFAULT_PUSHUP_GATE_CONFIG.exitThreshold;
+
+  private lastDebug: PushupGateDebugSnapshot = {
+    returnLatched: false,
+    confirmFrames: 0,
+    riseFraction: null,
+    decision: 'idle',
+  };
+
   reset(): void {
     this.topY = null;
     this.bottomY = null;
@@ -103,6 +120,25 @@ export class PushupReturnGate {
     this.exitBelowSinceMs = null;
     this.minElbowAngleDegrees = null;
     this.shallowUntilMs = 0;
+    this.lastDebug = {
+      returnLatched: false,
+      confirmFrames: 0,
+      riseFraction: null,
+      decision: 'idle',
+    };
+  }
+
+  /** Hot-path knobs for the gate lab — does not clear armed geometry. */
+  applyConfig(config: Partial<PushupGateConfig>): void {
+    const next = normalizePushupGateConfig(config);
+    this.returnFraction = next.returnFraction;
+    this.returnConfirmFramesNeeded = next.returnConfirmFrames;
+    this.enterThreshold = next.enterThreshold;
+    this.exitThreshold = next.exitThreshold;
+  }
+
+  debugSnapshot(): PushupGateDebugSnapshot {
+    return this.lastDebug;
   }
 
   tick(input: PushupReturnGateTickInput): PushupReturnGateDecision {
@@ -123,7 +159,7 @@ export class PushupReturnGate {
     }
     const shoulder = shoulderY ?? this.lastShoulderY;
 
-    if (!isEntered && measure < QUICKPOSE_PUSHUP_EXIT_THRESHOLD && topEligible && shoulder != null) {
+    if (!isEntered && measure < this.exitThreshold && topEligible && shoulder != null) {
       const sampleY =
         shoulderY != null && previousShoulder != null
           ? Math.max(shoulderY, previousShoulder)
@@ -132,6 +168,7 @@ export class PushupReturnGate {
     }
 
     if (!mayDecide) {
+      this.setDebug('blocked', shoulder);
       return {
         feedMeasure: null,
         abandon: false,
@@ -140,9 +177,10 @@ export class PushupReturnGate {
     }
 
     if (!isEntered) {
-      if (measure > QUICKPOSE_PUSHUP_ENTER_THRESHOLD) {
+      if (measure > this.enterThreshold) {
         this.beginArmed(shoulder);
         this.shallowUntilMs = 0;
+        this.setDebug('armed', shoulder);
         return {
           feedMeasure: measure,
           abandon: false,
@@ -150,6 +188,7 @@ export class PushupReturnGate {
         };
       }
 
+      this.setDebug('idle', shoulder);
       return {
         feedMeasure: measure,
         abandon: false,
@@ -161,8 +200,20 @@ export class PushupReturnGate {
     this.trackElbow(elbowAngleDegrees);
     this.updateReturnLatch(shoulder, elbowAngleDegrees);
 
-    if (measure >= QUICKPOSE_PUSHUP_EXIT_THRESHOLD) {
+    const geometry = this.armedGeometryOrAbandon(shoulder, bodyExtent, nowMs);
+    if (geometry.kind === 'abandon') {
+      this.setDebug('shallow', shoulder);
+      return geometry.decision;
+    }
+
+    if (this.returnLatched) {
+      this.setDebug('complete', shoulder);
+      return this.feedLatchedExit();
+    }
+
+    if (measure >= this.exitThreshold) {
       this.exitBelowSinceMs = null;
+      this.setDebug('armed', shoulder);
       return {
         feedMeasure: measure,
         abandon: false,
@@ -170,7 +221,38 @@ export class PushupReturnGate {
       };
     }
 
-    return this.decideExit(measure, shoulder, bodyExtent, nowMs);
+    return this.decideExit(geometry.shoulder, nowMs);
+  }
+
+  private feedLatchedExit(): PushupReturnGateDecision {
+    this.exitBelowSinceMs = null;
+    return {
+      feedMeasure: this.exitThreshold - 1e-3,
+      abandon: false,
+      showGoAllTheWayDown: false,
+    };
+  }
+
+  private armedGeometryOrAbandon(
+    shoulder: number | null,
+    bodyExtent: number,
+    nowMs: number,
+  ):
+    | { kind: 'ok'; topY: number; bottomY: number; shoulder: number }
+    | { kind: 'abandon'; decision: PushupReturnGateDecision } {
+    const topY = this.topY;
+    const bottomY = this.bottomY;
+    if (topY == null || bottomY == null || shoulder == null) {
+      return { kind: 'abandon', decision: this.abandonShallow(nowMs) };
+    }
+
+    const drop = bottomY - topY;
+    const minDrop = minShoulderDropForBody(bodyExtent);
+    if (drop < minDrop) {
+      return { kind: 'abandon', decision: this.abandonShallow(nowMs) };
+    }
+
+    return { kind: 'ok', topY, bottomY, shoulder };
   }
 
   private recordTopSample(sampleY: number, nowMs: number): void {
@@ -240,7 +322,20 @@ export class PushupReturnGate {
     }
     const drop = bottomY - topY;
     const rise = bottomY - shoulder;
-    return rise + 1e-9 >= drop * PUSHUP_RETURN_FRACTION;
+    return rise + 1e-9 >= drop * this.returnFraction;
+  }
+
+  private riseFraction(shoulder: number | null): number | null {
+    const topY = this.topY;
+    const bottomY = this.bottomY;
+    if (topY == null || bottomY == null || shoulder == null) {
+      return null;
+    }
+    const drop = bottomY - topY;
+    if (drop <= 1e-9) {
+      return null;
+    }
+    return (bottomY - shoulder) / drop;
   }
 
   private updateReturnLatch(shoulder: number | null, elbowAngleDegrees: number | null): void {
@@ -255,47 +350,22 @@ export class PushupReturnGate {
       return;
     }
     this.returnConfirmFrames += 1;
-    if (this.returnConfirmFrames >= PUSHUP_RETURN_CONFIRM_FRAMES) {
+    if (this.returnConfirmFrames >= this.returnConfirmFramesNeeded) {
       this.returnLatched = true;
       this.exitBelowSinceMs = null;
     }
   }
 
-  private decideExit(
-    measure: number,
-    shoulder: number | null,
-    bodyExtent: number,
-    nowMs: number,
-  ): PushupReturnGateDecision {
-    const topY = this.topY;
-    const bottomY = this.bottomY;
-
-    if (topY == null || bottomY == null || shoulder == null) {
-      return this.abandonShallow(nowMs);
-    }
-
-    const drop = bottomY - topY;
-    const minDrop = minShoulderDropForBody(bodyExtent);
-    if (drop < minDrop) {
-      return this.abandonShallow(nowMs);
-    }
-
-    if (this.returnLatched) {
-      // Keep feeding until the counter accepts (min-interval may still block).
-      return {
-        feedMeasure: measure,
-        abandon: false,
-        showGoAllTheWayDown: false,
-      };
-    }
-
+  private decideExit(shoulder: number, nowMs: number): PushupReturnGateDecision {
     if (this.exitBelowSinceMs == null) {
       this.exitBelowSinceMs = nowMs;
     }
     if (nowMs - this.exitBelowSinceMs >= PUSHUP_RETURN_STALL_MS) {
+      this.setDebug('stall', shoulder);
       return this.abandonStalled(shoulder, nowMs);
     }
 
+    this.setDebug('waitingReturn', shoulder);
     return {
       feedMeasure: null,
       abandon: false,
@@ -314,8 +384,6 @@ export class PushupReturnGate {
   }
 
   private abandonStalled(shoulder: number | null, nowMs: number): PushupReturnGateDecision {
-    // Seed from the deepest point so the next arm cannot count a bottom pump
-    // against the pre-stall plank top.
     const seedY = this.bottomY ?? shoulder;
     this.clearArmedGeometry();
     this.topSamples = [];
@@ -336,5 +404,14 @@ export class PushupReturnGate {
     this.returnLatched = false;
     this.exitBelowSinceMs = null;
     this.minElbowAngleDegrees = null;
+  }
+
+  private setDebug(decision: PushupGateDebugDecision, shoulder: number | null): void {
+    this.lastDebug = {
+      returnLatched: this.returnLatched,
+      confirmFrames: this.returnConfirmFrames,
+      riseFraction: this.riseFraction(shoulder),
+      decision,
+    };
   }
 }

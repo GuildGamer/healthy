@@ -48,9 +48,9 @@ function poseComplete(count: number): QuickPoseCountState {
 }
 
 export class QuickPoseThresholdCounter {
-  readonly enterThreshold: number;
-  readonly exitThreshold: number;
-  readonly minIntervalMs: number;
+  enterThreshold: number;
+  exitThreshold: number;
+  minIntervalMs: number;
   state: QuickPoseCountState = poseComplete(0);
   private lastCompleteAtMs = 0;
 
@@ -58,6 +58,19 @@ export class QuickPoseThresholdCounter {
     this.enterThreshold = options.enterThreshold ?? QUICKPOSE_ENTER_THRESHOLD;
     this.exitThreshold = options.exitThreshold ?? QUICKPOSE_EXIT_THRESHOLD;
     this.minIntervalMs = options.minIntervalMs ?? QUICKPOSE_MIN_REP_INTERVAL_MS;
+  }
+
+  /** Update thresholds without clearing count or armed state (gate lab). */
+  applyThresholds(options: QuickPoseThresholdCounterOptions): void {
+    if (options.enterThreshold != null && Number.isFinite(options.enterThreshold)) {
+      this.enterThreshold = options.enterThreshold;
+    }
+    if (options.exitThreshold != null && Number.isFinite(options.exitThreshold)) {
+      this.exitThreshold = options.exitThreshold;
+    }
+    if (options.minIntervalMs != null && Number.isFinite(options.minIntervalMs)) {
+      this.minIntervalMs = Math.max(0, Math.round(options.minIntervalMs));
+    }
   }
 
   count(value: number, nowMs = Date.now()): QuickPoseCountState {

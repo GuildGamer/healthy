@@ -1,6 +1,6 @@
 import type { MatchMetric } from '@product/contract/match-board';
 import { MATCH_METRIC_MEASURE } from '@product/contract/match-board';
-import type { NativePoseCountUpdate } from 'quickpose-camera';
+import type { NativePoseCountUpdate, NativePoseGateDebug } from 'quickpose-camera';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PushupCounterSnapshot } from '@/lib/pose/pushup-counter';
 
@@ -40,6 +40,7 @@ export function usePoseSessionCounter(options: PoseSessionCounterOptions = {}) {
   const tickRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const sessionOriginMs = useRef(0);
   const [snapshot, setSnapshot] = useState<PushupCounterSnapshot>(EMPTY_SNAPSHOT);
+  const [gateDebug, setGateDebug] = useState<NativePoseGateDebug | null>(null);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [resetCountToken, setResetCountToken] = useState(0);
   const metricRef = useRef(metric);
@@ -57,6 +58,7 @@ export function usePoseSessionCounter(options: PoseSessionCounterOptions = {}) {
   const reset = useCallback(() => {
     clearTick();
     setSnapshot(EMPTY_SNAPSHOT);
+    setGateDebug(null);
     setElapsedSeconds(0);
     sessionOriginMs.current = Date.now();
     setResetCountToken((token) => token + 1);
@@ -77,6 +79,7 @@ export function usePoseSessionCounter(options: PoseSessionCounterOptions = {}) {
       rejectReason: update.bodyInFrame ? 'none' : 'framing',
       coachPrompt: update.coachPrompt,
     });
+    setGateDebug(update.gateDebug ?? null);
   }, []);
 
   const start = useCallback(
@@ -103,6 +106,7 @@ export function usePoseSessionCounter(options: PoseSessionCounterOptions = {}) {
 
   return {
     snapshot,
+    gateDebug,
     elapsedSeconds,
     start,
     stop,

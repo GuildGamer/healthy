@@ -51,6 +51,23 @@ export {
   type PushupReturnGateTickInput,
 } from './pushup-return-gate';
 export {
+  DEFAULT_PUSHUP_GATE_CONFIG,
+  normalizePushupGateConfig,
+  type PushupGateConfig,
+  type PushupGateDebugDecision,
+  type PushupGateDebugSnapshot,
+} from './pushup-gate-config';
+export {
+  getPoseGateLabConfig,
+  getPoseGateLabHudEnabled,
+  isPoseGateLabEnabled,
+  isPoseGateLabEnvEnabled,
+  loadPoseGateLab,
+  resetPoseGateLabConfig,
+  savePoseGateLabConfig,
+  savePoseGateLabHudEnabled,
+} from './pose-gate-lab';
+export {
   QUICKPOSE_PUSHUP_FEATURE,
   QUICKPOSE_PUSHUP_FEATURES,
   snapshotFromQuickPose,

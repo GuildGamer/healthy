@@ -81,6 +81,20 @@ class QuickPoseCameraView(context: Context, appContext: AppContext) : ExpoView(c
       }
     }
 
+  /** Gate lab knobs — applied once on change, not per frame. */
+  var pushupGateConfig: Map<String, Any?>? = null
+    set(value) {
+      field = value
+      countEngine.applyPushupGateConfig(value)
+    }
+
+  /** When true, onUpdate includes gateDebug for push-ups. */
+  var gateDebugEnabled: Boolean = false
+    set(value) {
+      field = value
+      countEngine.gateDebugEnabled = value
+    }
+
   var useFrontCamera: Boolean = true
     set(value) {
       if (field == value) return
@@ -248,7 +262,7 @@ class QuickPoseCameraView(context: Context, appContext: AppContext) : ExpoView(c
     }
 
     val payload =
-      mapOf(
+      mutableMapOf<String, Any>(
         "results" to results,
         "feedbacks" to feedbacks,
         "landmarks" to landmarksPayload(stanceFrame),
@@ -260,6 +274,7 @@ class QuickPoseCameraView(context: Context, appContext: AppContext) : ExpoView(c
         "coachPrompt" to (snapshot.coachPrompt ?: ""),
         "measure" to (snapshot.measure ?: -1.0),
       )
+    snapshot.gateDebug?.let { payload["gateDebug"] = it }
     coalesceEmit(payload, snapshot.countChanged, snapshot)
   }
 

@@ -79,4 +79,29 @@ describe('QuickPoseThresholdCounter', () => {
     expect(counter.state.count).toBe(0);
     expect(counter.state.isEntered).toBe(false);
   });
+
+  it('applyThresholds updates knobs without clearing count or armed state', () => {
+    const counter = new QuickPoseThresholdCounter({
+      enterThreshold: QUICKPOSE_PUSHUP_ENTER_THRESHOLD,
+      exitThreshold: QUICKPOSE_PUSHUP_EXIT_THRESHOLD,
+      minIntervalMs: QUICKPOSE_MIN_REP_INTERVAL_MS,
+    });
+    const t0 = 2_000;
+
+    counter.count(0.75, t0);
+    expect(counter.count(0.2, t0 + 10).count).toBe(1);
+    expect(counter.count(0.75, t0 + 20).type).toBe('poseEntered');
+
+    counter.applyThresholds({
+      enterThreshold: 0.65,
+      exitThreshold: 0.25,
+      minIntervalMs: 400,
+    });
+
+    expect(counter.countValue).toBe(1);
+    expect(counter.isEntered).toBe(true);
+    expect(counter.enterThreshold).toBe(0.65);
+    expect(counter.exitThreshold).toBe(0.25);
+    expect(counter.minIntervalMs).toBe(400);
+  });
 });

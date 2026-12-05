@@ -1,18 +1,14 @@
 import Foundation
 
 /// Spec: apps/mobile/src/lib/pose/pushup-return-gate.ts
-/// QuickPose's push-up score still arms a rep. The shoulders must travel down
-/// and most of the way back to that person's own plank before the exit sample
-/// is allowed to complete it. When the camera can see elbow bend (side view),
-/// the arms must also return near lockout.
+/// QuickPose's push-up score arms a rep at depth. A latched shoulder return
+/// completes immediately via a synthetic exit — do not wait for the live
+/// score to fall below the exit threshold. When the camera can see elbow bend
+/// (side view), the arms must also return near lockout.
 final class PushupReturnGate {
   static let topWindowMs: Int64 = 1500
-  static let returnFraction = 0.75
-  static let returnConfirmFrames = 2
   static let returnStallMs: Int64 = 1000
   static let shallowPromptMs: Int64 = 1000
-  static let enterThreshold = ThresholdCounter.pushupEnter
-  static let exitThreshold = ThresholdCounter.pushupExit
   static let goAllTheWayDown = "Go all the way down."
   /// Spec: PUSHUP_UP_ANGLE_DEG in pushup-form.ts
   static let upAngleDeg = 155.0
@@ -40,6 +36,13 @@ final class PushupReturnGate {
     let showGoAllTheWayDown: Bool
   }
 
+  struct DebugSnapshot {
+    let returnLatched: Bool
+    let confirmFrames: Int
+    let riseFraction: Double?
+    let decision: String
+  }
+
   private struct TopSample {
     let y: Double
     let atMs: Int64
@@ -55,6 +58,17 @@ final class PushupReturnGate {
   private var minElbowAngleDegrees: Double?
   private var shallowUntilMs: Int64 = 0
 
+  private var returnFraction = 0.75
+  private var returnConfirmFramesNeeded = 2
+  private var enterThreshold = ThresholdCounter.pushupEnter
+  private var exitThreshold = ThresholdCounter.pushupExit
+  private var lastDebug = DebugSnapshot(
+    returnLatched: false,
+    confirmFrames: 0,
+    riseFraction: nil,
+    decision: "idle"
+  )
+
   func reset() {
     topY = nil
     bottomY = nil
@@ -65,7 +79,29 @@ final class PushupReturnGate {
     exitBelowSinceMs = nil
     minElbowAngleDegrees = nil
     shallowUntilMs = 0
+    lastDebug = DebugSnapshot(
+      returnLatched: false,
+      confirmFrames: 0,
+      riseFraction: nil,
+      decision: "idle"
+    )
   }
+
+  func applyConfig(
+    returnFraction: Double?,
+    returnConfirmFrames: Int?,
+    enterThreshold: Double?,
+    exitThreshold: Double?
+  ) {
+    if let returnFraction { self.returnFraction = min(1, max(0.4, returnFraction)) }
+    if let returnConfirmFrames { self.returnConfirmFramesNeeded = max(1, returnConfirmFrames) }
+    if let enterThreshold { self.enterThreshold = min(0.95, max(0.4, enterThreshold)) }
+    if let exitThreshold {
+      self.exitThreshold = min(self.enterThreshold - 0.05, max(0.05, exitThreshold))
+    }
+  }
+
+  func debugSnapshot() -> DebugSnapshot { lastDebug }
 
   func tick(
     measure: Double,
@@ -83,7 +119,7 @@ final class PushupReturnGate {
     }
     let shoulder = shoulderY ?? lastShoulderY
 
-    if !isEntered && measure < Self.exitThreshold && topEligible, let shoulder {
+    if !isEntered && measure < exitThreshold && topEligible, let shoulder {
       let sampleY: Double
       if let shoulderY, let previousShoulder {
         sampleY = max(shoulderY, previousShoulder)
@@ -94,6 +130,7 @@ final class PushupReturnGate {
     }
 
     if !mayDecide {
+      setDebug(decision: "blocked", shoulder: shoulder)
       return Decision(
         feedMeasure: nil,
         abandon: false,
@@ -102,11 +139,13 @@ final class PushupReturnGate {
     }
 
     if !isEntered {
-      if measure > Self.enterThreshold {
+      if measure > enterThreshold {
         beginArmed(shoulder: shoulder)
         shallowUntilMs = 0
+        setDebug(decision: "armed", shoulder: shoulder)
         return Decision(feedMeasure: measure, abandon: false, showGoAllTheWayDown: false)
       }
+      setDebug(decision: "idle", shoulder: shoulder)
       return Decision(
         feedMeasure: measure,
         abandon: false,
@@ -118,12 +157,53 @@ final class PushupReturnGate {
     trackElbow(elbowAngleDegrees)
     updateReturnLatch(shoulder: shoulder, elbowAngleDegrees: elbowAngleDegrees)
 
-    if measure >= Self.exitThreshold {
+    if let abandon = armedGeometryAbandon(shoulder: shoulder, bodyExtent: bodyExtent, nowMs: nowMs) {
+      setDebug(decision: "shallow", shoulder: shoulder)
+      return abandon
+    }
+
+    if returnLatched {
+      setDebug(decision: "complete", shoulder: shoulder)
+      return feedLatchedExit()
+    }
+
+    if measure >= exitThreshold {
       exitBelowSinceMs = nil
+      setDebug(decision: "armed", shoulder: shoulder)
       return Decision(feedMeasure: measure, abandon: false, showGoAllTheWayDown: false)
     }
 
-    return decideExit(measure: measure, shoulder: shoulder, bodyExtent: bodyExtent, nowMs: nowMs)
+    // Geometry check already abandoned when shoulder is missing.
+    guard let shoulder else {
+      setDebug(decision: "shallow", shoulder: nil)
+      return abandonShallow(nowMs: nowMs)
+    }
+    return decideExit(shoulder: shoulder, nowMs: nowMs)
+  }
+
+  private func feedLatchedExit() -> Decision {
+    exitBelowSinceMs = nil
+    return Decision(
+      feedMeasure: exitThreshold - 1e-3,
+      abandon: false,
+      showGoAllTheWayDown: false
+    )
+  }
+
+  private func armedGeometryAbandon(
+    shoulder: Double?,
+    bodyExtent: Double,
+    nowMs: Int64
+  ) -> Decision? {
+    guard let topY, let bottomY, let shoulder else {
+      return abandonShallow(nowMs: nowMs)
+    }
+    let drop = bottomY - topY
+    let minDrop = Self.minShoulderDropForBody(bodyExtent)
+    if drop < minDrop {
+      return abandonShallow(nowMs: nowMs)
+    }
+    return nil
   }
 
   static func minShoulderDropForBody(_ bodyExtent: Double) -> Double {
@@ -223,7 +303,14 @@ final class PushupReturnGate {
     guard let topY, let bottomY else { return false }
     let drop = bottomY - topY
     let rise = bottomY - shoulder
-    return rise + 1e-9 >= drop * Self.returnFraction
+    return rise + 1e-9 >= drop * returnFraction
+  }
+
+  private func riseFraction(_ shoulder: Double?) -> Double? {
+    guard let topY, let bottomY, let shoulder else { return nil }
+    let drop = bottomY - topY
+    if drop <= 1e-9 { return nil }
+    return (bottomY - shoulder) / drop
   }
 
   private func updateReturnLatch(shoulder: Double?, elbowAngleDegrees: Double?) {
@@ -238,40 +325,32 @@ final class PushupReturnGate {
       return
     }
     returnConfirmFramesCount += 1
-    if returnConfirmFramesCount >= Self.returnConfirmFrames {
+    if returnConfirmFramesCount >= returnConfirmFramesNeeded {
       returnLatched = true
       exitBelowSinceMs = nil
     }
   }
 
-  private func decideExit(
-    measure: Double,
-    shoulder: Double?,
-    bodyExtent: Double,
-    nowMs: Int64
-  ) -> Decision {
-    guard let topY, let bottomY, let shoulder else {
-      return abandonShallow(nowMs: nowMs)
-    }
-
-    let drop = bottomY - topY
-    let minDrop = Self.minShoulderDropForBody(bodyExtent)
-    if drop < minDrop {
-      return abandonShallow(nowMs: nowMs)
-    }
-
-    if returnLatched {
-      return Decision(feedMeasure: measure, abandon: false, showGoAllTheWayDown: false)
-    }
-
+  private func decideExit(shoulder: Double, nowMs: Int64) -> Decision {
     if exitBelowSinceMs == nil {
       exitBelowSinceMs = nowMs
     }
     if nowMs - exitBelowSinceMs! >= Self.returnStallMs {
+      setDebug(decision: "stall", shoulder: shoulder)
       return abandonStalled(shoulder: shoulder, nowMs: nowMs)
     }
 
+    setDebug(decision: "waitingReturn", shoulder: shoulder)
     return Decision(feedMeasure: nil, abandon: false, showGoAllTheWayDown: false)
+  }
+
+  private func setDebug(decision: String, shoulder: Double?) {
+    lastDebug = DebugSnapshot(
+      returnLatched: returnLatched,
+      confirmFrames: returnConfirmFramesCount,
+      riseFraction: riseFraction(shoulder),
+      decision: decision
+    )
   }
 
   private func abandonShallow(nowMs: Int64) -> Decision {

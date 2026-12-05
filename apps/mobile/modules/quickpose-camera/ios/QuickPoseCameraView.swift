@@ -43,6 +43,24 @@ final class HealthyQuickPoseView: ExpoView {
     }
   }
 
+  /// Gate lab knobs — applied once on change, not per frame.
+  var pushupGateConfig: [String: Any]? {
+    didSet {
+      countQueue.async { [weak self] in
+        self?.countEngine.applyPushupGateConfig(self?.pushupGateConfig)
+      }
+    }
+  }
+
+  /// When true, onUpdate includes gateDebug for push-ups.
+  var gateDebugEnabled: Bool = false {
+    didSet {
+      countQueue.async { [weak self] in
+        self?.countEngine.gateDebugEnabled = self?.gateDebugEnabled ?? false
+      }
+    }
+  }
+
   var useFrontCamera = true {
     didSet {
       guard oldValue != useFrontCamera else { return }
@@ -219,7 +237,7 @@ final class HealthyQuickPoseView: ExpoView {
           self.proofRecorder?.updateOverlay(count: liveCount)
         }
       }
-      let payload: [String: Any] = [
+      var payload: [String: Any] = [
         "results": results,
         "feedbacks": feedbacks,
         "landmarks": Self.landmarksPayload(stanceFrame),
@@ -231,6 +249,9 @@ final class HealthyQuickPoseView: ExpoView {
         "coachPrompt": snapshot.coachPrompt ?? "",
         "measure": snapshot.measure ?? -1.0,
       ]
+      if let gateDebug = snapshot.gateDebug {
+        payload["gateDebug"] = gateDebug
+      }
       self.coalesceEmit(payload, countChanged: snapshot.countChanged, snapshot: snapshot)
     }
   }

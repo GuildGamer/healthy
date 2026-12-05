@@ -5,15 +5,28 @@ package expo.modules.quickposecamera
  * A rep completes when the feature value crosses enter (bottom) then exit (top).
  */
 internal class ThresholdCounter(
-  private val enterThreshold: Double,
-  private val exitThreshold: Double,
-  private val minIntervalMs: Long = MIN_REP_INTERVAL_MS,
+  private var enterThreshold: Double,
+  private var exitThreshold: Double,
+  private var minIntervalMs: Long = MIN_REP_INTERVAL_MS,
 ) {
   var count: Int = 0
     private set
   var isEntered: Boolean = false
     private set
   private var lastCompleteAtMs: Long = 0
+
+  /** Update thresholds without clearing count or armed state (gate lab). */
+  fun applyThresholds(enterThreshold: Double?, exitThreshold: Double?, minIntervalMs: Long?) {
+    if (enterThreshold != null) {
+      this.enterThreshold = enterThreshold
+    }
+    if (exitThreshold != null) {
+      this.exitThreshold = exitThreshold
+    }
+    if (minIntervalMs != null) {
+      this.minIntervalMs = maxOf(0L, minIntervalMs)
+    }
+  }
 
   fun tick(value: Double, nowMs: Long): Boolean {
     var countChanged = false

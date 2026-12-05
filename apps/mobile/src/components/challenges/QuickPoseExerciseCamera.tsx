@@ -6,6 +6,7 @@ import {
   type ProofRecordedEvent,
   type ProofRecordingConfig,
   type ProofRecordingErrorEvent,
+  type PushupGateConfigProp,
 } from 'quickpose-camera';
 import { useMemo } from 'react';
 import { StyleSheet } from 'react-native';
@@ -23,6 +24,9 @@ type QuickPoseExerciseCameraProps = {
   metric: MatchMetric;
   /** Bump to reset native count (non-preserve session start). */
   resetCountToken?: number;
+  /** Preview gate lab knobs — omit in production. */
+  pushupGateConfig?: PushupGateConfigProp | null;
+  gateDebugEnabled?: boolean;
   onUpdate: (update: NativePoseCountUpdate) => void;
   proofRecording?: ProofRecordingConfig | null;
   /** Optional freeze/review overlay override; live count is native-owned. */
@@ -42,6 +46,8 @@ export function QuickPoseExerciseCamera({
   sdkKey,
   metric,
   resetCountToken = 0,
+  pushupGateConfig = null,
+  gateDebugEnabled = false,
   onUpdate,
   proofRecording = null,
   proofCount = 0,
@@ -73,6 +79,7 @@ export function QuickPoseExerciseCamera({
     <QuickPoseCameraView
       features={features}
       featureStyles={featureStyles}
+      gateDebugEnabled={gateDebugEnabled}
       metric={metric}
       onProofRecorded={(event: ProofRecordedEvent) => {
         onProofRecorded?.(event.nativeEvent);
@@ -87,6 +94,7 @@ export function QuickPoseExerciseCamera({
       finishProofToken={finishProofToken}
       proofCount={proofCount}
       proofRecording={proofRecording}
+      pushupGateConfig={pushupGateConfig}
       resetCountToken={resetCountToken}
       sdkKey={sdkKey}
       style={styles.camera}

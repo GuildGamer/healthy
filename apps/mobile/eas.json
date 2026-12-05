@@ -12,7 +12,10 @@
     "preview": {
       "distribution": "internal",
       "channel": "preview",
-      "environment": "preview"
+      "environment": "preview",
+      "env": {
+        "EXPO_PUBLIC_POSE_GATE_DEBUG": "1"
+      }
     },
     "preview-apk": {
       "extends": "preview",
@@ -20,7 +23,8 @@
         "buildType": "apk"
       },
       "env": {
-        "ORG_GRADLE_PROJECT_reactNativeArchitectures": "arm64-v8a"
+        "ORG_GRADLE_PROJECT_reactNativeArchitectures": "arm64-v8a",
+        "EXPO_PUBLIC_POSE_GATE_DEBUG": "1"
       }
     },
     "production": {

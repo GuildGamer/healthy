@@ -8,9 +8,9 @@ final class ThresholdCounter {
   static let pushupExit = 0.3
   static let minRepIntervalMs: Int64 = 280
 
-  let enterThreshold: Double
-  let exitThreshold: Double
-  let minIntervalMs: Int64
+  var enterThreshold: Double
+  var exitThreshold: Double
+  var minIntervalMs: Int64
   private(set) var count = 0
   private(set) var isEntered = false
   private var lastCompleteAtMs: Int64 = 0
@@ -19,6 +19,13 @@ final class ThresholdCounter {
     self.enterThreshold = enterThreshold
     self.exitThreshold = exitThreshold
     self.minIntervalMs = minIntervalMs
+  }
+
+  /// Update thresholds without clearing count or armed state (gate lab).
+  func applyThresholds(enterThreshold: Double?, exitThreshold: Double?, minIntervalMs: Int64?) {
+    if let enterThreshold { self.enterThreshold = enterThreshold }
+    if let exitThreshold { self.exitThreshold = exitThreshold }
+    if let minIntervalMs { self.minIntervalMs = max(0, minIntervalMs) }
   }
 
   static func forMetric(_ metric: String) -> ThresholdCounter {

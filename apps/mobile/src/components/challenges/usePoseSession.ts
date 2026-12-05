@@ -38,6 +38,14 @@ export type QuickPoseCameraProps = {
   sdkKey: string;
   metric: MatchMetric;
   resetCountToken?: number;
+  pushupGateConfig?: {
+    returnFraction: number;
+    returnConfirmFrames: number;
+    minRepIntervalMs: number;
+    enterThreshold: number;
+    exitThreshold: number;
+  } | null;
+  gateDebugEnabled?: boolean;
   onUpdate: (update: NativePoseCountUpdate) => void;
   proofRecording?: ProofRecordingConfig | null;
   proofCount?: number;
@@ -426,10 +434,17 @@ export function usePoseSession(props: PoseSessionProps) {
   const queryClient = useQueryClient();
   const router = useRouter();
   const camera = useQuickPoseCamera();
-  const { snapshot, elapsedSeconds, start, stop, applyNativeUpdate, resetCountToken } =
-    usePoseSessionCounter({
-      metric,
-    });
+  const {
+    snapshot,
+    gateDebug,
+    elapsedSeconds,
+    start,
+    stop,
+    applyNativeUpdate,
+    resetCountToken,
+  } = usePoseSessionCounter({
+    metric,
+  });
   const [phase, setPhase] = useState<PoseSessionPhase>('setup');
   const [sessionError, setSessionError] = useState<string | null>(null);
   const [cameraSessionKey, setCameraSessionKey] = useState(0);
@@ -751,6 +766,7 @@ export function usePoseSession(props: PoseSessionProps) {
     handleQuickPoseUpdate,
     resetCountToken,
     snapshot,
+    gateDebug,
     count,
     phase,
     target,
