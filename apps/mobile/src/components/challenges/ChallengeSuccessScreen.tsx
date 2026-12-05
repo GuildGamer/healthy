@@ -6,7 +6,6 @@ import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
-  ScrollView,
   StyleSheet,
   Switch,
   Text,
@@ -21,6 +20,7 @@ import { MATCH_DEFAULT_METRIC } from '@/components/matches/match-metric';
 import type { SharePayload } from '@/components/matches/share-destination';
 import {
   SHARE_DEST_COPY,
+  SHARE_PAGE_MARGIN,
   SetSharePager,
   ShareCapture,
   ShareDestinationSheet,
@@ -344,31 +344,23 @@ export function ChallengeSuccessScreen(props: ChallengeSuccessScreenProps) {
           />
         </View>
       ) : null}
-      <View style={styles.body}>
-        <ScrollView
-          bounces={false}
-          contentContainerStyle={styles.bodyScroll}
-          showsVerticalScrollIndicator={false}
-          style={styles.bodyScrollView}
-          testID="challenge-success-body-scroll"
-        >
-          <ShareCapture shotRef={shareImage.shotRef}>
-            {(corners) => (
-              <View style={styles.posterWrap}>
-                <SharePosterCard
-                  corners={corners}
-                  fillId={selectedFill}
-                  poster={poster}
-                  runLine={activityRunLine}
-                  testID={
-                    corners === 'round' ? 'share-poster-image' : 'share-poster-image-capture'
-                  }
-                />
-              </View>
-            )}
-          </ShareCapture>
-          <WhyItMatters tip={benefitTip} />
-        </ScrollView>
+      <View style={styles.body} testID="challenge-success-body">
+        <ShareCapture fitToSlot shotRef={shareImage.shotRef}>
+          {(corners, size) => (
+            <SharePosterCard
+              corners={corners}
+              fillId={selectedFill}
+              height={size.height}
+              poster={poster}
+              runLine={activityRunLine}
+              testID={
+                corners === 'round' ? 'share-poster-image' : 'share-poster-image-capture'
+              }
+              width={size.width}
+            />
+          )}
+        </ShareCapture>
+        <WhyItMatters tip={benefitTip} />
       </View>
       <View style={styles.actions}>
         {clipFailed ? <DeckSheetMessage message={POSE_COPY.proofFailed} /> : null}
@@ -858,25 +850,13 @@ const createStyles = (theme: Theme) =>
     body: {
       flex: 1,
       minHeight: 0,
-      // Clip tip text so it cannot paint over the sticky Colour / Share row.
+      // Tip stays under the card; Colour / Share stay sticky below this slot.
       overflow: 'hidden',
-    },
-    bodyScrollView: {
-      flex: 1,
-    },
-    bodyScroll: {
-      flexGrow: 1,
-      alignItems: 'center',
-      paddingHorizontal: spacing.lg,
+      paddingHorizontal: SHARE_PAGE_MARGIN,
       paddingTop: spacing.md,
-      paddingBottom: spacing.sm,
-      gap: spacing.sm,
-    },
-    posterWrap: {
-      marginTop: 18,
     },
     actions: {
-      paddingHorizontal: spacing.lg,
+      paddingHorizontal: SHARE_PAGE_MARGIN,
       paddingTop: spacing.lg,
       paddingBottom: spacing.sm,
       gap: spacing.md,

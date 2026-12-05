@@ -294,6 +294,26 @@ describe('ChallengeSuccessScreen share card', () => {
     expect(screen.getByTestId('challenge-success-share')).toBeOnTheScreen();
   });
 
+  it('fits the poster to the body slot like other share screens', () => {
+    renderSuccess({
+      title: 'Do 20 push-ups',
+      face: 'reps',
+      completedCount: 14,
+      userChallengeId: 'uc-pushups',
+    });
+
+    fireEvent(screen.getByTestId('share-capture-slot'), 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 342, height: 520 } },
+    });
+
+    const poster = screen.getByTestId('share-poster-image');
+    const style = Array.isArray(poster.props.style)
+      ? Object.assign({}, ...poster.props.style)
+      : poster.props.style;
+    expect(style.width).toBe(342);
+    expect(style.height).toBe(342 * 1.25);
+  });
+
   it('uses this challenge’s run, not the account-wide streak', async () => {
     const { apiClient } = jest.requireMock('@/lib/api') as {
       apiClient: { getActivityRun: jest.Mock; me: jest.Mock };
