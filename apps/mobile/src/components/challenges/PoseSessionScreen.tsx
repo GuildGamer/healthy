@@ -1,6 +1,6 @@
 import { fontSize, fontWeight, radii, spacing } from '@product/brand';
 import { useKeepAwake } from 'expo-keep-awake';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
   ActivityIndicator,
   type LayoutChangeEvent,
@@ -14,21 +14,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DeckButton, DeckNavButton } from '@/components/deck';
 import { ScreenLoader } from '@/components/feedback';
 import { QUICKPOSE_SDK_KEY } from '@/lib/config';
-import {
-  getPoseGateLabConfig,
-  getPoseGateLabHudEnabled,
-  isPoseGateLabEnabled,
-  loadPoseGateLab,
-  normalizePushupGateConfig,
-  resetPoseGateLabConfig,
-  savePoseGateLabConfig,
-  savePoseGateLabHudEnabled,
-  type PushupGateConfig,
-} from '@/lib/pose/pose-gate-lab';
 import { type Theme, useTheme, useThemedStyles } from '@/theme';
 import { POSE_COPY } from './constants/doing-copy';
 import { PoseCountHud } from './PoseCountHud';
-import { PoseGateLabPanel } from './PoseGateLabPanel';
 import { ProofClipActions } from './ProofClipActions';
 import { ProofClipAudienceSheet } from './ProofClipAudienceSheet';
 import {
@@ -65,30 +53,8 @@ export function PoseSessionScreen(props: PoseSessionScreenProps) {
   const styles = useThemedStyles(createStyles);
   const session = usePoseSession(props);
   const [panelHeight, setPanelHeight] = useState(0);
-  const labEnabled = isPoseGateLabEnabled() && session.metric === 'pushups';
-  const [labConfig, setLabConfig] = useState<PushupGateConfig>(getPoseGateLabConfig);
-  const [labHud, setLabHud] = useState(getPoseGateLabHudEnabled);
-  const [labReady, setLabReady] = useState(!labEnabled);
 
-  useEffect(() => {
-    if (!labEnabled) {
-      return;
-    }
-    let cancelled = false;
-    void loadPoseGateLab().then((loaded) => {
-      if (cancelled) {
-        return;
-      }
-      setLabConfig(loaded.config);
-      setLabHud(loaded.hudEnabled);
-      setLabReady(true);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [labEnabled]);
-
-  if (session.isLoading || (labEnabled && !labReady)) {
+  if (session.isLoading) {
     return <ScreenLoader />;
   }
 
@@ -96,11 +62,7 @@ export function PoseSessionScreen(props: PoseSessionScreenProps) {
 
   return (
     <View style={styles.screen} testID="pose-session-screen">
-      <PoseCamera
-        gateDebugEnabled={labEnabled && labHud}
-        pushupGateConfig={labEnabled ? labConfig : null}
-        session={session}
-      />
+      <PoseCamera session={session} />
       {session.phase === 'setup' ? (
         <BodyGuide fits={session.snapshot.bodyInFrame} panelHeight={panelHeight} />
       ) : null}
@@ -113,26 +75,6 @@ export function PoseSessionScreen(props: PoseSessionScreenProps) {
               : poseCoachBanner(session.snapshot)
           }
           target={session.target}
-        />
-      ) : null}
-      {labEnabled && (session.phase === 'setup' || session.phase === 'counting') ? (
-        <PoseGateLabPanel
-          config={labConfig}
-          gateDebug={session.gateDebug}
-          hudEnabled={labHud}
-          measure={session.snapshot.downness}
-          onChangeConfig={(next) => {
-            const normalized = normalizePushupGateConfig(next);
-            setLabConfig(normalized);
-            void savePoseGateLabConfig(normalized);
-          }}
-          onReset={() => {
-            void resetPoseGateLabConfig().then(setLabConfig);
-          }}
-          onToggleHud={(enabled) => {
-            setLabHud(enabled);
-            void savePoseGateLabHudEnabled(enabled);
-          }}
         />
       ) : null}
       <PoseTopBar
@@ -156,15 +98,7 @@ export function PoseSessionScreen(props: PoseSessionScreenProps) {
   );
 }
 
-function PoseCamera({
-  session,
-  pushupGateConfig,
-  gateDebugEnabled,
-}: {
-  session: PoseSession;
-  pushupGateConfig: PushupGateConfig | null;
-  gateDebugEnabled: boolean;
-}) {
+function PoseCamera({ session }: { session: PoseSession }) {
   const styles = useThemedStyles(createStyles);
   const { QuickPoseCamera } = session.camera;
   const keepMountedForProof = session.proofStatus === 'finalizing';
@@ -184,7 +118,6 @@ function PoseCamera({
       {isLive && QuickPoseCamera ? (
         <QuickPoseCamera
           key={session.cameraSessionKey}
-          gateDebugEnabled={gateDebugEnabled}
           metric={session.metric}
           finishProofEndAtMs={session.finishProofEndAtMs}
           finishProofToken={session.finishProofToken}
@@ -193,7 +126,7 @@ function PoseCamera({
           onUpdate={session.handleQuickPoseUpdate}
           proofCount={session.proofCount}
           proofRecording={session.proofRecording}
-          pushupGateConfig={pushupGateConfig}
+          pushupGateConfig={session.pushupGateConfig}
           resetCountToken={session.resetCountToken}
           sdkKey={QUICKPOSE_SDK_KEY}
         />

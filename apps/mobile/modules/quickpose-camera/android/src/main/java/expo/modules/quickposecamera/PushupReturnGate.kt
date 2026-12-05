@@ -41,7 +41,7 @@ internal class PushupReturnGate {
   private var minElbowAngleDegrees: Double? = null
   private var shallowUntilMs: Long = 0
 
-  private var returnFraction = 0.75
+  private var returnFraction = 0.8
   private var returnConfirmFramesNeeded = 2
   private var enterThreshold = ThresholdCounter.PUSHUP_ENTER
   private var exitThreshold = ThresholdCounter.PUSHUP_EXIT

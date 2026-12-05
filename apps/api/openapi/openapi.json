@@ -12882,12 +12882,141 @@
                         "weekStartKey",
                         "occurrences"
                       ]
+                    },
+                    "poseGate": {
+                      "type": "object",
+                      "propertyNames": {
+                        "enum": [
+                          "pushups",
+                          "squats",
+                          "plank",
+                          "jumping_jacks",
+                          "burpees",
+                          "sit_ups",
+                          "mountain_climbers",
+                          "lunges"
+                        ],
+                        "type": "string"
+                      },
+                      "additionalProperties": {
+                        "type": "object",
+                        "properties": {
+                          "returnFraction": {
+                            "type": "number",
+                            "minimum": 0.4,
+                            "maximum": 1
+                          },
+                          "returnConfirmFrames": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 30
+                          },
+                          "minRepIntervalMs": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 5000
+                          },
+                          "enterThreshold": {
+                            "type": "number",
+                            "minimum": 0.4,
+                            "maximum": 0.95
+                          },
+                          "exitThreshold": {
+                            "type": "number",
+                            "minimum": 0.05,
+                            "maximum": 0.7
+                          }
+                        },
+                        "required": [
+                          "returnFraction",
+                          "returnConfirmFrames",
+                          "minRepIntervalMs",
+                          "enterThreshold",
+                          "exitThreshold"
+                        ]
+                      }
                     }
                   },
                   "required": [
                     "me",
                     "today",
-                    "details"
+                    "details",
+                    "poseGate"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/pose/gate-config": {
+      "get": {
+        "operationId": "getPoseGateConfig",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "poseGate": {
+                      "type": "object",
+                      "propertyNames": {
+                        "enum": [
+                          "pushups",
+                          "squats",
+                          "plank",
+                          "jumping_jacks",
+                          "burpees",
+                          "sit_ups",
+                          "mountain_climbers",
+                          "lunges"
+                        ],
+                        "type": "string"
+                      },
+                      "additionalProperties": {
+                        "type": "object",
+                        "properties": {
+                          "returnFraction": {
+                            "type": "number",
+                            "minimum": 0.4,
+                            "maximum": 1
+                          },
+                          "returnConfirmFrames": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 30
+                          },
+                          "minRepIntervalMs": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 5000
+                          },
+                          "enterThreshold": {
+                            "type": "number",
+                            "minimum": 0.4,
+                            "maximum": 0.95
+                          },
+                          "exitThreshold": {
+                            "type": "number",
+                            "minimum": 0.05,
+                            "maximum": 0.7
+                          }
+                        },
+                        "required": [
+                          "returnFraction",
+                          "returnConfirmFrames",
+                          "minRepIntervalMs",
+                          "enterThreshold",
+                          "exitThreshold"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "poseGate"
                   ]
                 }
               }
@@ -17599,6 +17728,371 @@
                   },
                   "required": [
                     "tip"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/pose-gate": {
+      "get": {
+        "operationId": "listPoseGateSettings",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "settings": {
+                      "type": "array",
+                      "items": {
+                        "allOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "returnFraction": {
+                                "type": "number",
+                                "minimum": 0.4,
+                                "maximum": 1
+                              },
+                              "returnConfirmFrames": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 30
+                              },
+                              "minRepIntervalMs": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 5000
+                              },
+                              "enterThreshold": {
+                                "type": "number",
+                                "minimum": 0.4,
+                                "maximum": 0.95
+                              },
+                              "exitThreshold": {
+                                "type": "number",
+                                "minimum": 0.05,
+                                "maximum": 0.7
+                              }
+                            },
+                            "required": [
+                              "returnFraction",
+                              "returnConfirmFrames",
+                              "minRepIntervalMs",
+                              "enterThreshold",
+                              "exitThreshold"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "metric": {
+                                "enum": [
+                                  "pushups",
+                                  "squats",
+                                  "plank",
+                                  "jumping_jacks",
+                                  "burpees",
+                                  "sit_ups",
+                                  "mountain_climbers",
+                                  "lunges"
+                                ],
+                                "type": "string"
+                              },
+                              "updatedAt": {
+                                "type": "string",
+                                "format": "date-time"
+                              }
+                            },
+                            "required": [
+                              "metric",
+                              "updatedAt"
+                            ]
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "settings"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "upsertPoseGateSetting",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "returnFraction": {
+                        "type": "number",
+                        "minimum": 0.4,
+                        "maximum": 1
+                      },
+                      "returnConfirmFrames": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 30
+                      },
+                      "minRepIntervalMs": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 5000
+                      },
+                      "enterThreshold": {
+                        "type": "number",
+                        "minimum": 0.4,
+                        "maximum": 0.95
+                      },
+                      "exitThreshold": {
+                        "type": "number",
+                        "minimum": 0.05,
+                        "maximum": 0.7
+                      }
+                    },
+                    "required": [
+                      "returnFraction",
+                      "returnConfirmFrames",
+                      "minRepIntervalMs",
+                      "enterThreshold",
+                      "exitThreshold"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "metric": {
+                        "enum": [
+                          "pushups",
+                          "squats",
+                          "plank",
+                          "jumping_jacks",
+                          "burpees",
+                          "sit_ups",
+                          "mountain_climbers",
+                          "lunges"
+                        ],
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "metric"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "setting": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "returnFraction": {
+                              "type": "number",
+                              "minimum": 0.4,
+                              "maximum": 1
+                            },
+                            "returnConfirmFrames": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 30
+                            },
+                            "minRepIntervalMs": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 5000
+                            },
+                            "enterThreshold": {
+                              "type": "number",
+                              "minimum": 0.4,
+                              "maximum": 0.95
+                            },
+                            "exitThreshold": {
+                              "type": "number",
+                              "minimum": 0.05,
+                              "maximum": 0.7
+                            }
+                          },
+                          "required": [
+                            "returnFraction",
+                            "returnConfirmFrames",
+                            "minRepIntervalMs",
+                            "enterThreshold",
+                            "exitThreshold"
+                          ]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "metric": {
+                              "enum": [
+                                "pushups",
+                                "squats",
+                                "plank",
+                                "jumping_jacks",
+                                "burpees",
+                                "sit_ups",
+                                "mountain_climbers",
+                                "lunges"
+                              ],
+                              "type": "string"
+                            },
+                            "updatedAt": {
+                              "type": "string",
+                              "format": "date-time"
+                            }
+                          },
+                          "required": [
+                            "metric",
+                            "updatedAt"
+                          ]
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "setting"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/pose-gate/reset": {
+      "post": {
+        "operationId": "resetPoseGateSetting",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "metric": {
+                    "enum": [
+                      "pushups",
+                      "squats",
+                      "plank",
+                      "jumping_jacks",
+                      "burpees",
+                      "sit_ups",
+                      "mountain_climbers",
+                      "lunges"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "metric"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "setting": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "returnFraction": {
+                              "type": "number",
+                              "minimum": 0.4,
+                              "maximum": 1
+                            },
+                            "returnConfirmFrames": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 30
+                            },
+                            "minRepIntervalMs": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 5000
+                            },
+                            "enterThreshold": {
+                              "type": "number",
+                              "minimum": 0.4,
+                              "maximum": 0.95
+                            },
+                            "exitThreshold": {
+                              "type": "number",
+                              "minimum": 0.05,
+                              "maximum": 0.7
+                            }
+                          },
+                          "required": [
+                            "returnFraction",
+                            "returnConfirmFrames",
+                            "minRepIntervalMs",
+                            "enterThreshold",
+                            "exitThreshold"
+                          ]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "metric": {
+                              "enum": [
+                                "pushups",
+                                "squats",
+                                "plank",
+                                "jumping_jacks",
+                                "burpees",
+                                "sit_ups",
+                                "mountain_climbers",
+                                "lunges"
+                              ],
+                              "type": "string"
+                            },
+                            "updatedAt": {
+                              "type": "string",
+                              "format": "date-time"
+                            }
+                          },
+                          "required": [
+                            "metric",
+                            "updatedAt"
+                          ]
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "setting"
                   ]
                 }
               }

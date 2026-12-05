@@ -616,6 +616,22 @@ model WaitlistEntry {
   @@map("waitlist_entries")
 }
 
+/// Remote pose-count gate knobs (admin-tunable). Fail closed to baked defaults.
+model PoseGateSetting {
+  id                  String   @id @default(cuid())
+  /// MatchMetric pose key (e.g. pushups).
+  metric              String   @unique
+  returnFraction      Float
+  returnConfirmFrames Int
+  minRepIntervalMs    Int
+  enterThreshold      Float
+  exitThreshold       Float
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  @@map("pose_gate_settings")
+}
+
 /// Daily-rotation copy. Replaces the hardcoded mobile list.
 model Tip {
   id        String         @id @default(cuid())

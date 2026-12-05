@@ -13,6 +13,7 @@ import { announceChallengeFinish } from '@/lib/challenge-finish-session';
 import { getPendingCompletion } from '@/lib/completion-outbox';
 import { QUICKPOSE_SDK_KEY } from '@/lib/config';
 import { goBackOrHome } from '@/lib/go-back';
+import { usePushupGateConfig } from '@/lib/pose/pose-gate-remote';
 import type { NativePoseCountUpdate } from 'quickpose-camera';
 import { submitQueuedCompletion } from '@/lib/submit-queued-completion';
 import { trackEvent } from '@/lib/track-event';
@@ -45,7 +46,6 @@ export type QuickPoseCameraProps = {
     enterThreshold: number;
     exitThreshold: number;
   } | null;
-  gateDebugEnabled?: boolean;
   onUpdate: (update: NativePoseCountUpdate) => void;
   proofRecording?: ProofRecordingConfig | null;
   proofCount?: number;
@@ -431,20 +431,14 @@ export function usePoseSession(props: PoseSessionProps) {
   const metric: MatchMetric = isMatch
     ? (matchQuery.data?.metric ?? MATCH_DEFAULT_METRIC)
     : poseMetricFromCapture(occurrence?.capture.metric);
+  const pushupGateConfig = usePushupGateConfig(metric);
   const queryClient = useQueryClient();
   const router = useRouter();
   const camera = useQuickPoseCamera();
-  const {
-    snapshot,
-    gateDebug,
-    elapsedSeconds,
-    start,
-    stop,
-    applyNativeUpdate,
-    resetCountToken,
-  } = usePoseSessionCounter({
-    metric,
-  });
+  const { snapshot, elapsedSeconds, start, stop, applyNativeUpdate, resetCountToken } =
+    usePoseSessionCounter({
+      metric,
+    });
   const [phase, setPhase] = useState<PoseSessionPhase>('setup');
   const [sessionError, setSessionError] = useState<string | null>(null);
   const [cameraSessionKey, setCameraSessionKey] = useState(0);
@@ -758,6 +752,7 @@ export function usePoseSession(props: PoseSessionProps) {
   return {
     occurrence,
     metric,
+    pushupGateConfig: metric === 'pushups' ? pushupGateConfig : undefined,
     isLoading:
       (props.mode === 'challenge' && (isPending || !occurrence)) ||
       (isMatch && matchQuery.isPending),
@@ -766,7 +761,6 @@ export function usePoseSession(props: PoseSessionProps) {
     handleQuickPoseUpdate,
     resetCountToken,
     snapshot,
-    gateDebug,
     count,
     phase,
     target,

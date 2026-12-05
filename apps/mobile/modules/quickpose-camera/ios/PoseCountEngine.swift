@@ -29,12 +29,7 @@ final class PoseCountEngine {
     let coachPrompt: String?
     let measure: Double?
     let countChanged: Bool
-    /// Compact gate lab debug; nil when lab debug is off or not push-ups.
-    let gateDebug: [String: Any]?
   }
-
-  /// When true, Snapshot.gateDebug is populated for push-ups.
-  var gateDebugEnabled = false
 
   var metric: String = "pushups" {
     didSet {
@@ -50,7 +45,7 @@ final class PoseCountEngine {
   private var returnGate = PushupReturnGate()
   private var lastOkStance = false
   private var lastTickMs: Int64 = 0
-  /// Last gate-lab knobs so rebuild/reset keeps them without a JS prop churn.
+  /// Last remote knobs so rebuild/reset keeps them without a JS prop churn.
   private var lastPushupGateConfig: [String: Any]?
 
   func reset() {
@@ -60,7 +55,7 @@ final class PoseCountEngine {
     lastTickMs = 0
   }
 
-  /// Gate lab: update knobs without clearing the live count.
+  /// Remote/admin: update knobs without clearing the live count.
   func applyPushupGateConfig(_ config: [String: Any]?) {
     lastPushupGateConfig = config
     guard let config else { return }
@@ -131,8 +126,7 @@ final class PoseCountEngine {
         tooClose: framing.tooClose,
         coachPrompt: coach,
         measure: measure,
-        countChanged: countChanged,
-        gateDebug: nil
+        countChanged: countChanged
       )
     }
 
@@ -196,23 +190,8 @@ final class PoseCountEngine {
       tooClose: framing.tooClose,
       coachPrompt: coach,
       measure: measure,
-      countChanged: counter.count != previousCount,
-      gateDebug: gateDebugPayload()
+      countChanged: counter.count != previousCount
     )
-  }
-
-  private func gateDebugPayload() -> [String: Any]? {
-    guard gateDebugEnabled, metric == "pushups" else { return nil }
-    let debug = returnGate.debugSnapshot()
-    var payload: [String: Any] = [
-      "returnLatched": debug.returnLatched,
-      "confirmFrames": debug.confirmFrames,
-      "decision": debug.decision,
-    ]
-    if let riseFraction = debug.riseFraction {
-      payload["riseFraction"] = riseFraction
-    }
-    return payload
   }
 
   private func rebuildCounters() {
@@ -220,7 +199,6 @@ final class PoseCountEngine {
     hold = HoldTimer()
     subjectLock.reset()
     returnGate.reset()
-    // ThresholdCounter is new; re-apply lab knobs without waiting for a prop change.
     if let lastPushupGateConfig {
       applyPushupGateConfig(lastPushupGateConfig)
     }

@@ -183,7 +183,7 @@ describe('PushupReturnGate with threshold counter', () => {
     expect(counter.countValue).toBe(0);
     expect(counter.isEntered).toBe(true);
 
-    const returnY = BOTTOM_Y - 0.75 * (BOTTOM_Y - TOP_Y);
+    const returnY = BOTTOM_Y - 0.8 * (BOTTOM_Y - TOP_Y);
     t += 40;
     drive(gate, counter, { measure: 0.2, shoulderY: returnY, nowMs: t });
     t += 40;
@@ -233,7 +233,7 @@ describe('PushupReturnGate with threshold counter', () => {
     expect(stillShowing.showGoAllTheWayDown).toBe(true);
   });
 
-  it('refuses a 60 percent return and accepts a 75 percent return', () => {
+  it('refuses a 60 percent return and accepts an 80 percent return', () => {
     const gate = new PushupReturnGate();
     const counter = new QuickPoseThresholdCounter({
       enterThreshold: QUICKPOSE_PUSHUP_ENTER_THRESHOLD,
@@ -255,13 +255,13 @@ describe('PushupReturnGate with threshold counter', () => {
     expect(counter.countValue).toBe(0);
     expect(counter.isEntered).toBe(true);
 
-    const seventyFive = BOTTOM_Y - 0.75 * drop;
+    const eighty = BOTTOM_Y - 0.8 * drop;
     t += 40;
     drive(gate, counter, { measure: 0.85, shoulderY: BOTTOM_Y, nowMs: t });
     t += 40;
-    drive(gate, counter, { measure: 0.2, shoulderY: seventyFive, nowMs: t });
+    drive(gate, counter, { measure: 0.2, shoulderY: eighty, nowMs: t });
     t += 40;
-    drive(gate, counter, { measure: 0.2, shoulderY: seventyFive, nowMs: t });
+    drive(gate, counter, { measure: 0.2, shoulderY: eighty, nowMs: t });
     expect(counter.countValue).toBe(1);
   });
 
@@ -289,7 +289,7 @@ describe('PushupReturnGate with threshold counter', () => {
     completeOne();
     expect(counter.countValue).toBe(1);
 
-    // Re-arm and exit well inside the 280 ms gap — stays armed, no second count.
+    // Re-arm and exit well inside the min-interval gap — stays armed, no second count.
     t += 10;
     drive(gate, counter, { measure: 0.8, shoulderY: TOP_Y + 0.02, nowMs: t });
     t += 10;
@@ -526,7 +526,7 @@ describe('PushupReturnGate with threshold counter', () => {
     expect(counter.isEntered).toBe(false);
   });
 
-  it('applyConfig preserves count and can require more confirm frames', () => {
+  it('applyConfig preserves armed state and can require more confirm frames', () => {
     const gate = new PushupReturnGate();
     const counter = new QuickPoseThresholdCounter({
       enterThreshold: QUICKPOSE_PUSHUP_ENTER_THRESHOLD,

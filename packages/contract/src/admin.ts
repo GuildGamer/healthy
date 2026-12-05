@@ -26,6 +26,11 @@ import {
   healthCategorySchema,
 } from './catalog-fields.js';
 import {
+  listAdminPoseGateSettingsContract,
+  resetAdminPoseGateSettingContract,
+  upsertAdminPoseGateSettingContract,
+} from './pose-gate.js';
+import {
   createAdminMembershipPlanContract,
   listAdminMembershipPlansContract,
   updateAdminMembershipPlanContract,
@@ -480,6 +485,9 @@ export const adminContract = {
   listTips: listAdminTipsContract,
   createTip: createAdminTipContract,
   updateTip: updateAdminTipContract,
+  listPoseGateSettings: listAdminPoseGateSettingsContract,
+  upsertPoseGateSetting: upsertAdminPoseGateSettingContract,
+  resetPoseGateSetting: resetAdminPoseGateSettingContract,
   listWaitlist: listAdminWaitlistContract,
   listMembers: listAdminMembersContract,
   lookupMember: lookupAdminMemberContract,

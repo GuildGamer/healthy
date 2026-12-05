@@ -29,23 +29,6 @@ export type QuickPoseLandmarks = Partial<
   >
 >;
 
-/** Compact push-up gate lab debug from native. */
-export type NativePoseGateDebug = {
-  returnLatched: boolean;
-  confirmFrames: number;
-  riseFraction: number | null;
-  decision: string;
-};
-
-/** Runtime knobs for the push-up return gate (preview lab). */
-export type PushupGateConfigProp = {
-  returnFraction: number;
-  returnConfirmFrames: number;
-  minRepIntervalMs: number;
-  enterThreshold: number;
-  exitThreshold: number;
-};
-
 /** Native-owned count snapshot (enriched onUpdate). */
 export type NativePoseCountUpdate = {
   count: number;
@@ -60,7 +43,6 @@ export type NativePoseCountUpdate = {
   feedbacks: Record<string, string>;
   landmarks?: QuickPoseLandmarks;
   landmarksAvailable?: boolean;
-  gateDebug?: NativePoseGateDebug | null;
 };
 
 export type QuickPoseCameraUpdateEvent = {
@@ -78,12 +60,6 @@ export type QuickPoseCameraUpdateEvent = {
     tooClose?: boolean;
     coachPrompt?: string | null;
     measure?: number;
-    gateDebug?: {
-      returnLatched?: boolean;
-      confirmFrames?: number;
-      riseFraction?: number;
-      decision?: string;
-    };
   };
 };
 
@@ -120,6 +96,15 @@ export type ProofRecordingConfig = {
   height: number;
 };
 
+/** Runtime knobs for the push-up return gate (remote / admin). */
+export type PushupGateConfigProp = {
+  returnFraction: number;
+  returnConfirmFrames: number;
+  minRepIntervalMs: number;
+  enterThreshold: number;
+  exitThreshold: number;
+};
+
 export type QuickPoseCameraViewProps = {
   sdkKey: string;
   features: string[];
@@ -129,10 +114,8 @@ export type QuickPoseCameraViewProps = {
   metric?: string;
   /** Increment to reset the native counter. */
   resetCountToken?: number;
-  /** Gate lab knobs — applied on change only, not per frame. */
+  /** Gate knobs — applied on change only, not per frame. */
   pushupGateConfig?: PushupGateConfigProp | null;
-  /** Include gateDebug on onUpdate (preview lab). */
-  gateDebugEnabled?: boolean;
   style?: StyleProp<ViewStyle>;
   onUpdate?: (event: QuickPoseCameraUpdateEvent) => void;
   /** When set, the native view records a muted proof clip (H.264 on iOS and Android). */
@@ -173,24 +156,6 @@ export function canRecordProofClips(): boolean {
   return isPoseCameraAvailable();
 }
 
-function gateDebugFromEvent(
-  raw: QuickPoseCameraUpdateEvent['nativeEvent']['gateDebug'],
-): NativePoseGateDebug | null {
-  if (raw == null || typeof raw !== 'object') {
-    return null;
-  }
-  const rise = raw.riseFraction;
-  return {
-    returnLatched: raw.returnLatched === true,
-    confirmFrames:
-      typeof raw.confirmFrames === 'number' && Number.isFinite(raw.confirmFrames)
-        ? raw.confirmFrames
-        : 0,
-    riseFraction: typeof rise === 'number' && Number.isFinite(rise) ? rise : null,
-    decision: typeof raw.decision === 'string' && raw.decision.length > 0 ? raw.decision : 'idle',
-  };
-}
-
 /** Map a native onUpdate event into the thin JS counter shape. */
 export function nativePoseCountFromEvent(
   event: QuickPoseCameraUpdateEvent['nativeEvent'],
@@ -209,6 +174,5 @@ export function nativePoseCountFromEvent(
     feedbacks: event.feedbacks ?? {},
     landmarks: event.landmarks,
     landmarksAvailable: event.landmarksAvailable === true,
-    gateDebug: gateDebugFromEvent(event.gateDebug),
   };
 }

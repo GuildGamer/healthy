@@ -19,7 +19,7 @@ export const QUICKPOSE_PUSHUP_ENTER_THRESHOLD = 0.7;
  */
 export const QUICKPOSE_PUSHUP_EXIT_THRESHOLD = 0.3;
 /** Ignore a second complete that arrives too soon (waving / bounce). */
-export const QUICKPOSE_MIN_REP_INTERVAL_MS = 280;
+export const QUICKPOSE_MIN_REP_INTERVAL_MS = 240;
 
 export type QuickPoseCountState =
   | {
@@ -60,7 +60,7 @@ export class QuickPoseThresholdCounter {
     this.minIntervalMs = options.minIntervalMs ?? QUICKPOSE_MIN_REP_INTERVAL_MS;
   }
 
-  /** Update thresholds without clearing count or armed state (gate lab). */
+  /** Update thresholds without clearing count or armed state (remote config). */
   applyThresholds(options: QuickPoseThresholdCounterOptions): void {
     if (options.enterThreshold != null && Number.isFinite(options.enterThreshold)) {
       this.enterThreshold = options.enterThreshold;

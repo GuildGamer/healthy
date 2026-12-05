@@ -64,6 +64,10 @@ import {
 } from './membership.js';
 import { getPracticeTotalsContract, recordPracticeSessionContract } from './practice.js';
 import {
+  getPoseGateConfigContract,
+  poseGateByMetricSchema,
+} from './pose-gate.js';
+import {
   activityProofClipSchema,
   blockUserContract,
   completeProofClipUploadContract,
@@ -276,6 +280,19 @@ export { adminCanManageAdmins, adminHasPermission, adminRoleSchema } from './adm
 export type { AdminRoleName } from './admin-roles.js';
 
 export { adminContract, listTipsContract } from './admin.js';
+export {
+  POSE_GATE_PUSHUPS_DEFAULTS,
+  getPoseGateConfigContract,
+  normalizePoseGateConfig,
+  poseGateByMetricSchema,
+  poseGateConfigSchema,
+  poseGateMetricSchema,
+  type AdminPoseGateSetting,
+  type PoseGateByMetric,
+  type PoseGateConfig,
+  type PoseGateMetric,
+  type UpsertAdminPoseGateSettingInput,
+} from './pose-gate.js';
 export type {
   AdminChallenge,
   AdminContract,
@@ -653,6 +670,7 @@ export const homeBootstrapOutputSchema = z.object({
   me: meOutputSchema,
   today: listTodayChallengesOutputSchema,
   details: todayDetailsSchema,
+  poseGate: poseGateByMetricSchema,
 });
 
 /** A catalog challenge paired with the caller's opt-in state for it. */
@@ -1092,6 +1110,7 @@ export const appContract = {
   getPracticeTotals: getPracticeTotalsContract,
   getTodayDetails: getTodayDetailsContract,
   getHomeBootstrap: getHomeBootstrapContract,
+  getPoseGateConfig: getPoseGateConfigContract,
   listProgressDays: listProgressDaysContract,
   getProgressDay: getProgressDayContract,
   getPeriodReport: getPeriodReportContract,

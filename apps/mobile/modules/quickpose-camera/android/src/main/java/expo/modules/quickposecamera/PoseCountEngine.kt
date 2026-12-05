@@ -20,7 +20,7 @@ internal class PoseCountEngine {
   private var returnGate = PushupReturnGate()
   private var lastOkStance = false
   private var lastTickMs = 0L
-  /** Last gate-lab knobs so rebuild/reset keeps them without a JS prop churn. */
+  /** Last remote knobs so rebuild/reset keeps them without a JS prop churn. */
   private var lastPushupGateConfig: Map<String, Any?>? = null
 
   data class Snapshot(
@@ -31,12 +31,7 @@ internal class PoseCountEngine {
     val coachPrompt: String?,
     val measure: Double?,
     val countChanged: Boolean,
-    /** Compact gate lab debug; null when lab debug is off or not push-ups. */
-    val gateDebug: Map<String, Any>?,
   )
-
-  @Volatile
-  var gateDebugEnabled: Boolean = false
 
   fun reset() {
     rebuildCounters()
@@ -45,7 +40,7 @@ internal class PoseCountEngine {
     lastTickMs = 0L
   }
 
-  /** Gate lab: update knobs without clearing the live count. */
+  /** Remote/admin: update knobs without clearing the live count. */
   fun applyPushupGateConfig(config: Map<String, Any?>?) {
     lastPushupGateConfig = config
     if (config == null) {
@@ -112,7 +107,6 @@ internal class PoseCountEngine {
         coachPrompt = coach,
         measure = measure,
         countChanged = countChanged,
-        gateDebug = null,
       )
     }
 
@@ -178,23 +172,7 @@ internal class PoseCountEngine {
       coachPrompt = coach,
       measure = measure,
       countChanged = counter.count != previousCount,
-      gateDebug = gateDebugPayload(),
     )
-  }
-
-  private fun gateDebugPayload(): Map<String, Any>? {
-    if (!gateDebugEnabled || metric != "pushups") {
-      return null
-    }
-    val debug = returnGate.debugSnapshot()
-    val payload =
-      mutableMapOf<String, Any>(
-        "returnLatched" to debug.returnLatched,
-        "confirmFrames" to debug.confirmFrames,
-        "decision" to debug.decision,
-      )
-    debug.riseFraction?.let { payload["riseFraction"] = it }
-    return payload
   }
 
   /** Live count for proof burn-in (reps or whole hold seconds). */
@@ -205,7 +183,6 @@ internal class PoseCountEngine {
     hold = HoldTimer()
     subjectLock.reset()
     returnGate.reset()
-    // ThresholdCounter is new; re-apply lab knobs without waiting for a prop change.
     lastPushupGateConfig?.let { applyPushupGateConfig(it) }
   }
 

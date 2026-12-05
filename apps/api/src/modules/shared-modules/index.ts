@@ -8,6 +8,7 @@ import { HealthModule } from './health/index.js';
 import { PushInfrastructureModule } from './push/index.js';
 import { EngagementModule } from './engagement/index.js';
 import { StorageModule } from './storage/index.js';
+import { PoseGateModule } from './pose-gate/index.js';
 import { SubscriptionsModule } from './subscriptions/index.js';
 
 export default [
@@ -22,4 +23,5 @@ export default [
   AppleModule,
   GoogleModule,
   HealthModule,
+  PoseGateModule,
 ];

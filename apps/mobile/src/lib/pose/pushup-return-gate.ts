@@ -14,8 +14,6 @@ import {
   DEFAULT_PUSHUP_GATE_CONFIG,
   normalizePushupGateConfig,
   type PushupGateConfig,
-  type PushupGateDebugDecision,
-  type PushupGateDebugSnapshot,
 } from './pushup-gate-config';
 
 /** Rolling window of eligible plank tops (ms). */
@@ -103,13 +101,6 @@ export class PushupReturnGate {
   private enterThreshold = DEFAULT_PUSHUP_GATE_CONFIG.enterThreshold;
   private exitThreshold = DEFAULT_PUSHUP_GATE_CONFIG.exitThreshold;
 
-  private lastDebug: PushupGateDebugSnapshot = {
-    returnLatched: false,
-    confirmFrames: 0,
-    riseFraction: null,
-    decision: 'idle',
-  };
-
   reset(): void {
     this.topY = null;
     this.bottomY = null;
@@ -120,25 +111,15 @@ export class PushupReturnGate {
     this.exitBelowSinceMs = null;
     this.minElbowAngleDegrees = null;
     this.shallowUntilMs = 0;
-    this.lastDebug = {
-      returnLatched: false,
-      confirmFrames: 0,
-      riseFraction: null,
-      decision: 'idle',
-    };
   }
 
-  /** Hot-path knobs for the gate lab — does not clear armed geometry. */
+  /** Remote/admin knobs — does not clear armed geometry or count. */
   applyConfig(config: Partial<PushupGateConfig>): void {
     const next = normalizePushupGateConfig(config);
     this.returnFraction = next.returnFraction;
     this.returnConfirmFramesNeeded = next.returnConfirmFrames;
     this.enterThreshold = next.enterThreshold;
     this.exitThreshold = next.exitThreshold;
-  }
-
-  debugSnapshot(): PushupGateDebugSnapshot {
-    return this.lastDebug;
   }
 
   tick(input: PushupReturnGateTickInput): PushupReturnGateDecision {
@@ -168,7 +149,6 @@ export class PushupReturnGate {
     }
 
     if (!mayDecide) {
-      this.setDebug('blocked', shoulder);
       return {
         feedMeasure: null,
         abandon: false,
@@ -180,7 +160,6 @@ export class PushupReturnGate {
       if (measure > this.enterThreshold) {
         this.beginArmed(shoulder);
         this.shallowUntilMs = 0;
-        this.setDebug('armed', shoulder);
         return {
           feedMeasure: measure,
           abandon: false,
@@ -188,7 +167,6 @@ export class PushupReturnGate {
         };
       }
 
-      this.setDebug('idle', shoulder);
       return {
         feedMeasure: measure,
         abandon: false,
@@ -202,18 +180,15 @@ export class PushupReturnGate {
 
     const geometry = this.armedGeometryOrAbandon(shoulder, bodyExtent, nowMs);
     if (geometry.kind === 'abandon') {
-      this.setDebug('shallow', shoulder);
       return geometry.decision;
     }
 
     if (this.returnLatched) {
-      this.setDebug('complete', shoulder);
       return this.feedLatchedExit();
     }
 
     if (measure >= this.exitThreshold) {
       this.exitBelowSinceMs = null;
-      this.setDebug('armed', shoulder);
       return {
         feedMeasure: measure,
         abandon: false,
@@ -325,18 +300,6 @@ export class PushupReturnGate {
     return rise + 1e-9 >= drop * this.returnFraction;
   }
 
-  private riseFraction(shoulder: number | null): number | null {
-    const topY = this.topY;
-    const bottomY = this.bottomY;
-    if (topY == null || bottomY == null || shoulder == null) {
-      return null;
-    }
-    const drop = bottomY - topY;
-    if (drop <= 1e-9) {
-      return null;
-    }
-    return (bottomY - shoulder) / drop;
-  }
 
   private updateReturnLatch(shoulder: number | null, elbowAngleDegrees: number | null): void {
     if (this.returnLatched) {
@@ -361,11 +324,9 @@ export class PushupReturnGate {
       this.exitBelowSinceMs = nowMs;
     }
     if (nowMs - this.exitBelowSinceMs >= PUSHUP_RETURN_STALL_MS) {
-      this.setDebug('stall', shoulder);
       return this.abandonStalled(shoulder, nowMs);
     }
 
-    this.setDebug('waitingReturn', shoulder);
     return {
       feedMeasure: null,
       abandon: false,
@@ -406,12 +367,4 @@ export class PushupReturnGate {
     this.minElbowAngleDegrees = null;
   }
 
-  private setDebug(decision: PushupGateDebugDecision, shoulder: number | null): void {
-    this.lastDebug = {
-      returnLatched: this.returnLatched,
-      confirmFrames: this.returnConfirmFrames,
-      riseFraction: this.riseFraction(shoulder),
-      decision,
-    };
-  }
 }

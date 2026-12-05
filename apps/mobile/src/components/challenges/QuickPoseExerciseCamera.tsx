@@ -24,9 +24,8 @@ type QuickPoseExerciseCameraProps = {
   metric: MatchMetric;
   /** Bump to reset native count (non-preserve session start). */
   resetCountToken?: number;
-  /** Preview gate lab knobs — omit in production. */
+  /** Remote/admin gate knobs — omit to keep baked native defaults. */
   pushupGateConfig?: PushupGateConfigProp | null;
-  gateDebugEnabled?: boolean;
   onUpdate: (update: NativePoseCountUpdate) => void;
   proofRecording?: ProofRecordingConfig | null;
   /** Optional freeze/review overlay override; live count is native-owned. */
@@ -47,7 +46,6 @@ export function QuickPoseExerciseCamera({
   metric,
   resetCountToken = 0,
   pushupGateConfig = null,
-  gateDebugEnabled = false,
   onUpdate,
   proofRecording = null,
   proofCount = 0,
@@ -79,7 +77,6 @@ export function QuickPoseExerciseCamera({
     <QuickPoseCameraView
       features={features}
       featureStyles={featureStyles}
-      gateDebugEnabled={gateDebugEnabled}
       metric={metric}
       onProofRecorded={(event: ProofRecordedEvent) => {
         onProofRecorded?.(event.nativeEvent);

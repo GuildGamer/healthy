@@ -27,6 +27,7 @@ const NAV: NavItem[] = [
   { href: '/catalog', label: 'Catalog', access: 'content' },
   { href: '/membership', label: 'Membership', access: 'content' },
   { href: '/tips', label: 'Tips', access: 'content' },
+  { href: '/pose-gate', label: 'Pose gate', access: 'content' },
   { href: '/waitlist', label: 'Waitlist', access: 'content' },
   { href: '/members', label: 'Members', access: 'support' },
   { href: '/staging-testers', label: 'Staging testers', access: 'support' },

@@ -43,20 +43,11 @@ final class HealthyQuickPoseView: ExpoView {
     }
   }
 
-  /// Gate lab knobs — applied once on change, not per frame.
+  /// Remote gate knobs — applied once on change, not per frame.
   var pushupGateConfig: [String: Any]? {
     didSet {
       countQueue.async { [weak self] in
         self?.countEngine.applyPushupGateConfig(self?.pushupGateConfig)
-      }
-    }
-  }
-
-  /// When true, onUpdate includes gateDebug for push-ups.
-  var gateDebugEnabled: Bool = false {
-    didSet {
-      countQueue.async { [weak self] in
-        self?.countEngine.gateDebugEnabled = self?.gateDebugEnabled ?? false
       }
     }
   }
@@ -249,9 +240,6 @@ final class HealthyQuickPoseView: ExpoView {
         "coachPrompt": snapshot.coachPrompt ?? "",
         "measure": snapshot.measure ?? -1.0,
       ]
-      if let gateDebug = snapshot.gateDebug {
-        payload["gateDebug"] = gateDebug
-      }
       self.coalesceEmit(payload, countChanged: snapshot.countChanged, snapshot: snapshot)
     }
   }

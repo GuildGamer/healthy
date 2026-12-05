@@ -122,6 +122,7 @@ function givenChallenges(challenges: ReturnType<typeof todayChallenge>[]) {
     me: await mockedApi.me(),
     today,
     details: await mockedApi.getTodayDetails(),
+    poseGate: {},
   }));
 }
 
@@ -329,6 +330,7 @@ describe('HomeScreen', () => {
       me: me(),
       today: { dayKey: '2026-08-28', challenges: [], completedCount: 0, totalCount: 0 },
       details: todayDetails([]),
+      poseGate: {},
     });
     expect(await screen.findByText('Nothing on today yet.')).toBeOnTheScreen();
 

@@ -6,7 +6,7 @@ final class ThresholdCounter {
   static let defaultExit = 0.3
   static let pushupEnter = 0.7
   static let pushupExit = 0.3
-  static let minRepIntervalMs: Int64 = 280
+  static let minRepIntervalMs: Int64 = 240
 
   var enterThreshold: Double
   var exitThreshold: Double

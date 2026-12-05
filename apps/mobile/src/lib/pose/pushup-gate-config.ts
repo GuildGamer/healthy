@@ -1,6 +1,6 @@
 /**
- * Runtime knobs for the push-up return gate lab. Defaults match the baked
- * native constants; preview builds may override via the camera prop.
+ * Baked push-up return-gate constants + normalize for remote/admin overrides.
+ * Keep Swift/Kotlin defaults in sync.
  */
 
 export type PushupGateConfig = {
@@ -13,30 +13,14 @@ export type PushupGateConfig = {
 
 /** Keep in sync with pushup-return-gate / quickpose-threshold-counter defaults. */
 export const DEFAULT_PUSHUP_GATE_CONFIG: PushupGateConfig = {
-  returnFraction: 0.75,
+  returnFraction: 0.8,
   returnConfirmFrames: 2,
-  minRepIntervalMs: 280,
+  minRepIntervalMs: 240,
   enterThreshold: 0.7,
   exitThreshold: 0.3,
 };
 
-export type PushupGateDebugDecision =
-  | 'idle'
-  | 'armed'
-  | 'waitingReturn'
-  | 'complete'
-  | 'shallow'
-  | 'stall'
-  | 'blocked';
-
-export type PushupGateDebugSnapshot = {
-  returnLatched: boolean;
-  confirmFrames: number;
-  riseFraction: number | null;
-  decision: PushupGateDebugDecision;
-};
-
-/** Clamp and fill missing keys so a partial JS prop cannot poison native. */
+/** Clamp and fill missing keys so a partial remote/prop cannot poison native. */
 export function normalizePushupGateConfig(
   input: Partial<PushupGateConfig> | null | undefined,
 ): PushupGateConfig {

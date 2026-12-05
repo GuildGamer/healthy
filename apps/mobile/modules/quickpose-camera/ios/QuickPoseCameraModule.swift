@@ -39,10 +39,6 @@ public class QuickPoseCameraModule: Module {
         view.pushupGateConfig = config
       }
 
-      Prop("gateDebugEnabled") { (view: HealthyQuickPoseView, enabled: Bool?) in
-        view.gateDebugEnabled = enabled ?? false
-      }
-
       Prop("proofRecording") { (view: HealthyQuickPoseView, config: [String: Any]?) in
         view.proofRecording = config
       }

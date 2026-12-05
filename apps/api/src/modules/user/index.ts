@@ -15,6 +15,7 @@ import { PracticeModule } from './practice/index.js';
 import { ProgressModule } from './progress/index.js';
 import { ProofClipsModule } from './proof-clips/index.js';
 import { PushDevicesModule } from './push/index.js';
+import { UserPoseGateModule } from './pose-gate/index.js';
 import { RemindersModule } from './reminders/index.js';
 import { StreakModule } from './streak/index.js';
 import { TipsModule } from './tips/index.js';
@@ -43,6 +44,7 @@ export default [
   PushDevicesModule,
   WaitlistModule,
   TipsModule,
+  UserPoseGateModule,
   AnalyticsModule,
   ExperimentsModule,
 ];

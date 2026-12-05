@@ -5,6 +5,7 @@ import { AppState } from 'react-native';
 import { selectDailyTip } from '@/components/tips';
 import { apiClient } from '@/lib/api';
 import { readTodaySteps } from '@/lib/device-health';
+import { applyPoseGateToCache } from '@/lib/pose/pose-gate-remote';
 import { useSyncTimeZone } from '@/lib/time-zone';
 import { useAppReviewPrompt } from '@/lib/use-app-review-prompt';
 import { usePushDeviceSync } from '@/lib/use-push-device';
@@ -65,6 +66,7 @@ export function useTodayQueries() {
         ['challenges', 'today', 'details', data.today.dayKey],
         data.details,
       );
+      applyPoseGateToCache(queryClient, data.poseGate);
       return data;
     },
   });

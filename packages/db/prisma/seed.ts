@@ -789,6 +789,21 @@ async function main(): Promise<void> {
     });
   }
 
+  await prisma.poseGateSetting.upsert({
+    where: { metric: 'pushups' },
+    create: {
+      id: 'pose_gate_pushups_default',
+      metric: 'pushups',
+      returnFraction: 0.8,
+      returnConfirmFrames: 2,
+      minRepIntervalMs: 240,
+      enterThreshold: 0.7,
+      exitThreshold: 0.3,
+    },
+    // Do not overwrite admin-tuned dials on re-seed.
+    update: {},
+  });
+
   for (const tip of tipSeeds) {
     const challengeSlug = tip.challengeSlug ?? null;
     const activityKey = tip.activityKey ?? null;

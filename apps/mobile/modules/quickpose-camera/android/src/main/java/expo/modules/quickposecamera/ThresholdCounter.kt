@@ -59,7 +59,7 @@ internal class ThresholdCounter(
     const val DEFAULT_EXIT = 0.3
     const val PUSHUP_ENTER = 0.7
     const val PUSHUP_EXIT = 0.3
-    const val MIN_REP_INTERVAL_MS = 280L
+    const val MIN_REP_INTERVAL_MS = 240L
 
     fun forMetric(metric: String): ThresholdCounter =
       if (metric == "pushups") {

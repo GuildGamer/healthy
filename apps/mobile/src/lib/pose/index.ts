@@ -54,19 +54,17 @@ export {
   DEFAULT_PUSHUP_GATE_CONFIG,
   normalizePushupGateConfig,
   type PushupGateConfig,
-  type PushupGateDebugDecision,
-  type PushupGateDebugSnapshot,
 } from './pushup-gate-config';
 export {
-  getPoseGateLabConfig,
-  getPoseGateLabHudEnabled,
-  isPoseGateLabEnabled,
-  isPoseGateLabEnvEnabled,
-  loadPoseGateLab,
-  resetPoseGateLabConfig,
-  savePoseGateLabConfig,
-  savePoseGateLabHudEnabled,
-} from './pose-gate-lab';
+  POSE_GATE_QUERY_KEY,
+  POSE_GATE_STORAGE_KEY,
+  applyPoseGateToCache,
+  hydratePoseGateQuery,
+  readPoseGateLastGood,
+  resolvePushupGateConfig,
+  usePushupGateConfig,
+  writePoseGateLastGood,
+} from './pose-gate-remote';
 export {
   QUICKPOSE_PUSHUP_FEATURE,
   QUICKPOSE_PUSHUP_FEATURES,
