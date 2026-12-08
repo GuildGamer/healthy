@@ -7,7 +7,11 @@ import {
   wasLastSuccessPenalty,
   wasMembershipCtaShownThisSession,
 } from './app-review-session';
-import { loadAppReviewState, saveAppReviewState } from './app-review-store';
+import {
+  loadAppReviewState,
+  saveAppReviewState,
+  type AppReviewState,
+} from './app-review-store';
 
 const PROMPT_DELAY_MS = 1_500;
 
@@ -21,6 +25,74 @@ export type UseAppReviewPromptInput = {
   /** When false, skip (queries still loading). */
   ready: boolean;
 };
+
+export type AttemptAppReviewPromptInput = {
+  userId: string;
+  dayKey: string;
+  winLocked: boolean;
+  completedCountToday: number;
+  currentStreakDays: number;
+  now?: Date;
+};
+
+export type AttemptAppReviewPromptResult =
+  | { outcome: 'skipped'; reason: string }
+  | { outcome: 'unavailable' }
+  | { outcome: 'requested' };
+
+function nextAppReviewState(
+  result: Extract<ReturnType<typeof evaluateAppReviewEligibility>, { eligible: true }>,
+  dayKey: string,
+  previous: AppReviewState | null,
+  now: Date,
+): AppReviewState {
+  return {
+    lastPromptedAt: now.toISOString(),
+    lastPromptDayKey: result.reason === 'win_locked' ? dayKey : (previous?.lastPromptDayKey ?? null),
+    lastPromptedStreakMilestone:
+      result.streakMilestone ?? previous?.lastPromptedStreakMilestone ?? null,
+  };
+}
+
+/**
+ * One automatic in-app review try. Persists the 90-day cooldown only when the
+ * OS review API accepts the request — a missing native module must not burn it.
+ */
+export async function attemptAppReviewPrompt(
+  input: AttemptAppReviewPromptInput,
+): Promise<AttemptAppReviewPromptResult> {
+  if (wasAppReviewPromptAttemptedThisSession()) {
+    return { outcome: 'skipped', reason: 'already_attempted_this_session' };
+  }
+
+  const now = input.now ?? new Date();
+  const state = await loadAppReviewState(input.userId);
+  const result = evaluateAppReviewEligibility({
+    now,
+    dayKey: input.dayKey,
+    winLocked: input.winLocked,
+    completedCountToday: input.completedCountToday,
+    currentStreakDays: input.currentStreakDays,
+    wasPenalized: wasLastSuccessPenalty(),
+    membershipCtaShownThisSession: wasMembershipCtaShownThisSession(),
+    promptAttemptedThisSession: wasAppReviewPromptAttemptedThisSession(),
+    state,
+  });
+
+  if (!result.eligible) {
+    return { outcome: 'skipped', reason: result.reason };
+  }
+
+  markAppReviewPromptAttemptedThisSession();
+
+  const requested = await requestInAppReview();
+  if (!requested) {
+    return { outcome: 'unavailable' };
+  }
+
+  await saveAppReviewState(input.userId, nextAppReviewState(result, input.dayKey, state, now));
+  return { outcome: 'requested' };
+}
 
 /**
  * After a signature win on Home or Challenges, ask the OS for an in-app
@@ -45,43 +117,24 @@ export function useAppReviewPrompt(input: UseAppReviewPromptInput): void {
           return;
         }
 
-        const state = await loadAppReviewState(input.userId!);
-        if (cancelled) {
-          return;
-        }
-
-        const result = evaluateAppReviewEligibility({
-          now: new Date(),
+        attemptedRef.current = true;
+        const result = await attemptAppReviewPrompt({
+          userId: input.userId!,
           dayKey: input.dayKey!,
           winLocked: input.winLocked,
           completedCountToday: input.completedCountToday,
           currentStreakDays: input.currentStreakDays,
-          wasPenalized: wasLastSuccessPenalty(),
-          membershipCtaShownThisSession: wasMembershipCtaShownThisSession(),
-          promptAttemptedThisSession: wasAppReviewPromptAttemptedThisSession(),
-          state,
-        });
-
-        if (!result.eligible) {
-          return;
-        }
-
-        attemptedRef.current = true;
-        markAppReviewPromptAttemptedThisSession();
-
-        await saveAppReviewState(input.userId!, {
-          lastPromptedAt: new Date().toISOString(),
-          lastPromptDayKey:
-            result.reason === 'win_locked' ? input.dayKey! : (state?.lastPromptDayKey ?? null),
-          lastPromptedStreakMilestone:
-            result.streakMilestone ?? state?.lastPromptedStreakMilestone ?? null,
         });
 
         if (cancelled) {
           return;
         }
 
-        await requestInAppReview();
+        // Eligibility can fail without consuming the session flag; allow a later
+        // Home update (e.g. win locks after refetch) to try again this mount.
+        if (result.outcome === 'skipped') {
+          attemptedRef.current = false;
+        }
       })();
     }, PROMPT_DELAY_MS);
 
