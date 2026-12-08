@@ -1,9 +1,11 @@
 /**
  * Spec for native HoldTimer (Swift/Kotlin). Live hold accrual runs in the
- * QuickPose module; keep enter/exit and pause-on-form rules identical.
+ * QuickPose module; keep enter/exit and pause rules identical.
  *
  * Accumulates whole seconds while the person is in the hold position
  * (QuickPose measure above the enter threshold) and well framed.
+ * Form coaching is display-only — same rule as rep metrics — and must not
+ * mute the clock.
  */
 export type QuickPoseHoldState = {
   seconds: number;
@@ -29,7 +31,6 @@ export function tickHoldTimer(
   input: {
     measure: number | null;
     bodyInFrame: boolean;
-    formFeedback: string | null;
     /** False when landmarks say this is not a plank stance. */
     stanceOk: boolean;
     deltaSeconds: number;
@@ -38,7 +39,6 @@ export function tickHoldTimer(
   if (
     input.measure == null ||
     !input.bodyInFrame ||
-    input.formFeedback ||
     !input.stanceOk ||
     input.deltaSeconds <= 0
   ) {

@@ -3,6 +3,8 @@ package expo.modules.quickposecamera
 /**
  * Spec: apps/mobile/src/lib/pose/quickpose-hold-timer.ts
  * Accumulates whole seconds while the person is in the hold position.
+ * Form coaching is display-only — same rule as rep metrics — and must not
+ * mute the clock.
  */
 internal class HoldTimer {
   var seconds: Int = 0
@@ -14,18 +16,11 @@ internal class HoldTimer {
   fun tick(
     measure: Double?,
     bodyInFrame: Boolean,
-    formFeedback: String?,
     stanceOk: Boolean,
     deltaSeconds: Double,
   ): Boolean {
     val previousSeconds = seconds
-    if (
-      measure == null ||
-      !bodyInFrame ||
-      !formFeedback.isNullOrEmpty() ||
-      !stanceOk ||
-      deltaSeconds <= 0
-    ) {
+    if (measure == null || !bodyInFrame || !stanceOk || deltaSeconds <= 0) {
       isHolding = false
       fraction = 0.0
       return false

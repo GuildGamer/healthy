@@ -208,12 +208,14 @@ export function poseStance(metric: MatchMetric, frame: PoseFrame | null): Stance
         ? { ok: true }
         : { ok: false, reason: 'upright' };
     case 'squats':
+      // Hard-block only clear seated/kneeling fakes without ankles.
+      // Do not require looksLikeSquatStand — deep bottoms compress torso
+      // span and blocked real counting (same class of bug as the old
+      // push-up prone-press gate).
       if (looksLikeKneelingUpright(frame, minScore) && !bothAnklesVisible(frame, minScore)) {
         return { ok: false, reason: 'seated' };
       }
-      return looksLikeSquatStand(frame, minScore)
-        ? { ok: true }
-        : { ok: false, reason: 'seated' };
+      return { ok: true };
     case 'jumping_jacks':
       return looksLikeJumpingJack(frame, minScore)
         ? { ok: true }

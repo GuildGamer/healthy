@@ -94,7 +94,6 @@ internal class PoseCountEngine {
         hold.tick(
           measure = measure,
           bodyInFrame = framing.bodyInFrame,
-          formFeedback = formFeedback,
           stanceOk = stanceOk,
           deltaSeconds = deltaSeconds,
         )

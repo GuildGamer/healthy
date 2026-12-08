@@ -114,7 +114,6 @@ final class PoseCountEngine {
       let countChanged = hold.tick(
         measure: measure,
         bodyInFrame: framing.bodyInFrame,
-        formFeedback: formFeedback,
         stanceOk: stanceOk,
         deltaSeconds: deltaSeconds
       )

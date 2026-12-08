@@ -6,7 +6,6 @@ describe('tickHoldTimer', () => {
     state = tickHoldTimer(state, {
       measure: 0.9,
       bodyInFrame: true,
-      formFeedback: null,
       stanceOk: true,
       deltaSeconds: 0.4,
     });
@@ -16,11 +15,24 @@ describe('tickHoldTimer', () => {
     state = tickHoldTimer(state, {
       measure: 0.9,
       bodyInFrame: true,
-      formFeedback: null,
       stanceOk: true,
       deltaSeconds: 0.7,
     });
     expect(state.seconds).toBe(1);
+  });
+
+  it('keeps accruing when form coaching would previously have paused the clock', () => {
+    // Form feedback is display-only and is no longer an input — this case is
+    // the side-on / "straighten hips" coach that used to freeze plank seconds.
+    let state = createHoldTimer();
+    state = tickHoldTimer(state, {
+      measure: 0.9,
+      bodyInFrame: true,
+      stanceOk: true,
+      deltaSeconds: 1.2,
+    });
+    expect(state.seconds).toBe(1);
+    expect(state.isHolding).toBe(true);
   });
 
   it('pauses when the body leaves the frame', () => {
@@ -28,7 +40,6 @@ describe('tickHoldTimer', () => {
     state = tickHoldTimer(state, {
       measure: 0.9,
       bodyInFrame: true,
-      formFeedback: null,
       stanceOk: true,
       deltaSeconds: 1.2,
     });
@@ -37,7 +48,6 @@ describe('tickHoldTimer', () => {
     state = tickHoldTimer(state, {
       measure: 0.9,
       bodyInFrame: false,
-      formFeedback: null,
       stanceOk: true,
       deltaSeconds: 1,
     });
@@ -50,7 +60,6 @@ describe('tickHoldTimer', () => {
     state = tickHoldTimer(state, {
       measure: 0.9,
       bodyInFrame: true,
-      formFeedback: null,
       stanceOk: true,
       deltaSeconds: 1.2,
     });
@@ -59,7 +68,6 @@ describe('tickHoldTimer', () => {
     state = tickHoldTimer(state, {
       measure: 0.9,
       bodyInFrame: true,
-      formFeedback: null,
       stanceOk: false,
       deltaSeconds: 1,
     });

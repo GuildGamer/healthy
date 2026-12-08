@@ -1,6 +1,8 @@
 import Foundation
 
 /// Spec: apps/mobile/src/lib/pose/quickpose-hold-timer.ts
+/// Form coaching is display-only — same rule as rep metrics — and must not
+/// mute the clock.
 final class HoldTimer {
   static let holdEnter = 0.55
   static let holdExit = 0.35
@@ -13,13 +15,11 @@ final class HoldTimer {
   func tick(
     measure: Double?,
     bodyInFrame: Bool,
-    formFeedback: String?,
     stanceOk: Bool,
     deltaSeconds: Double
   ) -> Bool {
     let previousSeconds = seconds
-    let hasFormFeedback = formFeedback.map { !$0.isEmpty } ?? false
-    if measure == nil || !bodyInFrame || hasFormFeedback || !stanceOk || deltaSeconds <= 0 {
+    if measure == nil || !bodyInFrame || !stanceOk || deltaSeconds <= 0 {
       isHolding = false
       fraction = 0
       return false

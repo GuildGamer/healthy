@@ -40,10 +40,14 @@ enum PoseStance {
         && !looksLikeKneelingUpright(frame)
         && looksLikeSupineSitUp(frame)
     case "squats":
+      // Hard-block only clear seated/kneeling fakes without ankles.
+      // Do not require looksLikeSquatStand — deep bottoms compress torso
+      // span and blocked real counting (same class of bug as the old
+      // push-up prone-press gate).
       if looksLikeKneelingUpright(frame) && !bothAnklesVisible(frame) {
         return false
       }
-      return looksLikeSquatStand(frame)
+      return true
     case "jumping_jacks":
       return looksLikeJumpingJack(frame)
     case "burpees":

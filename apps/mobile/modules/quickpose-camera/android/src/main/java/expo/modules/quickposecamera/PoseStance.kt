@@ -47,10 +47,14 @@ internal object PoseStance {
           !looksLikeKneelingUpright(frame) &&
           looksLikeSupineSitUp(frame)
       "squats" -> {
+        // Hard-block only clear seated/kneeling fakes without ankles.
+        // Do not require looksLikeSquatStand — deep bottoms compress torso
+        // span and blocked real counting (same class of bug as the old
+        // push-up prone-press gate).
         if (looksLikeKneelingUpright(frame) && !bothAnklesVisible(frame)) {
           false
         } else {
-          looksLikeSquatStand(frame)
+          true
         }
       }
       "jumping_jacks" -> looksLikeJumpingJack(frame)

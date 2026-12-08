@@ -96,6 +96,32 @@ function squatFrame(timestampMs = 0): PoseFrame {
   };
 }
 
+/**
+ * Deep squat bottom: hips rise toward the shoulders so torso span falls
+ * below UPRIGHT_TORSO_MIN (0.22). The old looksLikeSquatStand gate rejected
+ * this exact frame and blocked enter when QuickPose measure was high.
+ */
+function deepSquatBottomFrame(timestampMs = 0): PoseFrame {
+  return {
+    timestampMs,
+    points: {
+      nose: point(0.5, 0.28),
+      leftShoulder: point(0.4, 0.36),
+      rightShoulder: point(0.6, 0.36),
+      leftElbow: point(0.3, 0.42),
+      rightElbow: point(0.7, 0.42),
+      leftWrist: point(0.28, 0.48),
+      rightWrist: point(0.72, 0.48),
+      leftHip: point(0.42, 0.5),
+      rightHip: point(0.58, 0.5),
+      leftKnee: point(0.38, 0.72),
+      rightKnee: point(0.62, 0.72),
+      leftAnkle: point(0.4, 0.94),
+      rightAnkle: point(0.6, 0.94),
+    },
+  };
+}
+
 function lungeFrame(timestampMs = 0): PoseFrame {
   const frame = squatFrame(timestampMs);
   frame.points.leftKnee = point(0.4, 0.7);
@@ -233,6 +259,22 @@ describe('poseStance', () => {
     expect(poseStance('lunges', lungeFrame())).toEqual({ ok: true });
     expect(poseStance('burpees', squatFrame())).toEqual({ ok: true });
     expect(poseStance('burpees', syntheticFrontPushupFrame(0, 0.5))).toEqual({ ok: true });
+  });
+
+  it('accepts a deep squat bottom whose short torso used to fail looksLikeSquatStand', () => {
+    const frame = deepSquatBottomFrame();
+    const torsoSpan =
+      ((frame.points.leftHip!.y + frame.points.rightHip!.y) / 2) -
+      ((frame.points.leftShoulder!.y + frame.points.rightShoulder!.y) / 2);
+    expect(torsoSpan).toBeLessThan(0.22);
+    expect(poseStance('squats', frame)).toEqual({ ok: true });
+  });
+
+  it('still rejects kneeling without ankles as a squat', () => {
+    const frame = kneelingWaveFrame();
+    delete frame.points.leftAnkle;
+    delete frame.points.rightAnkle;
+    expect(poseStance('squats', frame)).toEqual({ ok: false, reason: 'seated' });
   });
 
   it('rejects kneeling wave as a burpee', () => {
