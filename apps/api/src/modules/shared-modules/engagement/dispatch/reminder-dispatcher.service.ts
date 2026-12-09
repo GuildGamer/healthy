@@ -36,6 +36,8 @@ type DueReminder = {
   challengeTitle: string;
   frequency: ChallengeFrequency;
   periodKey: string;
+  /** Local minute the member set — lead picks prefer the current minute. */
+  minuteOfDay: number;
 };
 
 /** One push per person: the lead reminder carries the copy, every member is marked delivered. */
@@ -47,6 +49,7 @@ type DueReminderGroup = {
 
 type ReminderRow = {
   id: string;
+  minuteOfDay: number;
   enrollment: {
     userId: string;
     challengeId: string;
@@ -86,9 +89,23 @@ function reminderDestination(
 }
 
 export type HabitSlotDispatchSummary = DispatchSummaryDto & {
-  /** Users who received a habit slot this run — skip their same-minute reminders. */
+  /** Users who received a habit slot this run. */
   sentUserIds: string[];
 };
+
+export type ClockDispatchSummary = DispatchSummaryDto & {
+  /** Users who received a clock reminder — skip their same-minute habit slot. */
+  sentUserIds: string[];
+};
+
+function isUniqueConstraintError(error: unknown): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    (error as { code: unknown }).code === 'P2002'
+  );
+}
 
 @Injectable()
 export class ReminderDispatcherService {
@@ -103,17 +120,22 @@ export class ReminderDispatcherService {
 
   /**
    * One CTA for the whole day at each waking slot, while a daily challenge is
-   * still open. Safe to retry: the inbox idempotency key stops duplicates.
+   * still open. Safe to retry: the inbox row is claimed before Expo send.
    * Quiet hours, skip-if-active, and the shared daily budget gate sends.
+   * Users who already got a clock reminder this tick are skipped.
    */
   async dispatchHabitSlots(
     now: Date = new Date(),
+    skipUserIds: readonly string[] = [],
   ): Promise<HabitSlotDispatchSummary> {
+    const skipped = new Set(skipUserIds);
     const timeZones = await this.timeZonesWithRemindersEnabled();
     const candidatesByZone = await Promise.all(
       timeZones.map((timeZone) => this.findHabitSlotsInZone(timeZone, now)),
     );
-    const candidates = candidatesByZone.flat();
+    const candidates = candidatesByZone
+      .flat()
+      .filter((item) => !skipped.has(item.userId));
 
     if (candidates.length === 0) {
       return { dueCount: 0, sentCount: 0, suppressedCount: 0, sentUserIds: [] };
@@ -267,6 +289,12 @@ export class ReminderDispatcherService {
         ...(leadChallengeId ? { challengeId: leadChallengeId } : {}),
       });
 
+      const collapseId = habitSlotIdempotencyKey(
+        entry.item.userId,
+        entry.item.dayKey,
+        entry.item.minuteOfDay,
+      );
+
       pushes.push({
         userId: entry.item.userId,
         title,
@@ -276,6 +304,7 @@ export class ReminderDispatcherService {
         templateKey,
         situation,
         copyVersion,
+        collapseId,
       });
     }
 
@@ -288,76 +317,100 @@ export class ReminderDispatcherService {
       };
     }
 
+    const claimed = await this.claimHabitSlotInbox(prepared);
+    if (claimed.length === 0) {
+      return {
+        dueCount: candidates.length,
+        sentCount: 0,
+        suppressedCount: undelivered.length,
+        sentUserIds: [],
+      };
+    }
+
+    const claimedUserIds = new Set(claimed.map((item) => item.userId));
     const result = await this.delivery.send({
       source: 'habit_slot',
       audience: 'all_devices',
-      pushes,
+      pushes: pushes.filter((push) => claimedUserIds.has(push.userId)),
     });
-
-    const withDevice = new Set(result.usersWithDevice);
-    const deliverable = prepared.filter((item) => withDevice.has(item.userId));
-
-    if (result.sentCount > 0) {
-      await this.prisma.notification.createMany({
-        data: deliverable.map((item) => ({
-          userId: item.userId,
-          kind: 'reminder' as const,
-          title: item.title,
-          body: item.body,
-          payload: reminderDestination(item.matchId, {
-            destination: 'today',
-            ...(item.leadChallengeId
-              ? { challengeId: item.leadChallengeId }
-              : {}),
-          }),
-          idempotencyKey: habitSlotIdempotencyKey(
-            item.userId,
-            item.dayKey,
-            item.minuteOfDay,
-          ),
-        })),
-        skipDuplicates: true,
-      });
-    }
 
     return {
       dueCount: candidates.length,
       sentCount: result.sentCount,
-      suppressedCount: undelivered.length - deliverable.length,
-      sentUserIds: deliverable.map((item) => item.userId),
+      suppressedCount: undelivered.length - claimed.length,
+      sentUserIds: claimed
+        .filter((item) => result.usersWithDevice.includes(item.userId))
+        .map((item) => item.userId),
     };
+  }
+
+  /**
+   * Inserts the inbox row before Expo send so overlapping ticks cannot both
+   * push. Unique conflict means another run already claimed this slot.
+   */
+  private async claimHabitSlotInbox(
+    prepared: readonly HabitSlotPrepared[],
+  ): Promise<HabitSlotPrepared[]> {
+    const claimed: HabitSlotPrepared[] = [];
+
+    for (const item of prepared) {
+      try {
+        await this.prisma.notification.create({
+          data: {
+            userId: item.userId,
+            kind: 'reminder',
+            title: item.title,
+            body: item.body,
+            payload: reminderDestination(item.matchId, {
+              destination: 'today',
+              ...(item.leadChallengeId
+                ? { challengeId: item.leadChallengeId }
+                : {}),
+            }),
+            idempotencyKey: habitSlotIdempotencyKey(
+              item.userId,
+              item.dayKey,
+              item.minuteOfDay,
+            ),
+          },
+        });
+        claimed.push(item);
+      } catch (error) {
+        if (!isUniqueConstraintError(error)) {
+          throw error;
+        }
+      }
+    }
+
+    return claimed;
   }
 
   /**
    * Sends one clock reminder per person whose local minute has arrived and
    * whose period is still open. Several enrolments at the same minute share
    * one push; every reminder in the group is marked delivered so a retry
-   * cannot fire the rest a minute later.
+   * cannot fire the rest a minute later. Runs before habit slots so a
+   * user-set challenge CTA owns the minute.
    */
-  async dispatchDue(
-    now: Date = new Date(),
-    skipUserIds: readonly string[] = [],
-  ): Promise<DispatchSummaryDto> {
+  async dispatchDue(now: Date = new Date()): Promise<ClockDispatchSummary> {
     const timeZones = await this.timeZonesWithRemindersEnabled();
-    const skipped = new Set(skipUserIds);
 
     const dueByZone = await Promise.all(
       timeZones.map((timeZone) => this.findDueInZone(timeZone, now)),
     );
 
-    const dueReminders = dueByZone.flat();
-    await this.markCoveredByHabitSlot(
-      dueReminders.filter((item) => skipped.has(item.userId)),
-    );
-    const due = dueReminders.filter((item) => !skipped.has(item.userId));
+    const due = dueByZone.flat();
 
     if (due.length === 0) {
-      return { dueCount: 0, sentCount: 0, suppressedCount: 0 };
+      return { dueCount: 0, sentCount: 0, suppressedCount: 0, sentUserIds: [] };
     }
 
     const undelivered = await this.excludeAlreadyDelivered(due);
     const outstanding = await this.excludeCompleted(undelivered);
-    const groups = await this.assignClockLeads(this.groupDueByUser(outstanding), now);
+    const groups = await this.assignClockLeads(
+      this.groupDueByUser(outstanding),
+      now,
+    );
     const policySuppressed = await this.applyCadenceBudget(
       groups,
       now,
@@ -368,40 +421,31 @@ export class ReminderDispatcherService {
       0,
     );
     const suppressedCount =
-      undelivered.length - outstanding.length + (outstanding.length - allowedMemberCount);
+      undelivered.length -
+      outstanding.length +
+      (outstanding.length - allowedMemberCount);
 
     if (policySuppressed.allowed.length === 0) {
-      return { dueCount: due.length, sentCount: 0, suppressedCount };
+      return {
+        dueCount: due.length,
+        sentCount: 0,
+        suppressedCount,
+        sentUserIds: [],
+      };
     }
 
-    const sentCount = await this.sendClockReminders(
+    const sentUserIds = await this.sendClockReminders(
       policySuppressed.allowed,
       policySuppressed.plans,
       now,
     );
 
-    return { dueCount: due.length, sentCount, suppressedCount };
-  }
-
-  /**
-   * A habit slot already nudged these people this minute. Recording their
-   * reminders as delivered keeps the catch-up window from sending them on
-   * the next tick, when the skip list no longer names them.
-   */
-  private async markCoveredByHabitSlot(
-    covered: readonly DueReminder[],
-  ): Promise<void> {
-    if (covered.length === 0) {
-      return;
-    }
-
-    await this.prisma.reminderDelivery.createMany({
-      data: covered.map((item) => ({
-        reminderId: item.reminderId,
-        periodKey: item.periodKey,
-      })),
-      skipDuplicates: true,
-    });
+    return {
+      dueCount: due.length,
+      sentCount: sentUserIds.length,
+      suppressedCount,
+      sentUserIds,
+    };
   }
 
   /** Buckets due reminders by person so each person gets at most one push. */
@@ -420,8 +464,10 @@ export class ReminderDispatcherService {
   }
 
   /**
-   * Treatment picks the lead challenge; holdout keeps enrolment order.
-   * The lead is the only reminder that shapes the push copy.
+   * Prefer reminders due at the current local minute as the lead pool so a
+   * just-fired challenge owns the CTA. Among that pool, treatment ranks by
+   * effort/hour; holdout keeps enrolment order. Catch-up members still share
+   * the push and get marked delivered.
    */
   private async assignClockLeads(
     byUser: Map<string, DueReminder[]>,
@@ -440,18 +486,26 @@ export class ReminderDispatcherService {
         continue;
       }
 
-      let lead = first;
       const plan = plans.get(userId);
-      if (isTreatmentVariant(plan?.variantKey) && members.length > 1) {
+      const currentMinute =
+        plan?.localMinute ?? localMinuteOfDay(plan?.timeZone ?? 'UTC', now);
+      const dueThisMinute = members.filter(
+        (member) => member.minuteOfDay === currentMinute,
+      );
+      const leadPool = dueThisMinute.length > 0 ? dueThisMinute : members;
+      const poolFirst = leadPool[0] ?? first;
+
+      let lead = poolFirst;
+      if (isTreatmentVariant(plan?.variantKey) && leadPool.length > 1) {
         const { leadChallengeId } = await this.policy.pickLeadForOpenChallenges({
           userId,
-          openChallengeIds: members.map((member) => member.challengeId),
+          openChallengeIds: leadPool.map((member) => member.challengeId),
           timeZone: plan?.timeZone ?? 'UTC',
           now,
         });
         lead =
-          members.find((member) => member.challengeId === leadChallengeId) ??
-          first;
+          leadPool.find((member) => member.challengeId === leadChallengeId) ??
+          poolFirst;
       }
 
       groups.push({ userId, lead, members });
@@ -674,6 +728,7 @@ export class ReminderDispatcherService {
       },
       select: {
         id: true,
+        minuteOfDay: true,
         enrollment: {
           select: {
             userId: true,
@@ -709,6 +764,7 @@ export class ReminderDispatcherService {
         challengeTitle: enrollment.challenge.title,
         frequency: enrollment.frequency,
         periodKey,
+        minuteOfDay: reminder.minuteOfDay,
       },
     ];
   }
@@ -755,7 +811,7 @@ export class ReminderDispatcherService {
     groups: readonly DueReminderGroup[],
     plans: Map<string, CadencePlan>,
     now: Date,
-  ): Promise<number> {
+  ): Promise<string[]> {
     const treatmentRequests: ReminderContextRequest[] = groups
       .filter((group) => isTreatmentVariant(plans.get(group.userId)?.variantKey))
       .map((group) => {
@@ -785,6 +841,7 @@ export class ReminderDispatcherService {
       copyVersion?: string;
       matchId?: string;
       members: DueReminder[];
+      collapseId: string;
     };
 
     const prepared: PreparedClock[] = groups.map((group) => {
@@ -792,6 +849,7 @@ export class ReminderDispatcherService {
       const openSuffix = isTreatmentVariant(plan?.variantKey)
         ? moreOpenSuffix(group.members.length)
         : '';
+      const collapseId = `reminder:${group.lead.reminderId}:${group.lead.periodKey}`;
 
       if (!isTreatmentVariant(plan?.variantKey)) {
         return {
@@ -799,6 +857,7 @@ export class ReminderDispatcherService {
           title: CHALLENGE_REMINDER_PUSH_TITLE,
           body: group.lead.challengeTitle,
           members: group.members,
+          collapseId,
         };
       }
 
@@ -816,6 +875,7 @@ export class ReminderDispatcherService {
           title: CHALLENGE_REMINDER_PUSH_TITLE,
           body: `${group.lead.challengeTitle}${openSuffix}`,
           members: group.members,
+          collapseId,
         };
       }
 
@@ -830,10 +890,16 @@ export class ReminderDispatcherService {
         copyVersion: composed.copyVersion,
         matchId,
         members: group.members,
+        collapseId,
       };
     });
 
-    const pushes: EngagementPush[] = prepared.map((item) => ({
+    const claimed = await this.claimClockDeliveries(prepared);
+    if (claimed.length === 0) {
+      return [];
+    }
+
+    const pushes: EngagementPush[] = claimed.map((item) => ({
       userId: item.userId,
       title: item.title,
       body: item.body,
@@ -846,6 +912,7 @@ export class ReminderDispatcherService {
       templateKey: item.templateKey,
       situation: item.situation,
       copyVersion: item.copyVersion,
+      collapseId: item.collapseId,
     }));
 
     const result = await this.delivery.send({
@@ -854,53 +921,60 @@ export class ReminderDispatcherService {
       pushes,
     });
 
-    const withDevice = new Set(result.usersWithDevice);
-    const deliverable = prepared.filter((item) => withDevice.has(item.userId));
-
-    if (result.sentCount > 0) {
-      await this.recordClockDeliveries(deliverable);
-    }
-
-    return result.sentCount;
+    return claimed
+      .filter((item) => result.usersWithDevice.includes(item.userId))
+      .map((item) => item.userId);
   }
 
-  private async recordClockDeliveries(
-    due: ReadonlyArray<
-      DueReminder & {
-        title: string;
-        body: string;
-        matchId?: string;
-        members: DueReminder[];
+  /**
+   * Claims the lead inbox row and every member delivery before Expo send so
+   * overlapping ticks cannot both push the same clock reminder.
+   */
+  private async claimClockDeliveries<
+    T extends DueReminder & {
+      title: string;
+      body: string;
+      matchId?: string;
+      members: DueReminder[];
+      collapseId: string;
+    },
+  >(due: readonly T[]): Promise<T[]> {
+    const claimed: T[] = [];
+
+    for (const item of due) {
+      try {
+        await this.prisma.notification.create({
+          data: {
+            userId: item.userId,
+            kind: 'reminder',
+            title: item.title,
+            body: item.body,
+            payload: reminderDestination(item.matchId, {
+              destination: 'challenge',
+              challengeId: item.challengeId,
+            }),
+            idempotencyKey: item.collapseId,
+          },
+        });
+      } catch (error) {
+        if (!isUniqueConstraintError(error)) {
+          throw error;
+        }
+        continue;
       }
-    >,
-  ): Promise<void> {
-    await this.prisma.reminderDelivery.createMany({
-      data: due.flatMap((item) =>
-        item.members.map((member) => ({
+
+      await this.prisma.reminderDelivery.createMany({
+        data: item.members.map((member) => ({
           reminderId: member.reminderId,
           periodKey: member.periodKey,
         })),
-      ),
-      // Two overlapping runs can reach this point together; the unique key
-      // decides which one wins and the other becomes a no-op.
-      skipDuplicates: true,
-    });
+        skipDuplicates: true,
+      });
 
-    // One inbox row per person, keyed on the lead reminder.
-    await this.prisma.notification.createMany({
-      data: due.map((item) => ({
-        userId: item.userId,
-        kind: 'reminder' as const,
-        title: item.title,
-        body: item.body,
-        payload: reminderDestination(item.matchId, {
-          destination: 'challenge',
-          challengeId: item.challengeId,
-        }),
-        idempotencyKey: `reminder:${item.reminderId}:${item.periodKey}`,
-      })),
-      skipDuplicates: true,
-    });
+      claimed.push(item);
+    }
+
+    return claimed;
   }
 
   /**

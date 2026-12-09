@@ -9,6 +9,12 @@ function createPrismaMock(existingKeys: string[] = []) {
       ),
       createMany: vi.fn().mockResolvedValue({ count: 0 }),
     },
+    user: {
+      findMany: vi.fn().mockResolvedValue([
+        { id: 'ada', email: 'ada@example.com' },
+        { id: 'bee', email: 'bee@example.com' },
+      ]),
+    },
   };
 }
 
@@ -21,6 +27,16 @@ function createDelivery() {
       usersWithoutDevice: [],
     }),
   };
+}
+
+function createMailer() {
+  return {
+    sendMessage: vi.fn().mockResolvedValue(undefined),
+  };
+}
+
+function createEnvironment() {
+  return { websiteUrl: 'https://beatset.tech' };
 }
 
 function notice(
@@ -43,12 +59,15 @@ function notice(
 }
 
 describe('MatchSettledNotifierService', () => {
-  it('writes winner and other copy, and pushes with the result destination', async () => {
+  it('writes winner and other copy, pushes, and emails share CTAs', async () => {
     const prisma = createPrismaMock();
     const delivery = createDelivery();
+    const mailer = createMailer();
     const service = new MatchSettledNotifierService(
       prisma as never,
       delivery as never,
+      mailer as never,
+      createEnvironment() as never,
     );
 
     await service.notifyParticipants(notice());
@@ -58,14 +77,14 @@ describe('MatchSettledNotifierService', () => {
         expect.objectContaining({
           userId: 'ada',
           title: 'You won Push-up Sunday',
-          body: 'See the final board.',
+          body: 'Your card is ready. Drop it in the chat.',
           payload: { matchId: 'm1', destination: 'match_result' },
           idempotencyKey: 'match_settled:m1:ada',
         }),
         expect.objectContaining({
           userId: 'bee',
-          title: 'Push-up Sunday is over',
-          body: 'Ada took it. See the final board.',
+          title: 'Ada took the top spot',
+          body: 'See your place · grab a card to share.',
           payload: { matchId: 'm1', destination: 'match_result' },
           idempotencyKey: 'match_settled:m1:bee',
         }),
@@ -86,33 +105,56 @@ describe('MatchSettledNotifierService', () => {
         }),
       ],
     });
+    expect(mailer.sendMessage).toHaveBeenCalledTimes(2);
+    expect(mailer.sendMessage).toHaveBeenCalledWith(
+      expect.objectContaining({
+        to: 'ada@example.com',
+        subject: 'You won Push-up Sunday',
+        html: expect.stringContaining('/matches/m1/result'),
+      }),
+    );
+    expect(mailer.sendMessage).toHaveBeenCalledWith(
+      expect.objectContaining({
+        to: 'bee@example.com',
+        subject: 'Push-up Sunday is settled',
+        html: expect.stringContaining('See the final board'),
+      }),
+    );
   });
 
   it('skips recipients who already have the inbox row', async () => {
     const prisma = createPrismaMock(['match_settled:m1:ada', 'match_settled:m1:bee']);
     const delivery = createDelivery();
+    const mailer = createMailer();
     const service = new MatchSettledNotifierService(
       prisma as never,
       delivery as never,
+      mailer as never,
+      createEnvironment() as never,
     );
 
     await service.notifyParticipants(notice());
 
     expect(prisma.notification.createMany).not.toHaveBeenCalled();
     expect(delivery.send).not.toHaveBeenCalled();
+    expect(mailer.sendMessage).not.toHaveBeenCalled();
   });
 
   it('does nothing when nobody accepted', async () => {
     const prisma = createPrismaMock();
     const delivery = createDelivery();
+    const mailer = createMailer();
     const service = new MatchSettledNotifierService(
       prisma as never,
       delivery as never,
+      mailer as never,
+      createEnvironment() as never,
     );
 
     await service.notifyParticipants(notice({ recipientUserIds: [] }));
 
     expect(prisma.notification.findMany).not.toHaveBeenCalled();
     expect(delivery.send).not.toHaveBeenCalled();
+    expect(mailer.sendMessage).not.toHaveBeenCalled();
   });
 });

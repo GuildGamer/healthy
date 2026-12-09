@@ -13,6 +13,11 @@ export type PushMessage = {
   threadId?: string;
   /** Android notification channel — cadence pushes share `habits`. */
   channelId?: string;
+  /**
+   * Collapses duplicate cadence pushes on the lock screen (APNs collapse id /
+   * FCM collapse key). Same id replaces an earlier banner instead of stacking.
+   */
+  collapseId?: string;
 };
 
 /** Tokens the provider says are permanently invalid, so we can retire them. */

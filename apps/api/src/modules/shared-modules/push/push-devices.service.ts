@@ -11,14 +11,18 @@ export class PushDevicesService {
   /**
    * Expo hands out a token per installation, and the same token can follow a
    * device to a different account. Claiming it on register keeps a shared phone
-   * from pushing the previous user's reminders.
+   * from pushing the previous user's reminders. When `installationId` is set,
+   * a rotated token for the same install deactivates the previous row so
+   * rebuilds do not stack identical banners.
    */
   async register(
     currentUser: AuthenticatedUser | null | undefined,
     expoPushToken: string,
     platform: DevicePlatform,
+    installationId?: string,
   ): Promise<PushDeviceDto> {
     const user = requireUser(currentUser);
+    const normalizedInstallId = installationId?.trim() || null;
 
     const device = await this.prisma.pushDevice.upsert({
       where: { expoPushToken },
@@ -26,14 +30,30 @@ export class PushDevicesService {
         userId: user.id,
         expoPushToken,
         platform,
+        installationId: normalizedInstallId,
       },
       update: {
         userId: user.id,
         platform,
         isActive: true,
         lastSeenAt: new Date(),
+        ...(normalizedInstallId
+          ? { installationId: normalizedInstallId }
+          : {}),
       },
     });
+
+    if (normalizedInstallId) {
+      await this.prisma.pushDevice.updateMany({
+        where: {
+          userId: user.id,
+          installationId: normalizedInstallId,
+          isActive: true,
+          NOT: { expoPushToken },
+        },
+        data: { isActive: false },
+      });
+    }
 
     return this.toDto(device);
   }

@@ -1,9 +1,11 @@
 import Constants from 'expo-constants';
 import * as Notifications from 'expo-notifications';
+import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 import { trackEvent } from '@/lib/analytics';
 
 const ANDROID_CHANNEL_ID = 'daily-reminder';
+const INSTALLATION_ID_KEY = 'beatset.push.installationId';
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -47,6 +49,23 @@ async function ensureAndroidChannel(): Promise<void> {
     name: 'Daily reminder',
     importance: Notifications.AndroidImportance.DEFAULT,
   });
+}
+
+/**
+ * Stable per-install id so the API can retire a rotated Expo token on the
+ * same phone. Survives updates via SecureStore; a reinstall gets a new id.
+ */
+export async function getPushInstallationId(): Promise<string> {
+  const existing = await SecureStore.getItemAsync(INSTALLATION_ID_KEY);
+  if (existing && existing.length > 0) {
+    return existing;
+  }
+
+  const created = `install_${Date.now().toString(36)}_${Math.random()
+    .toString(36)
+    .slice(2, 10)}`;
+  await SecureStore.setItemAsync(INSTALLATION_ID_KEY, created);
+  return created;
 }
 
 /**

@@ -171,6 +171,9 @@ export class EngagementDeliveryService {
           body: item.push.body,
           data: item.data,
           ...thread,
+          ...(item.push.collapseId
+            ? { collapseId: item.push.collapseId }
+            : {}),
         });
       }
     }

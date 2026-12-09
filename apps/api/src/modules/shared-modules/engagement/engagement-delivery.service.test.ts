@@ -68,12 +68,14 @@ describe('EngagementDeliveryService', () => {
           title: 'Do one now',
           body: 'Got a few minutes?',
           data: { destination: 'today' },
+          collapseId: 'habit_slot:u1:2026-08-29:480',
         },
         {
           userId: 'u2',
           title: 'Do one now',
           body: 'Got a few minutes?',
           data: { destination: 'today' },
+          collapseId: 'habit_slot:u2:2026-08-29:480',
         },
       ],
     });
@@ -84,6 +86,7 @@ describe('EngagementDeliveryService', () => {
       expoPushToken: string;
       threadId?: string;
       channelId?: string;
+      collapseId?: string;
     }>;
     expect(messages).toHaveLength(3);
     expect(messages[0]?.data.engagementDeliveryId).toMatch(
@@ -92,6 +95,7 @@ describe('EngagementDeliveryService', () => {
     expect(messages[0]?.data.destination).toBe('today');
     expect(messages[0]?.threadId).toBe('habits');
     expect(messages[0]?.channelId).toBe('habits');
+    expect(messages[0]?.collapseId).toBe('habit_slot:u1:2026-08-29:480');
     expect(prisma.engagementDelivery.createMany).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.arrayContaining([

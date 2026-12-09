@@ -18,10 +18,10 @@ export class ReminderDispatchController {
   @Post('dispatch')
   @HttpCode(200)
   async dispatch(): Promise<DispatchSummaryDto> {
-    const habit = await this.dispatcher.dispatchHabitSlots();
-    const reminders = await this.dispatcher.dispatchDue(
+    const reminders = await this.dispatcher.dispatchDue();
+    const habit = await this.dispatcher.dispatchHabitSlots(
       new Date(),
-      habit.sentUserIds,
+      reminders.sentUserIds,
     );
     const nudges = await this.dispatcher.dispatchInProgressNudges();
 

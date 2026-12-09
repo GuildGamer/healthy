@@ -35,8 +35,10 @@ export class ReminderScheduler {
     this.isDispatching = true;
 
     try {
-      const habit = await this.dispatcher.dispatchHabitSlots();
-      await this.dispatcher.dispatchDue(new Date(), habit.sentUserIds);
+      // Clock reminders own the minute: a user-set challenge CTA beats the
+      // generic habit-slot nudge when both are due.
+      const clock = await this.dispatcher.dispatchDue();
+      await this.dispatcher.dispatchHabitSlots(new Date(), clock.sentUserIds);
       await this.dispatcher.dispatchInProgressNudges();
     } catch (error) {
       // Throwing here would take down the timer, and reminders would stop

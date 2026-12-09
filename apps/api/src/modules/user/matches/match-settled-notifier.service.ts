@@ -1,11 +1,17 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { PrismaClient } from '@product/db';
+import { ENVIRONMENT } from '../../shared-modules/config/config.tokens.js';
+import type { Environment } from '../../shared-modules/config/environment.js';
 import { PRISMA } from '../../shared-modules/database/prisma.tokens.js';
 import { EngagementDeliveryService } from '../../shared-modules/engagement/index.js';
+import type { Mailer } from '../../shared-modules/mail/mailer.js';
+import { matchSettledMail } from '../../shared-modules/mail/match-settled-mail-content.js';
+import { MAILER } from '../../shared-modules/mail/mail.tokens.js';
 import {
   matchSettledIdempotencyKey,
   matchSettledPushCopy,
 } from './constants/match-settled-notification.js';
+import { matchResultOpenUrl } from './match-result-open-url.js';
 
 export type MatchSettledNotice = {
   matchId: string;
@@ -18,9 +24,19 @@ export type MatchSettledNotice = {
   honorTitleByUserId?: ReadonlyMap<string, string>;
 };
 
+type RecipientRow = {
+  userId: string;
+  title: string;
+  body: string;
+  honorTitle: string | null;
+  isWinner: boolean;
+  idempotencyKey: string;
+};
+
 /**
- * One push per accepted member when a contest settles. Idempotent on
- * (match, user) so a concurrent settle or a retried open cannot ping twice.
+ * One push and one email per accepted member when a contest settles.
+ * Idempotent on (match, user) so a concurrent settle or a retried open cannot
+ * ping twice. A failed push or mail never undoes settlement.
  */
 @Injectable()
 export class MatchSettledNotifierService {
@@ -29,6 +45,8 @@ export class MatchSettledNotifierService {
   constructor(
     @Inject(PRISMA) private readonly prisma: PrismaClient,
     private readonly delivery: EngagementDeliveryService,
+    @Inject(MAILER) private readonly mailer: Mailer,
+    @Inject(ENVIRONMENT) private readonly environment: Environment,
   ) {}
 
   async notifyParticipants(notice: MatchSettledNotice): Promise<void> {
@@ -44,29 +62,38 @@ export class MatchSettledNotifierService {
       return;
     }
 
-    const rows = pending.map((userId) => {
+    const rows: RecipientRow[] = pending.map((userId) => {
+      const honorTitle = notice.honorTitleByUserId?.get(userId) ?? null;
+      const isWinner = userId === notice.winnerUserId;
       const copy = matchSettledPushCopy({
         contestTitle: notice.contestTitle,
-        isWinner: userId === notice.winnerUserId,
+        isWinner,
         winnerDisplayName: notice.winnerDisplayName,
-        honorTitle: notice.honorTitleByUserId?.get(userId) ?? null,
+        honorTitle,
       });
 
       return {
         userId,
-        kind: 'social' as const,
         title: copy.title,
         body: copy.body,
-        payload: {
-          matchId: notice.matchId,
-          destination: 'match_result' as const,
-        },
+        honorTitle,
+        isWinner,
         idempotencyKey: matchSettledIdempotencyKey(notice.matchId, userId),
       };
     });
 
     await this.prisma.notification.createMany({
-      data: rows,
+      data: rows.map((row) => ({
+        userId: row.userId,
+        kind: 'social' as const,
+        title: row.title,
+        body: row.body,
+        payload: {
+          matchId: notice.matchId,
+          destination: 'match_result' as const,
+        },
+        idempotencyKey: row.idempotencyKey,
+      })),
       skipDuplicates: true,
     });
 
@@ -85,7 +112,58 @@ export class MatchSettledNotifierService {
         })),
       });
     } catch (error) {
-      this.logger.error(`Could not send match_settled for ${notice.matchId}`, error);
+      this.logger.error(`Could not send match_settled push for ${notice.matchId}`, error);
+    }
+
+    await this.sendSettlementEmails(notice, rows);
+  }
+
+  private async sendSettlementEmails(
+    notice: MatchSettledNotice,
+    rows: readonly RecipientRow[],
+  ): Promise<void> {
+    const users = await this.prisma.user.findMany({
+      where: { id: { in: rows.map((row) => row.userId) } },
+      select: { id: true, email: true },
+    });
+    const emailByUserId = new Map(
+      users
+        .filter((user) => user.email.trim().length > 0)
+        .map((user) => [user.id, user.email] as const),
+    );
+
+    const resultUrl = matchResultOpenUrl(
+      this.environment.websiteUrl,
+      notice.matchId,
+    );
+
+    for (const row of rows) {
+      const to = emailByUserId.get(row.userId);
+      if (!to) {
+        continue;
+      }
+
+      const mail = matchSettledMail({
+        contestTitle: notice.contestTitle,
+        isWinner: row.isWinner,
+        winnerDisplayName: notice.winnerDisplayName,
+        honorTitle: row.honorTitle,
+        resultUrl,
+      });
+
+      try {
+        await this.mailer.sendMessage({
+          to,
+          subject: mail.subject,
+          text: mail.text,
+          html: mail.html,
+        });
+      } catch (error) {
+        this.logger.error(
+          `Could not send match_settled mail for ${notice.matchId} to ${row.userId}`,
+          error,
+        );
+      }
     }
   }
 

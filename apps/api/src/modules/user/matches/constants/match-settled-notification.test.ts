@@ -5,7 +5,7 @@ import {
 } from './match-settled-notification.js';
 
 describe('matchSettledPushCopy', () => {
-  it('congratulates the winner', () => {
+  it('congratulates the winner with a share hook', () => {
     expect(
       matchSettledPushCopy({
         contestTitle: 'Push-up Sunday',
@@ -14,11 +14,11 @@ describe('matchSettledPushCopy', () => {
       }),
     ).toEqual({
       title: 'You won Push-up Sunday',
-      body: 'See the final board.',
+      body: 'Your card is ready. Drop it in the chat.',
     });
   });
 
-  it('names the winner for everyone else', () => {
+  it('names the winner and pulls non-winners to their place and card', () => {
     expect(
       matchSettledPushCopy({
         contestTitle: 'Push-up Sunday',
@@ -26,12 +26,12 @@ describe('matchSettledPushCopy', () => {
         winnerDisplayName: 'Ada',
       }),
     ).toEqual({
-      title: 'Push-up Sunday is over',
-      body: 'Ada took it. See the final board.',
+      title: 'Ada took the top spot',
+      body: 'See your place · grab a card to share.',
     });
   });
 
-  it('stays neutral when there is no winner name', () => {
+  it('stays open-worthy when there is no winner name', () => {
     expect(
       matchSettledPushCopy({
         contestTitle: 'vs Bee',
@@ -39,8 +39,8 @@ describe('matchSettledPushCopy', () => {
         winnerDisplayName: null,
       }),
     ).toEqual({
-      title: 'vs Bee is over',
-      body: 'See the final board.',
+      title: 'vs Bee is settled',
+      body: 'Final board and share cards are in.',
     });
   });
 
@@ -54,7 +54,7 @@ describe('matchSettledPushCopy', () => {
       }),
     ).toEqual({
       title: 'Comeback King!',
-      body: 'Push-up Sunday ended. See your honor.',
+      body: 'Your highlight card is ready to share.',
     });
   });
 

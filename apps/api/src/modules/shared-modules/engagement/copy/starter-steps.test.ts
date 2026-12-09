@@ -13,6 +13,9 @@ describe('starterStepLabel', () => {
       starterStepLabel({ deviceMetric: null, completionKind: 'water' }),
     ).toBe('one glass');
     expect(
+      starterStepLabel({ deviceMetric: null, completionKind: 'evidence_photo' }),
+    ).toBe('a gym selfie');
+    expect(
       starterStepLabel({ deviceMetric: null, completionKind: 'check_in' }),
     ).toBe('a quick one');
   });

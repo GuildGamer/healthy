@@ -8,8 +8,9 @@ export function matchSettledIdempotencyKey(matchId: string, userId: string): str
 }
 
 /**
- * Winner gets a personal line; honor holders hear their title; everyone else
- * hears who took it. No dashes — push copy stays short and plain.
+ * Winner and honor holders get a personal hook; everyone else hears who took
+ * the top spot and that their place and share card are waiting. Short, plain,
+ * no dashes — enough curiosity to open.
  */
 export function matchSettledPushCopy(input: {
   contestTitle: string;
@@ -21,26 +22,26 @@ export function matchSettledPushCopy(input: {
   if (input.isWinner) {
     return {
       title: `You won ${input.contestTitle}`,
-      body: 'See the final board.',
+      body: 'Your card is ready. Drop it in the chat.',
     };
   }
 
   if (input.honorTitle) {
     return {
       title: input.honorTitle,
-      body: `${input.contestTitle} ended. See your honor.`,
+      body: 'Your highlight card is ready to share.',
     };
   }
 
   if (input.winnerDisplayName) {
     return {
-      title: `${input.contestTitle} is over`,
-      body: `${input.winnerDisplayName} took it. See the final board.`,
+      title: `${input.winnerDisplayName} took the top spot`,
+      body: 'See your place · grab a card to share.',
     };
   }
 
   return {
-    title: `${input.contestTitle} is over`,
-    body: 'See the final board.',
+    title: `${input.contestTitle} is settled`,
+    body: 'Final board and share cards are in.',
   };
 }

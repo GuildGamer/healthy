@@ -42,5 +42,9 @@ export function starterStepLabel(input: {
     return 'one glass';
   }
 
+  if (input.completionKind === 'evidence_photo') {
+    return 'a gym selfie';
+  }
+
   return 'a quick one';
 }

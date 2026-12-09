@@ -611,6 +611,11 @@ export const registerPushDeviceInputSchema = z.object({
   /** Expo push token for this installation, e.g. `ExponentPushToken[...]`. */
   expoPushToken: z.string().min(1).max(256),
   platform: devicePlatformSchema,
+  /**
+   * Stable id for this app install. When present, a new token for the same
+   * install deactivates the previous one so rebuilds do not stack pushes.
+   */
+  installationId: z.string().min(1).max(128).optional(),
 });
 
 export const unregisterPushDeviceInputSchema = z.object({

@@ -19,6 +19,7 @@ export class PushDevicesController {
           user,
           input.expoPushToken,
           input.platform,
+          input.installationId,
         );
       },
     );

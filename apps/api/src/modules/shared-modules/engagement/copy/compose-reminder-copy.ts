@@ -33,11 +33,12 @@ export function composeReminderCopy(
 
   const firstName =
     copyVersion === 'v1a' ? context.firstName : null;
+  const completionKind = context.lead?.completionKind ?? 'check_in';
   const step = starterStepLabel({
     deviceMetric: context.lead?.deviceMetric ?? null,
-    completionKind: context.lead?.completionKind ?? 'check_in',
+    completionKind,
   });
-  const pair = copyForSituation(situation, {
+  const copyInput: CopyInput = {
     firstName,
     step,
     streakDays: context.streakDays,
@@ -47,10 +48,21 @@ export function composeReminderCopy(
     targetCount: context.lead?.targetCount ?? null,
     leadTitle: context.lead?.title ?? null,
     deviceMetric: context.lead?.deviceMetric ?? null,
-  });
+    completionKind,
+  };
+
+  // User-set clock reminders name the scheduled challenge; habit slots keep
+  // situational day copy with the same starter-step vocabulary.
+  const pair =
+    context.nudgeKind === 'clock_reminder'
+      ? clockReminderCopy(copyInput)
+      : copyForSituation(situation, copyInput);
 
   let body = pair.body;
-  let templateKey = `cadence.${situation}`;
+  let templateKey =
+    context.nudgeKind === 'clock_reminder'
+      ? `cadence.clock_reminder.${situation}`
+      : `cadence.${situation}`;
   if (
     context.benefitBody &&
     shouldAppendBenefit(context.userId, context.dayKey)
@@ -110,7 +122,41 @@ type CopyInput = {
   targetCount: number | null;
   leadTitle: string | null;
   deviceMetric: string | null;
+  completionKind: string;
 };
+
+/** CTA for a reminder the member set on a specific challenge. */
+function clockReminderCopy(input: CopyInput): CopyPair {
+  const label = input.leadTitle ? shortLabel(input.leadTitle) : null;
+
+  if (input.completionKind === 'evidence_photo') {
+    return {
+      title: withName('Gym selfie time', input.firstName),
+      body: label
+        ? `${label} — snap your selfie.`
+        : 'Snap your gym selfie.',
+    };
+  }
+
+  if (input.completionKind === 'water') {
+    return {
+      title: withName(label ?? 'Water check', input.firstName),
+      body: `Time for ${input.step}.`,
+    };
+  }
+
+  if (label) {
+    return {
+      title: withName(label, input.firstName),
+      body: `Start with ${input.step}.`,
+    };
+  }
+
+  return {
+    title: withName('Do one now', input.firstName),
+    body: `Start with ${input.step}.`,
+  };
+}
 
 function withName(base: string, firstName: string | null): string {
   if (!firstName) {

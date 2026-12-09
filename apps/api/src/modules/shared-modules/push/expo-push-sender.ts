@@ -80,6 +80,7 @@ export class ExpoPushSender implements PushSender {
           sound: 'default',
           ...(message.threadId ? { threadId: message.threadId } : {}),
           ...(message.channelId ? { channelId: message.channelId } : {}),
+          ...(message.collapseId ? { collapseId: message.collapseId } : {}),
         })),
       ),
     });

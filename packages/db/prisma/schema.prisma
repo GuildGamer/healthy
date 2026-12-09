@@ -357,17 +357,20 @@ model ReminderDelivery {
 /// An Expo push token for one installation. Tokens are retired rather than
 /// deleted, so a device that returns keeps its history.
 model PushDevice {
-  id            String   @id @default(cuid())
-  userId        String
-  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  expoPushToken String   @unique
-  platform      String
-  isActive      Boolean  @default(true)
-  lastSeenAt    DateTime @default(now())
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  id             String   @id @default(cuid())
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expoPushToken  String   @unique
+  platform       String
+  /// Client-generated install id; same install rotating tokens deactivates the old row.
+  installationId String?
+  isActive       Boolean  @default(true)
+  lastSeenAt     DateTime @default(now())
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
 
   @@index([userId, isActive])
+  @@index([userId, installationId])
   @@map("push_devices")
 }
 

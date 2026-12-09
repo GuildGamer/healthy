@@ -1,5 +1,6 @@
 import { Module, forwardRef } from '@nestjs/common';
 import { EngagementModule } from '../../shared-modules/engagement/index.js';
+import { MailModule } from '../../shared-modules/mail/mail.module.js';
 import { AnalyticsModule } from '../analytics/index.js';
 import { ChallengesModule } from '../challenges/challenges.module.js';
 import { CrewsModule } from '../crews/index.js';
@@ -19,6 +20,7 @@ import { MATCHES_SERVICE } from './matches.tokens.js';
     CrewsModule,
     AnalyticsModule,
     EngagementModule,
+    MailModule,
     StreakModule,
     forwardRef(() => ChallengesModule),
   ],

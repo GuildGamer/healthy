@@ -12,7 +12,9 @@ import type { ConfigContext, ExpoConfig } from 'expo/config';
  * `/match/<token>` mirrors `app/match/[token]`. `/progress/report` is the
  * recap email. `/app/progress/report` is the path older mail used; `path` is
  * exact so it does not also claim `/progress/reports`. `/open` is the quiet
- * recap CTA onto today's deck.
+ * recap CTA onto today's deck. `/matches/` is the group settlement result
+ * email (`/matches/<id>/result`); the trailing slash on the invite prefix
+ * keeps `/match/` from claiming it.
  *
  * `associatedDomains` and `intentFilters` are native. They apply only after
  * a new native build (`make ios` / `make android` / Codemagic / EAS), not an
@@ -30,6 +32,8 @@ const LINK_HOSTS: readonly string[] =
   LINK_HOST === PRODUCTION_LINK_HOST ? PRODUCTION_LINK_HOSTS : [LINK_HOST];
 /** Trailing slash matters: without it Android would also claim `/matches/...`. */
 const MATCH_INVITE_PATH_PREFIX = '/match/';
+/** Settlement email result screen. Distinct from invite `/match/`. */
+const MATCH_RESULT_PATH_PREFIX = '/matches/';
 const PROOF_VERIFY_PATH_PREFIX = '/v/';
 const REPORT_PATH = '/progress/report';
 const LEGACY_REPORT_PATH = '/app/progress/report';
@@ -167,6 +171,11 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
             scheme: 'https',
             host,
             pathPrefix: MATCH_INVITE_PATH_PREFIX,
+          },
+          {
+            scheme: 'https',
+            host,
+            pathPrefix: MATCH_RESULT_PATH_PREFIX,
           },
           {
             scheme: 'https',

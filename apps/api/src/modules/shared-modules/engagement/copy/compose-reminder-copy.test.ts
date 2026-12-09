@@ -85,6 +85,28 @@ describe('composeReminderCopy', () => {
     expect(composed.title).toMatch(/Ada/);
   });
 
+  it('names the gym selfie on a clock reminder', () => {
+    const composed = composeReminderCopy(
+      context({
+        nudgeKind: 'clock_reminder',
+        lead: {
+          challengeId: 'c-gym',
+          slug: 'gym-session',
+          title: 'Complete a gym session',
+          deviceMetric: null,
+          completionKind: 'evidence_photo',
+          targetCount: null,
+          measuredCount: null,
+          status: 'pending',
+        },
+      }),
+    );
+    expect(composed.templateKey).toMatch(/^cadence\.clock_reminder\./);
+    expect(composed.title).toMatch(/Gym selfie/i);
+    expect(composed.body).toMatch(/gym session/i);
+    expect(composed.body).toMatch(/selfie/i);
+  });
+
   it('covers awaiting evidence without guilt', () => {
     const composed = composeReminderCopy(
       context({

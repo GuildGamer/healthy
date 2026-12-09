@@ -18,6 +18,8 @@ export type EngagementPush = {
   leadChallengeId?: string;
   experimentKey?: string;
   variantKey?: string;
+  /** Stable id so duplicate cadence sends replace on the lock screen. */
+  collapseId?: string;
 };
 
 export type EngagementSendInput = {

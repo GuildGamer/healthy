@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 import { Platform } from 'react-native';
 import { apiClient } from './api';
 import { useSession } from './auth-client';
-import { getExpoPushToken } from './notifications';
+import { getExpoPushToken, getPushInstallationId } from './notifications';
 
 /**
  * Registers this install for server-side reminders when the Profile master
@@ -22,7 +22,16 @@ export function usePushDeviceSync(reminderEnabled: boolean): void {
     retry: false,
   });
 
+  const installationQuery = useQuery({
+    queryKey: ['push-installation-id'],
+    queryFn: getPushInstallationId,
+    enabled: isSignedIn && reminderEnabled,
+    staleTime: Infinity,
+    retry: false,
+  });
+
   const expoPushToken = tokenQuery.data ?? null;
+  const installationId = installationQuery.data ?? null;
 
   useEffect(() => {
     if (!expoPushToken) {
@@ -33,10 +42,11 @@ export function usePushDeviceSync(reminderEnabled: boolean): void {
       void apiClient.registerPushDevice({
         expoPushToken,
         platform: Platform.OS === 'ios' ? 'ios' : 'android',
+        ...(installationId ? { installationId } : {}),
       });
       return;
     }
 
     void apiClient.unregisterPushDevice({ expoPushToken });
-  }, [expoPushToken, isSignedIn, reminderEnabled]);
+  }, [expoPushToken, installationId, isSignedIn, reminderEnabled]);
 }

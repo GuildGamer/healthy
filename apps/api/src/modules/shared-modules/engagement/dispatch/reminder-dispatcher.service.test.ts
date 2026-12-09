@@ -16,6 +16,7 @@ function createPrismaMock(options: {
     challengeId: string;
     title: string;
     frequency: 'daily' | 'weekly' | 'monthly';
+    minuteOfDay?: number;
   }>;
   delivered?: Array<{ reminderId: string; periodKey: string }>;
   completed?: Array<{
@@ -61,6 +62,7 @@ function createPrismaMock(options: {
       findMany: vi.fn().mockResolvedValue(
         (options.reminders ?? []).map((reminder) => ({
           id: reminder.id,
+          minuteOfDay: reminder.minuteOfDay ?? 19 * 60,
           enrollment: {
             userId: reminder.userId,
             challengeId: reminder.challengeId,
@@ -105,6 +107,7 @@ function createPrismaMock(options: {
           idempotencyKey,
         })),
       ),
+      create: vi.fn().mockResolvedValue({ id: 'n1' }),
       createMany: vi.fn().mockResolvedValue({ count: 0 }),
     },
     inProgressNudgeDelivery: {
@@ -210,6 +213,7 @@ describe('ReminderDispatcherService', () => {
       dueCount: 0,
       sentCount: 0,
       suppressedCount: 0,
+      sentUserIds: [],
     });
   });
 
@@ -224,22 +228,11 @@ describe('ReminderDispatcherService', () => {
           challengeId: 'c1',
           title: 'Walk',
           frequency: 'daily',
+          minuteOfDay: 16 * 60,
         },
       ],
       completed: [{ userId: 'u1', challengeId: 'c1', periodKey: '2026-08-29' }],
     });
-
-    prisma.challengeReminder.findMany = vi.fn().mockResolvedValue([
-      {
-        id: 'r1',
-        enrollment: {
-          userId: 'u1',
-          challengeId: 'c1',
-          frequency: 'daily',
-          challenge: { title: 'Walk' },
-        },
-      },
-    ]);
 
     const delivery = createDelivery();
     const service = new ReminderDispatcherService(
@@ -253,11 +246,12 @@ describe('ReminderDispatcherService', () => {
       dueCount: 1,
       sentCount: 0,
       suppressedCount: 1,
+      sentUserIds: [],
     });
     expect(delivery.send).not.toHaveBeenCalled();
   });
 
-  it('sends, records delivery, and writes an inbox row', async () => {
+  it('sends, claims inbox before push, and records delivery', async () => {
     const today = new Date('2026-08-29T19:05:00.000Z');
     const prisma = createPrismaMock({
       zones: ['UTC'],
@@ -284,8 +278,26 @@ describe('ReminderDispatcherService', () => {
       dueCount: 1,
       sentCount: 1,
       suppressedCount: 0,
+      sentUserIds: ['u1'],
     });
 
+    expect(prisma.notification.create).toHaveBeenCalledWith({
+      data: {
+        userId: 'u1',
+        kind: 'reminder',
+        title: 'Do one now',
+        body: 'Walk',
+        payload: {
+          destination: 'challenge',
+          challengeId: 'c1',
+        },
+        idempotencyKey: 'reminder:r1:2026-08-29',
+      },
+    });
+    expect(prisma.reminderDelivery.createMany).toHaveBeenCalledWith({
+      data: [{ reminderId: 'r1', periodKey: '2026-08-29' }],
+      skipDuplicates: true,
+    });
     expect(delivery.send).toHaveBeenCalledWith({
       source: 'clock_reminder',
       audience: 'all_devices',
@@ -300,28 +312,9 @@ describe('ReminderDispatcherService', () => {
             periodKey: '2026-08-29',
           },
           leadChallengeId: 'c1',
+          collapseId: 'reminder:r1:2026-08-29',
         },
       ],
-    });
-    expect(prisma.reminderDelivery.createMany).toHaveBeenCalledWith({
-      data: [{ reminderId: 'r1', periodKey: '2026-08-29' }],
-      skipDuplicates: true,
-    });
-    expect(prisma.notification.createMany).toHaveBeenCalledWith({
-      data: [
-        {
-          userId: 'u1',
-          kind: 'reminder',
-          title: 'Do one now',
-          body: 'Walk',
-          payload: {
-            destination: 'challenge',
-            challengeId: 'c1',
-          },
-          idempotencyKey: 'reminder:r1:2026-08-29',
-        },
-      ],
-      skipDuplicates: true,
     });
   });
 
@@ -358,30 +351,21 @@ describe('ReminderDispatcherService', () => {
       dueCount: 2,
       sentCount: 1,
       suppressedCount: 0,
+      sentUserIds: ['u1'],
     });
 
     expect(delivery.send).toHaveBeenCalledTimes(1);
     expect(delivery.send.mock.calls[0]?.[0].pushes).toHaveLength(1);
+    expect(prisma.notification.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        idempotencyKey: 'reminder:r1:2026-08-29',
+        body: 'Walk',
+      }),
+    });
     expect(prisma.reminderDelivery.createMany).toHaveBeenCalledWith({
       data: [
         { reminderId: 'r1', periodKey: '2026-08-29' },
         { reminderId: 'r2', periodKey: '2026-08-29' },
-      ],
-      skipDuplicates: true,
-    });
-    expect(prisma.notification.createMany).toHaveBeenCalledWith({
-      data: [
-        {
-          userId: 'u1',
-          kind: 'reminder',
-          title: 'Do one now',
-          body: 'Walk',
-          payload: {
-            destination: 'challenge',
-            challengeId: 'c1',
-          },
-          idempotencyKey: 'reminder:r1:2026-08-29',
-        },
       ],
       skipDuplicates: true,
     });
@@ -424,6 +408,7 @@ describe('ReminderDispatcherService', () => {
       dueCount: 2,
       sentCount: 0,
       suppressedCount: 0,
+      sentUserIds: [],
     });
     expect(delivery.send).not.toHaveBeenCalled();
   });
@@ -464,6 +449,7 @@ describe('ReminderDispatcherService', () => {
       dueCount: 2,
       sentCount: 2,
       suppressedCount: 0,
+      sentUserIds: ['u1', 'u2'],
     });
     expect(delivery.send.mock.calls[0]?.[0].pushes).toHaveLength(2);
   });
@@ -489,6 +475,15 @@ describe('ReminderDispatcherService', () => {
       sentUserIds: ['u1'],
     });
 
+    expect(prisma.notification.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        idempotencyKey: 'habit_slot:u1:2026-08-29:480',
+        payload: {
+          destination: 'today',
+          challengeId: 'c1',
+        },
+      }),
+    });
     expect(delivery.send).toHaveBeenCalledWith({
       source: 'habit_slot',
       audience: 'all_devices',
@@ -498,36 +493,17 @@ describe('ReminderDispatcherService', () => {
           title: "Start today's challenge",
           body: "Today's on you",
           data: { destination: 'today', challengeId: 'c1' },
+          collapseId: 'habit_slot:u1:2026-08-29:480',
         }),
       ],
-    });
-    expect(prisma.notification.createMany).toHaveBeenCalledWith({
-      data: [
-        expect.objectContaining({
-          idempotencyKey: 'habit_slot:u1:2026-08-29:480',
-          payload: {
-            destination: 'today',
-            challengeId: 'c1',
-          },
-        }),
-      ],
-      skipDuplicates: true,
     });
   });
 
-  it('skips challenge reminders for someone who just got a habit slot', async () => {
-    const evening = new Date('2026-08-29T19:05:00.000Z');
+  it('skips habit slots for someone who just got a clock reminder', async () => {
+    const morning = new Date('2026-08-29T08:02:00.000Z');
     const prisma = createPrismaMock({
-      zones: ['UTC'],
-      reminders: [
-        {
-          id: 'r1',
-          userId: 'u1',
-          challengeId: 'c1',
-          title: 'Walk',
-          frequency: 'daily',
-        },
-      ],
+      profiles: [{ userId: 'u1', timeZone: 'UTC' }],
+      enrollments: [{ userId: 'u1', challengeId: 'c1' }],
     });
     const delivery = createDelivery();
     const service = new ReminderDispatcherService(
@@ -537,21 +513,17 @@ describe('ReminderDispatcherService', () => {
       createContexts() as never,
     );
 
-    await expect(service.dispatchDue(evening, ['u1'])).resolves.toEqual({
+    await expect(service.dispatchHabitSlots(morning, ['u1'])).resolves.toEqual({
       dueCount: 0,
       sentCount: 0,
       suppressedCount: 0,
+      sentUserIds: [],
     });
     expect(delivery.send).not.toHaveBeenCalled();
-    expect(prisma.reminderDelivery.createMany).toHaveBeenCalledWith({
-      data: [{ reminderId: 'r1', periodKey: '2026-08-29' }],
-      skipDuplicates: true,
-    });
   });
 
-  it('does not send the skipped challenge reminder on the next tick', async () => {
-    const slotMinute = new Date('2026-08-29T19:00:00.000Z');
-    const nextMinute = new Date('2026-08-29T19:01:00.000Z');
+  it('clock reminder owns the minute over a habit slot', async () => {
+    const slotMinute = new Date('2026-08-29T08:00:00.000Z');
     const prisma = createPrismaMock({
       profiles: [{ userId: 'u1', timeZone: 'UTC' }],
       enrollments: [{ userId: 'u1', challengeId: 'c1' }],
@@ -560,19 +532,52 @@ describe('ReminderDispatcherService', () => {
           id: 'r1',
           userId: 'u1',
           challengeId: 'c1',
-          title: 'Walk',
+          title: 'Complete a gym session',
           frequency: 'daily',
+          minuteOfDay: 8 * 60,
         },
       ],
     });
-    const recordedDeliveries: Array<{ reminderId: string; periodKey: string }> = [];
-    prisma.reminderDelivery.createMany.mockImplementation(
-      async (args: { data: Array<{ reminderId: string; periodKey: string }> }) => {
-        recordedDeliveries.push(...args.data);
-        return { count: args.data.length };
-      },
+    const delivery = createDelivery({ sentCount: 1, usersWithDevice: ['u1'] });
+    const service = new ReminderDispatcherService(
+      prisma as never,
+      delivery as never,
+      createPolicy({
+        plans: new Map([
+          ['u1', holdoutSafePlan({ localMinute: 8 * 60 })],
+        ]),
+      }) as never,
+      createContexts() as never,
     );
-    prisma.reminderDelivery.findMany.mockImplementation(async () => recordedDeliveries);
+
+    const clock = await service.dispatchDue(slotMinute);
+    const habit = await service.dispatchHabitSlots(slotMinute, clock.sentUserIds);
+
+    expect(clock.sentUserIds).toEqual(['u1']);
+    expect(habit.sentUserIds).toEqual([]);
+    expect(delivery.send).toHaveBeenCalledTimes(1);
+    expect(delivery.send).toHaveBeenCalledWith(
+      expect.objectContaining({
+        source: 'clock_reminder',
+        pushes: [
+          expect.objectContaining({
+            body: 'Complete a gym session',
+            leadChallengeId: 'c1',
+          }),
+        ],
+      }),
+    );
+  });
+
+  it('does not claim a habit slot twice when the inbox key already exists', async () => {
+    const morning = new Date('2026-08-29T08:02:00.000Z');
+    const prisma = createPrismaMock({
+      profiles: [{ userId: 'u1', timeZone: 'UTC' }],
+      enrollments: [{ userId: 'u1', challengeId: 'c1' }],
+    });
+    prisma.notification.create.mockRejectedValue(
+      Object.assign(new Error('Unique constraint'), { code: 'P2002' }),
+    );
     const delivery = createDelivery({ sentCount: 1, usersWithDevice: ['u1'] });
     const service = new ReminderDispatcherService(
       prisma as never,
@@ -581,15 +586,13 @@ describe('ReminderDispatcherService', () => {
       createContexts() as never,
     );
 
-    const habit = await service.dispatchHabitSlots(slotMinute);
-    await service.dispatchDue(slotMinute, habit.sentUserIds);
-    await service.dispatchDue(nextMinute, []);
-
-    expect(habit.sentUserIds).toEqual(['u1']);
-    expect(delivery.send).toHaveBeenCalledTimes(1);
-    expect(delivery.send).toHaveBeenCalledWith(
-      expect.objectContaining({ source: 'habit_slot' }),
-    );
+    await expect(service.dispatchHabitSlots(morning)).resolves.toEqual({
+      dueCount: 1,
+      sentCount: 0,
+      suppressedCount: 1,
+      sentUserIds: [],
+    });
+    expect(delivery.send).not.toHaveBeenCalled();
   });
 
   it('does not send a habit slot after the day is finished', async () => {
@@ -646,8 +649,93 @@ describe('ReminderDispatcherService', () => {
       dueCount: 1,
       sentCount: 0,
       suppressedCount: 0,
+      sentUserIds: [],
     });
     expect(delivery.send).not.toHaveBeenCalled();
+  });
+
+  it('prefers the reminder due this minute as the clock lead', async () => {
+    const now = new Date('2026-08-29T08:00:00.000Z');
+    const prisma = createPrismaMock({
+      zones: ['UTC'],
+      reminders: [
+        {
+          id: 'r-catchup',
+          userId: 'u1',
+          challengeId: 'c-water',
+          title: 'Drink water',
+          frequency: 'daily',
+          minuteOfDay: 7 * 60 + 55,
+        },
+        {
+          id: 'r-gym',
+          userId: 'u1',
+          challengeId: 'c-gym',
+          title: 'Complete a gym session',
+          frequency: 'daily',
+          minuteOfDay: 8 * 60,
+        },
+      ],
+    });
+    const delivery = createDelivery({ sentCount: 1, usersWithDevice: ['u1'] });
+    const policy = createPolicy({
+      plans: new Map([
+        ['u1', treatmentPlan({ localMinute: 8 * 60, dayKey: '2026-08-29' })],
+      ]),
+      lead: { leadChallengeId: 'c-water', bodySuffix: ' (+1 more)' },
+    });
+    const service = new ReminderDispatcherService(
+      prisma as never,
+      delivery as never,
+      policy as never,
+      createContexts({
+        contexts: new Map([
+          [
+            'u1:clock_reminder:c-gym:',
+            {
+              userId: 'u1',
+              dayKey: '2026-08-29',
+              localMinute: 8 * 60,
+              nudgeKind: 'clock_reminder',
+              firstName: 'Nurul',
+              streakDays: 0,
+              openCount: 2,
+              doneCount: 0,
+              missedYesterday: false,
+              firstWeek: false,
+              lead: {
+                challengeId: 'c-gym',
+                slug: 'gym-session',
+                title: 'Complete a gym session',
+                deviceMetric: null,
+                completionKind: 'evidence_photo',
+                targetCount: null,
+                measuredCount: null,
+                status: 'pending',
+              },
+              benefitBody: null,
+              rivalry: null,
+            },
+          ],
+        ]),
+      }) as never,
+    );
+
+    await service.dispatchDue(now);
+
+    expect(delivery.send).toHaveBeenCalledWith({
+      source: 'clock_reminder',
+      audience: 'all_devices',
+      pushes: [
+        expect.objectContaining({
+          leadChallengeId: 'c-gym',
+          body: expect.stringMatching(/selfie/i),
+          collapseId: 'reminder:r-gym:2026-08-29',
+        }),
+      ],
+    });
+    // Only one reminder is due this minute, so effort ranking is not consulted.
+    expect(policy.pickLeadForOpenChallenges).not.toHaveBeenCalled();
   });
 
   it('skips habit slots outside the three-slot schedule', async () => {
@@ -897,9 +985,8 @@ describe('ReminderDispatcherService', () => {
         }),
       ],
     });
-    expect(prisma.notification.createMany).toHaveBeenCalledWith({
-      data: [expect.objectContaining({ payload: { matchId: 'm1' } })],
-      skipDuplicates: true,
+    expect(prisma.notification.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ payload: { matchId: 'm1' } }),
     });
   });
 
