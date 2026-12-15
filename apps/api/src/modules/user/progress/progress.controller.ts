@@ -41,4 +41,12 @@ export class ProgressController {
       return this.progressService.metricPeriodStats(user, input.metric, input.period);
     });
   }
+
+  @Implement(appContract.getBestSet)
+  getBestSet(@Req() request: RequestWithAuth) {
+    const user = request.user ?? null;
+    return implement(appContract.getBestSet).handler(async ({ input }) => {
+      return this.progressService.bestSet(user, input.metric);
+    });
+  }
 }

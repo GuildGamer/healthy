@@ -6582,6 +6582,68 @@
         }
       }
     },
+    "/challenges/best-set": {
+      "get": {
+        "operationId": "getBestSet",
+        "parameters": [
+          {
+            "name": "metric",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "enum": [
+                "walk",
+                "run",
+                "cycle",
+                "steps",
+                "sleep",
+                "weight",
+                "heart_rate",
+                "pushups",
+                "squats",
+                "plank",
+                "jumping_jacks",
+                "burpees",
+                "sit_ups",
+                "mountain_climbers",
+                "lunges"
+              ],
+              "type": "string"
+            },
+            "allowEmptyValue": true,
+            "allowReserved": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "bestSet": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "bestSet"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/waitlist": {
       "post": {
         "operationId": "waitlist",
@@ -7585,6 +7647,34 @@
                               "proof",
                               "shareText",
                               "palette"
+                            ]
+                          }
+                        },
+                        "cheersToYouToday": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "fromUserId": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "kind": {
+                                "enum": [
+                                  "cheer",
+                                  "nudge"
+                                ],
+                                "type": "string"
+                              },
+                              "sentAt": {
+                                "type": "string",
+                                "format": "date-time"
+                              }
+                            },
+                            "required": [
+                              "fromUserId",
+                              "kind",
+                              "sentAt"
                             ]
                           }
                         }
@@ -8943,6 +9033,34 @@
                           "palette"
                         ]
                       }
+                    },
+                    "cheersToYouToday": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "fromUserId": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "kind": {
+                            "enum": [
+                              "cheer",
+                              "nudge"
+                            ],
+                            "type": "string"
+                          },
+                          "sentAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        },
+                        "required": [
+                          "fromUserId",
+                          "kind",
+                          "sentAt"
+                        ]
+                      }
                     }
                   },
                   "required": [
@@ -9266,6 +9384,34 @@
                           "proof",
                           "shareText",
                           "palette"
+                        ]
+                      }
+                    },
+                    "cheersToYouToday": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "fromUserId": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "kind": {
+                            "enum": [
+                              "cheer",
+                              "nudge"
+                            ],
+                            "type": "string"
+                          },
+                          "sentAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        },
+                        "required": [
+                          "fromUserId",
+                          "kind",
+                          "sentAt"
                         ]
                       }
                     }
@@ -9632,6 +9778,34 @@
                           "palette"
                         ]
                       }
+                    },
+                    "cheersToYouToday": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "fromUserId": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "kind": {
+                            "enum": [
+                              "cheer",
+                              "nudge"
+                            ],
+                            "type": "string"
+                          },
+                          "sentAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        },
+                        "required": [
+                          "fromUserId",
+                          "kind",
+                          "sentAt"
+                        ]
+                      }
                     }
                   },
                   "required": [
@@ -9961,6 +10135,34 @@
                           "proof",
                           "shareText",
                           "palette"
+                        ]
+                      }
+                    },
+                    "cheersToYouToday": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "fromUserId": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "kind": {
+                            "enum": [
+                              "cheer",
+                              "nudge"
+                            ],
+                            "type": "string"
+                          },
+                          "sentAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        },
+                        "required": [
+                          "fromUserId",
+                          "kind",
+                          "sentAt"
                         ]
                       }
                     }
@@ -10305,6 +10507,34 @@
                           "proof",
                           "shareText",
                           "palette"
+                        ]
+                      }
+                    },
+                    "cheersToYouToday": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "fromUserId": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "kind": {
+                            "enum": [
+                              "cheer",
+                              "nudge"
+                            ],
+                            "type": "string"
+                          },
+                          "sentAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        },
+                        "required": [
+                          "fromUserId",
+                          "kind",
+                          "sentAt"
                         ]
                       }
                     }

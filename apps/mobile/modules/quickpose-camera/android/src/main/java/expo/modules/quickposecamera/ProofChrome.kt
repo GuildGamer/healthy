@@ -10,18 +10,18 @@ import android.graphics.RectF
 import android.graphics.Typeface
 import java.text.DateFormat
 import java.util.Date
-import kotlin.math.max
 
 internal data class ProofOverlay(val code: String, val label: String, val count: Int)
 
 /**
- * Burns the mark, verification code, live count and date into each frame
- * so the exported clip is self-evidencing. Layout matches the iOS recorder.
- * Metrics are tuned at 720×1280 and baseline-scaled to frame height so server
- * encoding size does not shrink chips relative to the picture.
+ * Burns the mark, verification code, date, and a hero live count into each
+ * frame so the exported clip is self-evidencing. Layout matches the iOS
+ * recorder. Metrics are tuned at 720×1280 and baseline-scaled to frame height.
  * Used only from the recorder thread.
  *
- * The camera image is already in `frame`; this only draws the chips on top.
+ * The camera image is already in `frame`; this only draws the chrome on top.
+ * Activity label and verify URL stay out of the burn-in — the footage shows
+ * the move; the code alone is enough to check.
  */
 internal object ProofChrome {
   /** Overlay layout was tuned at 720×1280. */
@@ -29,14 +29,13 @@ internal object ProofChrome {
 
   private const val EDGE_INSET = 28f
   private const val TOP_INSET = 40f
-  private const val BOTTOM_INSET = 56f
   private const val PADDING_HORIZONTAL = 16f
   private const val PADDING_VERTICAL = 10f
   private const val CHIP_CORNER_RADIUS = 14f
   private const val LINE_GAP = 3f
   private const val PIP_SIZE = 12f
   private const val PIP_GAP = 10f
-  private const val SECONDARY_ALPHA = 217
+  private const val SECONDARY_ALPHA = 178
   /** Mark only (no word). SVG mark is 161×167 inside a 219×250 lockup. */
   private const val BRAND_LOCKUP_HEIGHT = 40f
   private const val BRAND_LOCKUP_ASPECT = 161f / 167f
@@ -45,7 +44,9 @@ internal object ProofChrome {
   private const val MARK_SOURCE_TOP = 0f
   private const val MARK_SOURCE_WIDTH = 161f / 219f
   private const val MARK_SOURCE_HEIGHT = 167f / 250f
-  private const val VERIFY_PATH = "beatset.tech/v/"
+  /** Hero numeral — readable on mute Stories; not a caption under the body. */
+  private const val COUNT_FONT_SIZE = 120f
+  private const val COUNT_TOP_FRACTION = 0.16f
 
   private val chipPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(140, 0, 0, 0) }
   private val pipPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(255, 59, 48) }
@@ -55,9 +56,8 @@ internal object ProofChrome {
 
   private var cachedScale = Float.NaN
   private lateinit var codePaint: Paint
-  private lateinit var urlPaint: Paint
-  private lateinit var countPaint: Paint
   private lateinit var datePaint: Paint
+  private lateinit var countPaint: Paint
   private var markBitmap: Bitmap? = null
 
   /** Draws proof chrome over the camera image already present in `frame`. */
@@ -69,16 +69,17 @@ internal object ProofChrome {
     ensurePaints(scale)
     drawBrandChip(context, canvas, scale)
     drawCodeChip(canvas, overlay.code, width, scale)
-    drawCountChip(canvas, overlay, width, height, scale)
+    drawHeroCount(canvas, overlay.count, width, height)
   }
 
   private fun ensurePaints(scale: Float) {
     if (cachedScale == scale && ::codePaint.isInitialized) return
     cachedScale = scale
     codePaint = scaledPaint(20f, monospaceBold, scale = scale)
-    urlPaint = scaledPaint(14f, Typeface.DEFAULT, SECONDARY_ALPHA, scale)
-    countPaint = scaledPaint(28f, Typeface.DEFAULT_BOLD, scale = scale)
-    datePaint = scaledPaint(16f, Typeface.DEFAULT, SECONDARY_ALPHA, scale)
+    datePaint = scaledPaint(14f, Typeface.DEFAULT, SECONDARY_ALPHA, scale)
+    countPaint = scaledPaint(COUNT_FONT_SIZE, Typeface.DEFAULT_BOLD, scale = scale).apply {
+      setShadowLayer(12f * scale, 0f, 2f * scale, Color.argb(140, 0, 0, 0))
+    }
   }
 
   /** Top-left: recording pip and white mark (no word). */
@@ -128,7 +129,7 @@ internal object ProofChrome {
     return cropped
   }
 
-  /** Top-right: code and verify URL so anyone watching knows where to check it. */
+  /** Top-right: verification code and date — no URL (code alone is enough). */
   private fun drawCodeChip(canvas: Canvas, code: String, width: Float, scale: Float) {
     val edgeInset = EDGE_INSET * scale
     val topInset = TOP_INSET * scale
@@ -137,56 +138,32 @@ internal object ProofChrome {
     val lineGap = LINE_GAP * scale
     val cornerRadius = CHIP_CORNER_RADIUS * scale
 
-    val urlLine = VERIFY_PATH + code
+    val dateLine = dateFormat.format(Date())
     val codeWidth = codePaint.measureText(code)
-    val urlWidth = urlPaint.measureText(urlLine)
+    val dateWidth = datePaint.measureText(dateLine)
     val codeHeight = lineHeight(codePaint)
-    val urlHeight = lineHeight(urlPaint)
-    val chipWidth = paddingH + max(codeWidth, urlWidth) + paddingH
+    val dateHeight = lineHeight(datePaint)
+    val chipWidth = paddingH + maxOf(codeWidth, dateWidth) + paddingH
     val chip = RectF(
       width - edgeInset - chipWidth,
       topInset,
       width - edgeInset,
-      topInset + paddingV + codeHeight + lineGap + urlHeight + paddingV,
+      topInset + paddingV + codeHeight + lineGap + dateHeight + paddingV,
     )
     fillChip(canvas, chip, cornerRadius)
 
     val rightEdge = chip.right - paddingH
     val codeTop = chip.top + paddingV
     drawText(canvas, code, codePaint, rightEdge - codeWidth, codeTop)
-    drawText(canvas, urlLine, urlPaint, rightEdge - urlWidth, codeTop + codeHeight + lineGap)
+    drawText(canvas, dateLine, datePaint, rightEdge - dateWidth, codeTop + codeHeight + lineGap)
   }
 
-  /** Bottom-centre: live count, label, and date. */
-  private fun drawCountChip(
-    canvas: Canvas,
-    overlay: ProofOverlay,
-    width: Float,
-    height: Float,
-    scale: Float,
-  ) {
-    val paddingH = PADDING_HORIZONTAL * scale
-    val paddingV = PADDING_VERTICAL * scale
-    val lineGap = LINE_GAP * scale
-    val bottomInset = BOTTOM_INSET * scale
-    val cornerRadius = CHIP_CORNER_RADIUS * scale
-
-    val countLine = "${overlay.count}  ·  ${overlay.label}"
-    val dateLine = dateFormat.format(Date())
-    val countWidth = countPaint.measureText(countLine)
-    val dateWidth = datePaint.measureText(dateLine)
-    val countHeight = lineHeight(countPaint)
-    val dateHeight = lineHeight(datePaint)
-    val chipWidth = paddingH + max(countWidth, dateWidth) + paddingH
-    val chipHeight = paddingV + countHeight + lineGap + dateHeight + paddingV
-    val left = (width - chipWidth) / 2
-    val top = height - bottomInset - chipHeight
-    val chip = RectF(left, top, left + chipWidth, top + chipHeight)
-    fillChip(canvas, chip, cornerRadius)
-
-    val countTop = chip.top + paddingV
-    drawText(canvas, countLine, countPaint, chip.centerX() - countWidth / 2, countTop)
-    drawText(canvas, dateLine, datePaint, chip.centerX() - dateWidth / 2, countTop + countHeight + lineGap)
+  /** High-mid hero numeral — the score, not a caption. */
+  private fun drawHeroCount(canvas: Canvas, count: Int, width: Float, height: Float) {
+    val line = count.toString()
+    val textWidth = countPaint.measureText(line)
+    val top = height * COUNT_TOP_FRACTION
+    drawText(canvas, line, countPaint, (width - textWidth) / 2f, top)
   }
 
   private fun fillChip(canvas: Canvas, chip: RectF, cornerRadius: Float) {

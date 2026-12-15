@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { playBurstHaptic, playStrikeHaptic } from '@/lib/haptics';
 import { useReduceMotion } from '@/lib/use-reduce-motion';
 import { SPLASH_MAX_HOLD_MS } from './constants/splash-intro';
 import { createSplashIntroMotion } from './splash-intro-motion';
@@ -9,19 +10,26 @@ interface SplashIntroOptions {
   onExited: () => void;
 }
 
+function createMotion() {
+  return createSplashIntroMotion({
+    onStrike: () => void playStrikeHaptic(),
+    onBurst: () => void playBurstHaptic(),
+  });
+}
+
 /**
- * Drives the splash timeline from launch state. The fan always starts as the
- * native splash hides; the overlay leaves on ready or after the maximum hold,
- * whichever comes first, and never waits for the fan to finish.
+ * Drives the splash timeline from launch state. The strike always starts as
+ * the native splash hides; the overlay leaves on ready or after the maximum
+ * hold, whichever comes first, bursting once the strike has landed.
  */
 export function useSplashIntro({ hasNativeSplashHidden, isReady, onExited }: SplashIntroOptions) {
   const isReduceMotionEnabled = useReduceMotion();
-  const [motion] = useState(createSplashIntroMotion);
+  const [motion] = useState(createMotion);
   const [isExiting, setIsExiting] = useState(false);
   const [hasHeldTooLong, setHasHeldTooLong] = useState(false);
 
-  // Declared before the exit effect: when launch is already ready, the fan
-  // must have started for the exit to catch it up rather than skip it.
+  // Declared before the exit effect: when launch is already ready, the strike
+  // must have started for the exit to burst rather than fade.
   useEffect(() => {
     if (!hasNativeSplashHidden) {
       return;

@@ -7,9 +7,10 @@ import UIKit
  * Writes a muted H.264 clip of the plain camera image. The skeleton stays on
  * the live preview only.
  *
- * Proof chrome (mark, verification code, live rep count, date) is burned
- * in before encoding so the exported file is self-evidencing. A poster JPEG is
- * captured from the first written frame.
+ * Proof chrome (mark, verification code + date, hero live count) is burned
+ * in before encoding so the exported file is self-evidencing. No activity
+ * label or verify URL in-frame. A poster JPEG is captured from the first
+ * written frame.
  *
  * Camera frames are not mirrored (QuickPose keeps ML input raw) but the front
  * preview is, so a front-camera frame is mirrored to match what the person saw.
@@ -49,7 +50,7 @@ final class ProofRecorder {
   /// Defaults when JS sends an unusable value (social-safe vertical).
   private static let defaultWidth = 1080
   private static let defaultHeight = 1920
-  private static let defaultBitRate = 5_000_000
+  private static let defaultBitRate = 3_000_000
   private static let defaultFrameRate = 30.0
   private static let socialCutMaxSeconds: Double = 15
   private static let timescale: CMTimeScale = 600
@@ -529,7 +530,6 @@ final class ProofRecorder {
   private struct ChromeMetrics {
     let edgeInset: CGFloat
     let topInset: CGFloat
-    let bottomInset: CGFloat
     let chipPadding: UIEdgeInsets
     let chipCornerRadius: CGFloat
     let lineGap: CGFloat
@@ -537,14 +537,13 @@ final class ProofRecorder {
     let pipGap: CGFloat
     let lockupSize: CGSize
     let codeFont: UIFont
-    let urlFont: UIFont
-    let countFont: UIFont
     let dateFont: UIFont
+    let countFont: UIFont
+    let countTopFraction: CGFloat
 
     init(scale: CGFloat) {
       edgeInset = 28 * scale
       topInset = 40 * scale
-      bottomInset = 56 * scale
       chipPadding = UIEdgeInsets(
         top: 10 * scale,
         left: 16 * scale,
@@ -558,9 +557,10 @@ final class ProofRecorder {
       let lockupHeight = brandLockupHeight * scale
       lockupSize = CGSize(width: lockupHeight * brandLockupAspect, height: lockupHeight)
       codeFont = UIFont.monospacedSystemFont(ofSize: 20 * scale, weight: .semibold)
-      urlFont = UIFont.systemFont(ofSize: 14 * scale, weight: .medium)
-      countFont = UIFont.systemFont(ofSize: 28 * scale, weight: .bold)
-      dateFont = UIFont.systemFont(ofSize: 16 * scale, weight: .medium)
+      dateFont = UIFont.systemFont(ofSize: 14 * scale, weight: .medium)
+      // Hero numeral — readable on mute Stories; not a caption under the body.
+      countFont = UIFont.systemFont(ofSize: 120 * scale, weight: .bold)
+      countTopFraction = 0.16
     }
   }
 
@@ -580,7 +580,7 @@ final class ProofRecorder {
     let metrics = ChromeMetrics(scale: rect.height / chromeBaselineHeight)
     drawBrandChip(in: rect, metrics: metrics)
     drawCodeChip(code: proof.code, in: rect, metrics: metrics)
-    drawCountChip(proof, in: rect, metrics: metrics)
+    drawHeroCount(proof.count, in: rect, metrics: metrics)
   }
 
   /// Top-left: recording pip and white mark (no word).
@@ -648,21 +648,21 @@ final class ProofRecorder {
 
   private final class BundleToken {}
 
-  /// Top-right: code and verify URL so anyone watching knows where to check it.
+  /// Top-right: verification code and date — no URL (code alone is enough).
   private static func drawCodeChip(code: String, in rect: CGRect, metrics: ChromeMetrics) {
     let codeLine = code as NSString
-    let urlLine = "beatset.tech/v/\(code)" as NSString
+    let dateLine = Chrome.dateFormatter.string(from: Date()) as NSString
     let codeAttributes = textAttributes(font: metrics.codeFont)
-    let urlAttributes = textAttributes(font: metrics.urlFont, alpha: 0.85)
+    let dateAttributes = textAttributes(font: metrics.dateFont, alpha: 0.7)
     let codeSize = codeLine.size(withAttributes: codeAttributes)
-    let urlSize = urlLine.size(withAttributes: urlAttributes)
+    let dateSize = dateLine.size(withAttributes: dateAttributes)
     let padding = metrics.chipPadding
-    let width = padding.left + max(codeSize.width, urlSize.width) + padding.right
+    let width = padding.left + max(codeSize.width, dateSize.width) + padding.right
     let chip = CGRect(
       x: rect.width - metrics.edgeInset - width,
       y: metrics.topInset,
       width: width,
-      height: padding.top + codeSize.height + metrics.lineGap + urlSize.height + padding.bottom
+      height: padding.top + codeSize.height + metrics.lineGap + dateSize.height + padding.bottom
     )
     fillChip(chip, cornerRadius: metrics.chipCornerRadius)
 
@@ -672,39 +672,32 @@ final class ProofRecorder {
       at: CGPoint(x: rightEdge - codeSize.width, y: codeTop),
       withAttributes: codeAttributes
     )
-    urlLine.draw(
-      at: CGPoint(x: rightEdge - urlSize.width, y: codeTop + codeSize.height + metrics.lineGap),
-      withAttributes: urlAttributes
+    dateLine.draw(
+      at: CGPoint(x: rightEdge - dateSize.width, y: codeTop + codeSize.height + metrics.lineGap),
+      withAttributes: dateAttributes
     )
   }
 
-  /// Bottom-centre: live count, label, and date.
-  private static func drawCountChip(_ proof: Overlay, in rect: CGRect, metrics: ChromeMetrics) {
-    let countLine = "\(proof.count)  ·  \(proof.label)" as NSString
-    let dateLine = Chrome.dateFormatter.string(from: Date()) as NSString
-    let countAttributes = textAttributes(font: metrics.countFont)
-    let dateAttributes = textAttributes(font: metrics.dateFont, alpha: 0.85)
-    let countSize = countLine.size(withAttributes: countAttributes)
-    let dateSize = dateLine.size(withAttributes: dateAttributes)
-    let padding = metrics.chipPadding
-    let width = padding.left + max(countSize.width, dateSize.width) + padding.right
-    let height = padding.top + countSize.height + metrics.lineGap + dateSize.height + padding.bottom
-    let chip = CGRect(
-      x: (rect.width - width) / 2,
-      y: rect.height - metrics.bottomInset - height,
-      width: width,
-      height: height
-    )
-    fillChip(chip, cornerRadius: metrics.chipCornerRadius)
-
-    let countTop = chip.minY + padding.top
-    countLine.draw(
-      at: CGPoint(x: chip.midX - countSize.width / 2, y: countTop),
-      withAttributes: countAttributes
-    )
-    dateLine.draw(
-      at: CGPoint(x: chip.midX - dateSize.width / 2, y: countTop + countSize.height + metrics.lineGap),
-      withAttributes: dateAttributes
+  /// High-mid hero numeral — the score, not a caption.
+  private static func drawHeroCount(_ count: Int, in rect: CGRect, metrics: ChromeMetrics) {
+    let line = "\(count)" as NSString
+    let scale = rect.height / chromeBaselineHeight
+    let shadow = NSShadow()
+    shadow.shadowColor = UIColor.black.withAlphaComponent(0.55)
+    shadow.shadowOffset = CGSize(width: 0, height: 2 * scale)
+    shadow.shadowBlurRadius = 12 * scale
+    let attributes: [NSAttributedString.Key: Any] = [
+      .font: metrics.countFont,
+      .foregroundColor: UIColor.white,
+      .shadow: shadow,
+    ]
+    let size = line.size(withAttributes: attributes)
+    line.draw(
+      at: CGPoint(
+        x: (rect.width - size.width) / 2,
+        y: rect.height * metrics.countTopFraction
+      ),
+      withAttributes: attributes
     )
   }
 

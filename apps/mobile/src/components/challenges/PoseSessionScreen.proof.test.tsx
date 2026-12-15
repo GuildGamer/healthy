@@ -109,6 +109,7 @@ function baseSession(overrides: Record<string, unknown> = {}) {
     handleProofRecorded: jest.fn(),
     handleProofRecordingError: jest.fn(),
     startNow: jest.fn(),
+    startRecording: jest.fn(),
     retry: jest.fn(),
     stopCounting: jest.fn(),
     keepGoing: jest.fn(),
@@ -166,23 +167,47 @@ describe('PoseSessionScreen proof surfaces', () => {
     expect(screen.getByTestId('proof-clip-failed')).toBeOnTheScreen();
   });
 
-  it('offers the proof clip switch during setup where clips can be recorded', () => {
-    mockSession.mockReturnValue(baseSession({ phase: 'setup', proofStatus: 'armed' }));
+  it('offers a record shutter and count-only during setup where clips can be recorded', () => {
+    mockSession.mockReturnValue(
+      baseSession({
+        phase: 'setup',
+        proofStatus: 'off',
+        recordProof: false,
+        startRecording: jest.fn(),
+      }),
+    );
 
     renderScreen();
 
-    expect(screen.getByTestId('proof-record-chip')).toBeOnTheScreen();
+    expect(screen.getByTestId('record-pose')).toBeOnTheScreen();
+    expect(screen.getByTestId('start-pose')).toBeOnTheScreen();
+    expect(screen.queryByTestId('proof-record-chip')).toBeNull();
   });
 
-  it('leaves the proof clip switch out where the camera cannot record clips', () => {
+  it('leaves the record shutter out where the camera cannot record clips', () => {
     mockSession.mockReturnValue(
       baseSession({ phase: 'setup', proofStatus: 'off', canRecordProof: false, recordProof: false }),
     );
 
     renderScreen();
 
-    expect(screen.queryByTestId('proof-record-chip')).toBeNull();
+    expect(screen.queryByTestId('record-pose')).toBeNull();
     expect(screen.getByTestId('start-pose')).toBeOnTheScreen();
+  });
+
+  it('shows a stop shutter while counting', () => {
+    mockSession.mockReturnValue(
+      baseSession({
+        phase: 'counting',
+        proofStatus: 'off',
+        recordProof: false,
+        proofRecording: null,
+      }),
+    );
+
+    renderScreen();
+
+    expect(screen.getByTestId('stop-pose')).toBeOnTheScreen();
   });
 
   it('shows an update prompt and never mounts the camera on a stale binary', () => {

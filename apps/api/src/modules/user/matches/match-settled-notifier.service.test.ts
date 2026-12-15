@@ -77,14 +77,14 @@ describe('MatchSettledNotifierService', () => {
         expect.objectContaining({
           userId: 'ada',
           title: 'You won Push-up Sunday',
-          body: 'Your card is ready. Drop it in the chat.',
+          body: "Card's ready to share.",
           payload: { matchId: 'm1', destination: 'match_result' },
           idempotencyKey: 'match_settled:m1:ada',
         }),
         expect.objectContaining({
           userId: 'bee',
           title: 'Ada took the top spot',
-          body: 'See your place · grab a card to share.',
+          body: 'See your place. Share a card.',
           payload: { matchId: 'm1', destination: 'match_result' },
           idempotencyKey: 'match_settled:m1:bee',
         }),

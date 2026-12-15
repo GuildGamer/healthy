@@ -1,5 +1,5 @@
-import { previousDayKey } from '../../../shared/utils/day-key.js';
-import type { StoredStreak, StreakStatus } from './types/streak.js';
+import type { StoredStreak, StreakState, StreakStatus } from '../types/streak.js';
+import { previousDayKey } from './day-key.js';
 
 /**
  * Day keys are `YYYY-MM-DD`, so string order is calendar order. A key later
@@ -33,6 +33,19 @@ export function laterDayKey(lastActiveDayKey: string | null, todayKey: string): 
   return isOnOrAfter(lastActiveDayKey, todayKey) ? lastActiveDayKey : todayKey;
 }
 
+export function streakStateFor(streak: StoredStreak): StreakState {
+  const { storedStreakDays, lastActiveDayKey, todayKey } = streak;
+  if (storedStreakDays === 0 || !lastActiveDayKey) {
+    return 'none';
+  }
+
+  if (isOnOrAfter(lastActiveDayKey, todayKey)) {
+    return 'safe';
+  }
+
+  return lastActiveDayKey === previousDayKey(todayKey) ? 'at_risk' : 'broken';
+}
+
 /**
  * The stored count only moves on activity, so a user who stops would keep
  * seeing a streak they already broke. It expires on read instead of in a
@@ -40,18 +53,18 @@ export function laterDayKey(lastActiveDayKey: string | null, todayKey: string): 
  * yesterday, which Today mentions once.
  */
 export function streakStatusFor(streak: StoredStreak): StreakStatus {
-  const { storedStreakDays, lastActiveDayKey, todayKey } = streak;
-  if (storedStreakDays === 0 || !lastActiveDayKey) {
+  const state = streakStateFor(streak);
+  if (state === 'safe' || state === 'at_risk') {
+    return { currentStreakDays: streak.storedStreakDays, streakLapsedYesterday: false };
+  }
+
+  if (state === 'none' || !streak.lastActiveDayKey) {
     return { currentStreakDays: 0, streakLapsedYesterday: false };
   }
 
-  const yesterday = previousDayKey(todayKey);
-  if (isOnOrAfter(lastActiveDayKey, yesterday)) {
-    return { currentStreakDays: storedStreakDays, streakLapsedYesterday: false };
-  }
-
+  const dayBeforeYesterday = previousDayKey(previousDayKey(streak.todayKey));
   return {
     currentStreakDays: 0,
-    streakLapsedYesterday: lastActiveDayKey === previousDayKey(yesterday),
+    streakLapsedYesterday: streak.lastActiveDayKey === dayBeforeYesterday,
   };
 }

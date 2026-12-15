@@ -73,6 +73,12 @@ describe('MatchReactionsService against Postgres', () => {
 
     const sent = await reactions.sentBy('m1', 'ada', DAY);
     expect(sent.get('cam')?.map((reaction) => reaction.kind)).toEqual(['nudge', 'cheer']);
+
+    const received = await reactions.receivedBy('m1', 'cam', DAY);
+    expect(received).toEqual([
+      { fromUserId: 'ada', kind: 'nudge', sentAt: expect.any(String) },
+      { fromUserId: 'ada', kind: 'cheer', sentAt: expect.any(String) },
+    ]);
   });
 });
 

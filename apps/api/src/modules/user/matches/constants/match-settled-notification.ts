@@ -22,26 +22,26 @@ export function matchSettledPushCopy(input: {
   if (input.isWinner) {
     return {
       title: `You won ${input.contestTitle}`,
-      body: 'Your card is ready. Drop it in the chat.',
+      body: "Card's ready to share.",
     };
   }
 
   if (input.honorTitle) {
     return {
       title: input.honorTitle,
-      body: 'Your highlight card is ready to share.',
+      body: 'Highlight card ready.',
     };
   }
 
   if (input.winnerDisplayName) {
     return {
       title: `${input.winnerDisplayName} took the top spot`,
-      body: 'See your place · grab a card to share.',
+      body: 'See your place. Share a card.',
     };
   }
 
   return {
     title: `${input.contestTitle} is settled`,
-    body: 'Final board and share cards are in.',
+    body: 'Final board is in.',
   };
 }

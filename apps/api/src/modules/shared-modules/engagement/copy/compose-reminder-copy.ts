@@ -58,47 +58,19 @@ export function composeReminderCopy(
       ? clockReminderCopy(copyInput)
       : copyForSituation(situation, copyInput);
 
-  let body = pair.body;
-  let templateKey =
+  const templateKey =
     context.nudgeKind === 'clock_reminder'
       ? `cadence.clock_reminder.${situation}`
       : `cadence.${situation}`;
-  if (
-    context.benefitBody &&
-    shouldAppendBenefit(context.userId, context.dayKey)
-  ) {
-    body = `${body} ${truncateBenefitLine(context.benefitBody)}`;
-    templateKey = `${templateKey}.benefit`;
-  }
 
   return {
     title: pair.title,
-    body,
+    body: pair.body,
     situation,
     templateKey,
     copyVersion,
     matchId: null,
   };
-}
-
-/** Stable ~1-in-4 treatment sends append a benefit line. */
-export function shouldAppendBenefit(userId: string, dayKey: string): boolean {
-  const digest = createHash('sha256')
-    .update(`${userId}:${dayKey}:benefit`)
-    .digest();
-  return digest.readUInt32BE(0) % 4 === 0;
-}
-
-export function truncateBenefitLine(body: string, maxChars = 80): string {
-  const compact = body.replace(/\s+/g, ' ').trim();
-  if (compact.length <= maxChars) {
-    return compact;
-  }
-
-  const cut = compact.slice(0, maxChars - 1);
-  const lastSpace = cut.lastIndexOf(' ');
-  const clipped = (lastSpace > 40 ? cut.slice(0, lastSpace) : cut).trim();
-  return `${clipped}…`;
 }
 
 export function pickCopyVersion(
@@ -133,7 +105,7 @@ function clockReminderCopy(input: CopyInput): CopyPair {
     return {
       title: withName('Gym selfie time', input.firstName),
       body: label
-        ? `${label} — snap your selfie.`
+        ? `${label}. Snap your selfie.`
         : 'Snap your gym selfie.',
     };
   }
@@ -186,7 +158,7 @@ function copyForSituation(
     case 'awaiting_evidence':
       return {
         title: withName('You did the hard part', input.firstName),
-        body: 'Just add the photo to lock in today.',
+        body: 'Add the photo to lock it in.',
       };
 
     case 'in_progress_partial': {
@@ -200,14 +172,14 @@ function copyForSituation(
 
       return {
         title: withName("You're past halfway", input.firstName),
-        body: `A little more and you're done: ${input.step}.`,
+        body: `Almost there: ${input.step}.`,
       };
     }
 
     case 'in_progress_none':
       return {
         title: withName('Pick up where you left off', input.firstName),
-        body: `Prop your phone. Even ${input.step} counts.`,
+        body: `Even ${input.step} counts.`,
       };
 
     case 'missed_yesterday':
@@ -232,7 +204,7 @@ function copyForSituation(
 
       return {
         title: withName('Got 2 minutes?', input.firstName),
-        body: `Drop and do ${input.step}. That's today started.`,
+        body: `Do ${input.step}. Day started.`,
       };
 
     case 'midday_almost_done':
@@ -247,13 +219,22 @@ function copyForSituation(
             : `${input.openCount} still open. Start with ${input.step}.`,
       };
 
+    case 'streak_at_risk':
+      return {
+        title: withName(
+          `Your ${input.streakDays}-day streak ends tonight`,
+          input.firstName,
+        ),
+        body: `${capitalize(input.step)} is all it takes.`,
+      };
+
     case 'evening_streak':
       return {
         title: withName(
           `${input.streakDays} day${input.streakDays === 1 ? '' : 's'} and counting`,
           input.firstName,
         ),
-        body: `${capitalize(input.step)} keeps it going. Takes a minute.`,
+        body: `${capitalize(input.step)} keeps it going.`,
       };
 
     case 'evening_open':

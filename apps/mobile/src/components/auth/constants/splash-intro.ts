@@ -1,6 +1,3 @@
-import type { GlyphName } from '@/components/icons';
-import type { DeckCardKind } from './welcome-deck';
-
 /**
  * Cross-fade out of the native splash, covering the handoff frame. iOS only —
  * Android cuts, which is unnoticeable because the icon does not move across it.
@@ -14,55 +11,58 @@ export const NATIVE_SPLASH_FADE_MS = 220;
  */
 export const SPLASH_MAX_HOLD_MS = 4000;
 
-/** From the first card leaving the icon to the last one settling. */
-export const SPLASH_FAN_MS = 780;
-/** How long the outer pair waits behind the inner pair, so they sweep past it. */
-export const SPLASH_FAN_STAGGER_MS = 80;
-/**
- * Once the app is ready, cards still moving land within this, even if they
- * had only just left the icon. Shorter than the exit fade, so they are seen
- * landing.
- */
-export const SPLASH_CATCH_UP_MS = 200;
+/** With Reduce Motion the finished icon simply fades out over this. */
 export const SPLASH_EXIT_FADE_MS = 220;
-/** With Reduce Motion the cards appear already fanned, fading in over this. */
-export const SPLASH_REDUCED_FADE_IN_MS = 200;
-export const SPLASH_SWAY_DEG = 3;
-/** Each way; a full sway there and back takes twice this. */
-export const SPLASH_SWAY_HALF_PERIOD_MS = 2250;
+
+/** Every beat of the strike and the burst is a fraction of this one tempo. */
+export const SPLASH_BEAT_MS = 60000 / 128;
+
+/** When each part of the strike lands, in beats after the native splash hides. */
+export const SPLASH_STRIKE_BEATS = {
+  /** The whole b is only seen for the crouch before the bolt starts. */
+  slashStart: 0.18,
+  impact: 0.5,
+  wordStart: 1,
+  /** After this the icon rests until launch is ready. */
+  introEnd: 1.75,
+} as const;
+
+export const SPLASH_CROUCH_SCALE = 0.96;
+/** How long the tile wobbles after the hit, and how hard it stretches. */
+export const SPLASH_IMPACT_SETTLE_BEATS = 0.9;
+export const SPLASH_IMPACT_STRETCH_X = 0.08;
+export const SPLASH_IMPACT_SQUASH_Y = 0.04;
+
+export const SPLASH_WORD_ENTRANCE_BEATS = 0.5;
+export const SPLASH_WORD_RISE = 14;
+
+/** The burst starts on a half-beat so it stays on the strike's grid. */
+export const SPLASH_BURST_SNAP_BEATS = 0.5;
+export const SPLASH_BURST_CROUCH_BEATS = 0.5;
+export const SPLASH_BURST_CROUCH_SCALE = 0.9;
+export const SPLASH_BURST_GROW_BEATS = 0.55;
+/** Large enough that the tile-shaped window clears every phone screen. */
+export const SPLASH_BURST_SCALE = 16;
 
 /** The icon at dead centre, where the native splash leaves it. */
 export const SPLASH_ICON_SIZE = 104;
-/** Cards in a deck share one size, so each card in the hand is the icon's size and shape. */
-export const SPLASH_CARD_SIZE = SPLASH_ICON_SIZE;
+/** Matches the rounded corners baked into splash-icon.png. */
+export const SPLASH_ICON_RADIUS = 23;
+
+/** Places the mark inside the tile the way splash-icon.png does. */
+export const SPLASH_MARK_OFFSET = { x: 16.2, y: 21 } as const;
+export const SPLASH_MARK_SCALE = 0.3727;
 
 /**
- * Where the hand grips the deck: every card turns about this one point, below
- * the icon's foot, so the cards spread sideways from a shared root as a fanned
- * hand does instead of lifting away from the icon.
+ * The bolt sweeps along its own heading, from its zigzag foot to past its tip,
+ * in mark coordinates. Behind the front is the finished mark; ahead of it the
+ * whole b, so the bolt cuts through the bowl as it passes.
  */
-export const SPLASH_FAN_PIVOT: readonly [string, string, number] = ['50%', '160%', 0];
-
-/** The whole hand rises this far as it opens, keeping the outer cards clear of the wordmark. */
-const SPLASH_FAN_LIFT_Y = -14;
-
-export interface SplashFanCard {
-  kind: DeckCardKind;
-  glyph: GlyphName;
-  liftY: number;
-  rotateDeg: number;
-  /** Inner cards open first (0); the outer pair follows one stagger later (1). */
-  dealStep: number;
-}
-
-/**
- * Back to front: two cards each side, outer pair behind the inner pair. An even
- * hand, because the icon already holds the centre and a middle card would sit
- * hidden behind it.
- */
-export const SPLASH_FAN: readonly SplashFanCard[] = [
-  { kind: 'walk', glyph: 'walk', liftY: SPLASH_FAN_LIFT_Y, rotateDeg: -26, dealStep: 1 },
-  { kind: 'gym', glyph: 'gym', liftY: SPLASH_FAN_LIFT_Y, rotateDeg: 26, dealStep: 1 },
-  { kind: 'strength', glyph: 'strength', liftY: SPLASH_FAN_LIFT_Y, rotateDeg: -13, dealStep: 0 },
-  { kind: 'water', glyph: 'water', liftY: SPLASH_FAN_LIFT_Y, rotateDeg: 13, dealStep: 0 },
-];
+export const SPLASH_SWEEP = {
+  origin: { x: 72, y: 108 },
+  angleDeg: -24,
+  start: -12,
+  length: 160,
+  /** The whole b overlaps the finished mark by this much, so no hairline shows at the front. */
+  seam: 0.75,
+} as const;

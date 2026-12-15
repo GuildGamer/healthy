@@ -779,6 +779,15 @@ export const getActivityRunOutputSchema = z.object({
   runDays: z.number().int().nonnegative(),
 });
 
+export const getBestSetInputSchema = z.object({
+  metric: deviceMetricSchema,
+});
+
+export const getBestSetOutputSchema = z.object({
+  /** Max single-session measured amount for this metric, or null when none. */
+  bestSet: z.number().int().nonnegative().nullable(),
+});
+
 export const completeChallengeInputSchema = z.object({
   userChallengeId: z.string().min(1),
   vitals: challengeVitalsSchema.optional(),
@@ -1040,6 +1049,11 @@ export const getActivityRunContract = oc
   .input(getActivityRunInputSchema)
   .output(getActivityRunOutputSchema);
 
+export const getBestSetContract = oc
+  .route({ method: 'GET', path: '/challenges/best-set' })
+  .input(getBestSetInputSchema)
+  .output(getBestSetOutputSchema);
+
 export const waitlistInputSchema = z.object({
   email: z.string().email(),
   source: z.string().max(100).optional(),
@@ -1087,6 +1101,7 @@ export const appContract = {
   listChallengeHistory: listChallengeHistoryContract,
   getGymSharePhoto: getGymSharePhotoContract,
   getActivityRun: getActivityRunContract,
+  getBestSet: getBestSetContract,
   waitlist: waitlistContract,
   listTips: listTipsContract,
   getMembershipOffer: getMembershipOfferContract,
@@ -1182,6 +1197,8 @@ export type GetGymSharePhotoInput = z.input<typeof getGymSharePhotoInputSchema>;
 export type GetGymSharePhotoOutput = z.infer<typeof getGymSharePhotoOutputSchema>;
 export type GetActivityRunInput = z.input<typeof getActivityRunInputSchema>;
 export type GetActivityRunOutput = z.infer<typeof getActivityRunOutputSchema>;
+export type GetBestSetInput = z.input<typeof getBestSetInputSchema>;
+export type GetBestSetOutput = z.infer<typeof getBestSetOutputSchema>;
 export type WaitlistInput = z.infer<typeof waitlistInputSchema>;
 export type WaitlistOutput = z.infer<typeof waitlistOutputSchema>;
 export type ChallengeReminder = z.infer<typeof challengeReminderSchema>;
@@ -1243,6 +1260,7 @@ export type {
   MatchPreview,
   MatchPushCopy,
   MatchReactionKind,
+  MatchReactionReceived,
   MatchReactionSent,
   MatchScoringMode,
   MatchStanding,

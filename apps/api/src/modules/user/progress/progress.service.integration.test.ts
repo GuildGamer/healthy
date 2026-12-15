@@ -124,6 +124,61 @@ describe('ProgressService against Postgres', () => {
     expect(JSON.stringify(result)).not.toContain('187');
   });
 
+  it('returns the best single measured session for a metric', async () => {
+    await seedUser(new Date('2026-10-20T09:00:00.000Z'));
+    await prisma.deviceActivityLog.createMany({
+      data: [
+        {
+          userId: user.id,
+          source: 'in_app_pose',
+          metric: 'pushups',
+          count: 12,
+          createdAt: new Date('2026-10-20T10:00:00.000Z'),
+        },
+        {
+          userId: user.id,
+          source: 'manual',
+          metric: 'pushups',
+          count: 999,
+          createdAt: new Date('2026-10-21T10:00:00.000Z'),
+        },
+        {
+          userId: user.id,
+          source: 'in_app_pose',
+          metric: 'pushups',
+          count: 40,
+          createdAt: new Date('2026-10-22T10:00:00.000Z'),
+        },
+      ],
+    });
+    await prisma.match.create({
+      data: {
+        id: 'm-best',
+        hostUserId: user.id,
+        inviteToken: 'tok_best',
+        metric: 'pushups',
+        scoringMode: 'best_single',
+        startsAt: new Date('2026-10-22T09:00:00.000Z'),
+        endsAt: new Date('2026-10-23T09:00:00.000Z'),
+      },
+    });
+    await prisma.matchAttempt.create({
+      data: {
+        id: 'att-best',
+        matchId: 'm-best',
+        userId: user.id,
+        count: 55,
+        durationSeconds: 120,
+        source: 'in_app_pose',
+        clientAttemptId: 'client-att-best',
+        recordedAt: new Date('2026-10-22T11:00:00.000Z'),
+      },
+    });
+
+    await expect(progress.bestSet(user, 'pushups')).resolves.toEqual({ bestSet: 55 });
+    await expect(progress.bestSet(user, 'squats')).resolves.toEqual({ bestSet: null });
+  });
+
   it('marks a day shown up when a contest or practice set was logged', async () => {
     await seedUser(new Date('2026-10-20T09:00:00.000Z'));
     await prisma.deviceActivityLog.create({

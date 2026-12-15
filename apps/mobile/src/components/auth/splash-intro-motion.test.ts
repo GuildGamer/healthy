@@ -1,12 +1,11 @@
 import { act } from '@testing-library/react-native';
 import { Animated } from 'react-native';
-import {
-  SPLASH_CATCH_UP_MS,
-  SPLASH_EXIT_FADE_MS,
-  SPLASH_FAN_MS,
-  SPLASH_FAN_STAGGER_MS,
-} from './constants/splash-intro';
+import { SPLASH_EXIT_FADE_MS } from './constants/splash-intro';
 import { createSplashIntroMotion, type SplashIntroMotion } from './splash-intro-motion';
+import { burstDelay, burstTiming, strikeTiming } from './splash-strike-curves';
+
+const STRIKE = strikeTiming();
+const BURST = burstTiming();
 
 function advance(milliseconds: number) {
   act(() => {
@@ -14,88 +13,93 @@ function advance(milliseconds: number) {
   });
 }
 
-/**
- * Native-driven values never report their frames back to JS in tests, so a
- * card is shown to move by the animation started on its value.
- */
-function cardAnimations(timing: jest.SpyInstance, motion: SplashIntroMotion) {
-  const progressValues = new Set<unknown>(motion.fan.map(({ progress }) => progress));
+/** Native-driven values never report their frames back to JS in tests, so motion is seen through the animations started. */
+function clockAnimations(timing: jest.SpyInstance, clock: Animated.Value) {
   return timing.mock.calls
-    .filter(([value]) => progressValues.has(value))
+    .filter(([value]) => value === clock)
     .map(([, config]) => config as Animated.TimingAnimationConfig);
 }
 
 describe('createSplashIntroMotion', () => {
   let timing: jest.SpyInstance;
+  let cues: { onStrike: jest.Mock; onBurst: jest.Mock };
+  let motion: SplashIntroMotion;
 
   beforeEach(() => {
     jest.useFakeTimers();
     timing = jest.spyOn(Animated, 'timing');
+    cues = { onStrike: jest.fn(), onBurst: jest.fn() };
+    motion = createSplashIntroMotion(cues);
   });
 
   afterEach(() => {
+    motion.stop();
     jest.useRealTimers();
     jest.restoreAllMocks();
   });
 
-  it('deals every card out from behind the icon within the fan time', () => {
-    const motion = createSplashIntroMotion();
-
+  it('runs the strike once, buzzing as the bolt lands', () => {
+    motion.startIntro(false);
     motion.startIntro(false);
 
-    const animations = cardAnimations(timing, motion);
-    expect(animations).toHaveLength(motion.fan.length);
-    animations.forEach((config) => {
-      expect(config.toValue).toBe(1);
-      expect((config.delay ?? 0) + (config.duration ?? 0)).toBeLessThanOrEqual(SPLASH_FAN_MS);
-    });
-    motion.stop();
+    const intro = clockAnimations(timing, motion.introClock);
+    expect(intro).toHaveLength(1);
+    expect(intro[0]?.toValue).toBe(STRIKE.introEnd);
+
+    advance(STRIKE.impact - 1);
+    expect(cues.onStrike).not.toHaveBeenCalled();
+    advance(1);
+    expect(cues.onStrike).toHaveBeenCalledTimes(1);
   });
 
-  it('opens the inner pair before the outer pair sweeps past it', () => {
-    const motion = createSplashIntroMotion();
-
-    motion.startIntro(false);
-
-    const animations = cardAnimations(timing, motion);
-    const spreads = motion.fan.map(({ card }) => Math.abs(card.rotateDeg));
-    const innerSpread = Math.min(...spreads);
-    const outerSpread = Math.max(...spreads);
-    spreads.forEach((spread, index) => {
-      const delay = animations[index]?.delay ?? 0;
-      if (spread === innerSpread) {
-        expect(delay).toBe(0);
-      }
-      if (spread === outerSpread) {
-        expect(delay).toBe(SPLASH_FAN_STAGGER_MS);
-      }
-    });
-    motion.stop();
-  });
-
-  it('catches the fan up while it fades when launch is ready at once', () => {
-    const motion = createSplashIntroMotion();
+  it('waits for the strike to land before bursting, even when ready at once', () => {
     const onExited = jest.fn();
-
     motion.startIntro(false);
     motion.exit(onExited);
 
-    const catchUps = cardAnimations(timing, motion).filter(
-      (config) => config.duration === SPLASH_CATCH_UP_MS,
-    );
-    expect(catchUps).toHaveLength(motion.fan.length);
-    expect(SPLASH_CATCH_UP_MS).toBeLessThan(SPLASH_EXIT_FADE_MS);
+    const burst = clockAnimations(timing, motion.exitClock);
+    expect(burst).toHaveLength(1);
+    const delay = burstDelay(0);
+    expect(burst[0]?.delay).toBeCloseTo(delay);
+    expect(delay).toBeGreaterThanOrEqual(STRIKE.introEnd);
 
-    advance(SPLASH_EXIT_FADE_MS + 50);
+    advance(delay - 1);
+    expect(onExited).not.toHaveBeenCalled();
 
+    advance(1 + BURST.growStart);
+    expect(cues.onBurst).toHaveBeenCalledTimes(1);
+
+    advance(BURST.done);
     expect(onExited).toHaveBeenCalledTimes(1);
   });
 
-  it('never moves the cards with Reduce Motion', () => {
-    const motion = createSplashIntroMotion();
+  it('ignores a second exit', () => {
+    const onExited = jest.fn();
+    motion.startIntro(false);
+    motion.exit(onExited);
+    motion.exit(onExited);
 
+    expect(clockAnimations(timing, motion.exitClock)).toHaveLength(1);
+  });
+
+  it('never moves the icon with Reduce Motion, and fades out instead of bursting', () => {
+    const onExited = jest.fn();
     motion.startIntro(true);
+    motion.exit(onExited);
 
-    expect(cardAnimations(timing, motion)).toHaveLength(0);
+    expect(clockAnimations(timing, motion.introClock)).toHaveLength(0);
+    expect(clockAnimations(timing, motion.exitClock)).toHaveLength(0);
+
+    advance(SPLASH_EXIT_FADE_MS + 50);
+    expect(onExited).toHaveBeenCalledTimes(1);
+    expect(cues.onStrike).not.toHaveBeenCalled();
+  });
+
+  it('cancels pending buzzes when stopped', () => {
+    motion.startIntro(false);
+    motion.stop();
+
+    advance(STRIKE.introEnd);
+    expect(cues.onStrike).not.toHaveBeenCalled();
   });
 });

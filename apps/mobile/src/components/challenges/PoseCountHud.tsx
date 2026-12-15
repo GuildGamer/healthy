@@ -13,7 +13,7 @@ import Animated, {
 import { poseTargetBadge } from '@/components/challenges/pose-session-copy';
 import { DECK_REP_COUNT_SIZE } from '@/components/deck';
 import { Glyph } from '@/components/icons';
-import { playGoalReachedHaptic } from '@/lib/haptics';
+import { playDoneHaptic } from '@/lib/haptics';
 import { type Theme, useTheme, useThemedStyles } from '@/theme';
 
 /** Enough beats to catch the eye mid-rep, few enough to stop nagging. */
@@ -47,7 +47,7 @@ export function PoseCountHud({
       return;
     }
 
-    void playGoalReachedHaptic();
+    void playDoneHaptic();
     reveal.value = withTiming(1, { duration: PULSE_IN_MS });
     pulse.value = withRepeat(
       withSequence(

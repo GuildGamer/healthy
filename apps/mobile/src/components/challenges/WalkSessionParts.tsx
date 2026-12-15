@@ -1,5 +1,6 @@
 import { fontSize, fontWeight, radii, spacing } from '@product/brand';
 import { StyleSheet, Text, View } from 'react-native';
+import { BuildUpFill } from '@/components/celebration';
 import { DECK_SESSION_NUMERAL_SIZE, DeckButton } from '@/components/deck';
 import { Glyph } from '@/components/icons';
 import type { GeoPoint } from '@/lib/geo-session';
@@ -45,14 +46,11 @@ export function WalkHero({
 export function WalkTrack({ ratio }: { ratio: number }) {
   const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
-  const percent = `${Math.round(Math.min(Math.max(ratio, 0), 1) * 100)}%` as const;
+  const clamped = Math.min(Math.max(ratio, 0), 1);
 
   return (
-    <View style={styles.track}>
-      <View
-        style={[styles.trackFill, { width: percent, backgroundColor: colors.primary }]}
-        testID="session-progress"
-      />
+    <View style={styles.track} testID="session-progress">
+      <BuildUpFill color={colors.primary} fill={clamped} withHaptics={false} />
     </View>
   );
 }
@@ -164,10 +162,6 @@ const createStyles = (theme: Theme) =>
       backgroundColor: theme.deckCards.track,
       overflow: 'hidden',
       marginTop: 18,
-    },
-    trackFill: {
-      height: '100%',
-      borderRadius: 2,
     },
     mapStrip: {
       height: MAP_STRIP_HEIGHT,

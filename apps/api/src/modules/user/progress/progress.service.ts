@@ -27,6 +27,7 @@ import type {
 } from './dto/index.js';
 import { buildProgressDayDetail } from './progress-day-detail.js';
 import { buildProgressDays, dayKeysNewestFirst } from './progress-days.js';
+import { greaterBestSet, maxMeasuredSessionAmount } from './best-set.js';
 import {
   inclusiveDayCount,
   metricUnit,
@@ -162,6 +163,44 @@ export class ProgressService {
       startDayKey: window.startDayKey,
       endDayKey: window.endDayKey,
     };
+  }
+
+  /**
+   * Personal best for one metric: max single-session measured amount from habit
+   * logs and contest sets (attempts are mirrored into logs when possible).
+   */
+  async bestSet(
+    currentUser: AuthenticatedUser | null | undefined,
+    metric: DeviceMetric,
+  ): Promise<{ bestSet: number | null }> {
+    const user = requireUser(currentUser);
+
+    const contestMetric = matchMetricSchema.safeParse(metric);
+
+    const [logRows, attemptRows] = await Promise.all([
+      this.prisma.deviceActivityLog.findMany({
+        where: {
+          userId: user.id,
+          metric,
+          source: { not: 'manual' },
+        },
+        select: { count: true, durationSeconds: true },
+      }),
+      contestMetric.success
+        ? this.prisma.matchAttempt.findMany({
+            where: {
+              userId: user.id,
+              match: { metric: contestMetric.data },
+            },
+            select: { count: true, durationSeconds: true },
+          })
+        : Promise.resolve([]),
+    ]);
+
+    const fromLogs = maxMeasuredSessionAmount(metric, logRows);
+    const fromAttempts = maxMeasuredSessionAmount(metric, attemptRows);
+
+    return { bestSet: greaterBestSet(fromLogs, fromAttempts) };
   }
 
   /** Totals for one metric across a week, month, or the whole membership. */

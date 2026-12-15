@@ -68,6 +68,13 @@ export const matchReactionSentSchema = z.object({
   sentAt: z.string().datetime(),
 });
 
+/** A cheer or nudge another member sent the viewer today. */
+export const matchReactionReceivedSchema = z.object({
+  fromUserId: z.string().min(1),
+  kind: matchReactionKindSchema,
+  sentAt: z.string().datetime(),
+});
+
 /** A contest's local calendar day, `YYYY-MM-DD`, in the host's zone. */
 export const matchDayKeySchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 
@@ -487,4 +494,5 @@ export type MatchWindow = z.infer<typeof matchWindowSchema>;
 export type MatchStanding = z.infer<typeof matchStandingSchema>;
 export type MatchReactionKind = z.infer<typeof matchReactionKindSchema>;
 export type MatchReactionSent = z.infer<typeof matchReactionSentSchema>;
+export type MatchReactionReceived = z.infer<typeof matchReactionReceivedSchema>;
 export type MatchDayStrip = z.infer<typeof matchDayStripSchema>;

@@ -1,41 +1,38 @@
-import { fontSize, fontWeight, radii, spacing } from '@product/brand';
-import { Animated, Image, StyleSheet, Text, View } from 'react-native';
-import { Glyph } from '@/components/icons';
-import { type Theme, useTheme, useThemedStyles } from '@/theme';
-import splashIcon from '../../../assets/splash-icon.png';
-import {
-  SPLASH_CARD_SIZE,
-  SPLASH_FAN_PIVOT,
-  SPLASH_ICON_SIZE,
-  SPLASH_SWAY_DEG,
-  type SplashFanCard,
-} from './constants/splash-intro';
-import { deckCardTone } from './deck-card-tone';
+import { fontSize, fontWeight, spacing } from '@product/brand';
+import { Animated, StyleSheet, Text } from 'react-native';
+import { type Theme, useThemedStyles } from '@/theme';
+import { SPLASH_ICON_RADIUS, SPLASH_ICON_SIZE } from './constants/splash-intro';
+import { SplashStrikeTile } from './SplashStrikeTile';
 import { useSplashIntro } from './use-splash-intro';
 
-const FAN_RAIL_HEIGHT = 4;
+/**
+ * The backdrop is a frame around a tile-shaped window: its border is the page
+ * colour and its inner edge is the window. Thick enough to cover any screen
+ * at rest; the window sits just inside the tile so nothing leaks around it.
+ */
+const BACKDROP_BORDER = 1200;
+const WINDOW_INSET = 1;
+const BACKDROP_SIZE = SPLASH_ICON_SIZE - WINDOW_INSET * 2 + BACKDROP_BORDER * 2;
 
 interface SplashScreenProps {
   /** True once the native splash has been told to hide; the intro clock starts here. */
   hasNativeSplashHidden: boolean;
-  /** True once the screen underneath can take over: the overlay leaves at once. */
+  /** True once the screen underneath can take over: the burst follows the strike. */
   isReady: boolean;
-  /** After the exit fade, so the overlay can be unmounted. */
+  /** After the burst (or the Reduce Motion fade), so the overlay can be unmounted. */
   onExited: () => void;
 }
 
 /**
  * One overlay above the whole app for launch. The icon sits at dead centre,
- * where the native splash leaves it, and four activity cards fan out from
- * behind it like a hand while launch work runs.
+ * where the native splash leaves it: a whole b takes the bolt, the wordmark
+ * lands, and once the app is ready the tile bursts open into a window onto it.
  */
 export function SplashScreen({ hasNativeSplashHidden, isReady, onExited }: SplashScreenProps) {
   const styles = useThemedStyles(createStyles);
   const { motion, isExiting } = useSplashIntro({ hasNativeSplashHidden, isReady, onExited });
-  const swayRotate = motion.sway.interpolate({
-    inputRange: [0, 1],
-    outputRange: ['0deg', `-${SPLASH_SWAY_DEG}deg`],
-  });
+  const { pose } = motion;
+  const tileScale = [{ scaleX: pose.tileScaleX }, { scaleY: pose.tileScaleY }];
 
   return (
     <Animated.View
@@ -43,58 +40,18 @@ export function SplashScreen({ hasNativeSplashHidden, isReady, onExited }: Splas
       style={[styles.overlay, { opacity: motion.layerOpacity }]}
       testID="splash-screen"
     >
-      <View style={styles.stage}>
-        <Animated.View
-          style={[
-            styles.fan,
-            { opacity: motion.cardsOpacity, transform: [{ rotate: swayRotate }] },
-          ]}
-        >
-          {motion.fan.map(({ card, progress }) => (
-            <FanCard card={card} key={card.kind} progress={progress} />
-          ))}
-        </Animated.View>
-        <Image
-          accessibilityLabel="Beatset"
-          source={splashIcon}
-          style={styles.icon}
-          testID="splash-icon"
-        />
-      </View>
-      <View style={styles.caption}>
+      <Animated.View style={[styles.backdrop, { transform: tileScale }]} testID="splash-backdrop" />
+      <SplashStrikeTile pose={pose} />
+      <Animated.View
+        style={[
+          styles.caption,
+          { opacity: pose.wordOpacity, transform: [{ translateY: pose.wordOffsetY }] },
+        ]}
+      >
         <Text allowFontScaling={false} style={styles.wordmark}>
           Beatset
         </Text>
-      </View>
-    </Animated.View>
-  );
-}
-
-function FanCard({ card, progress }: { card: SplashFanCard; progress: Animated.Value }) {
-  const theme = useTheme();
-  const styles = useThemedStyles(createStyles);
-  const { deckCards } = theme;
-
-  const transform = [
-    { translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [0, card.liftY] }) },
-    {
-      rotate: progress.interpolate({
-        inputRange: [0, 1],
-        outputRange: ['0deg', `${card.rotateDeg}deg`],
-      }),
-    },
-  ];
-  const opacity = progress.interpolate({ inputRange: [0, 0.15, 1], outputRange: [0, 1, 1] });
-
-  return (
-    <Animated.View
-      style={[styles.fanCard, { backgroundColor: deckCards[card.kind], opacity, transform }]}
-      testID={`splash-fan-${card.kind}`}
-    >
-      {deckCards.hasToneRail ? (
-        <View style={[styles.fanRail, { backgroundColor: deckCardTone(theme, card.kind) }]} />
-      ) : null}
-      <Glyph color={deckCards.subtext} name={card.glyph} size={14} />
+      </Animated.View>
     </Animated.View>
   );
 }
@@ -105,40 +62,18 @@ const createStyles = (theme: Theme) =>
       ...StyleSheet.absoluteFillObject,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: theme.colors.background,
     },
-    stage: {
-      width: SPLASH_ICON_SIZE,
-      height: SPLASH_ICON_SIZE,
-    },
-    fan: {
-      ...StyleSheet.absoluteFillObject,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    /** Starts tucked wholly behind the icon and turns about the hand's grip. */
-    fanCard: {
+    backdrop: {
       position: 'absolute',
-      width: SPLASH_CARD_SIZE,
-      height: SPLASH_CARD_SIZE,
-      borderRadius: radii.xl,
-      padding: spacing.sm,
-      overflow: 'hidden',
-      transformOrigin: [...SPLASH_FAN_PIVOT],
-      borderWidth: theme.deckCards.hasToneRail ? StyleSheet.hairlineWidth : 0,
-      borderColor: theme.colors.border,
-    },
-    fanRail: {
-      position: 'absolute',
-      top: 0,
-      left: 0,
-      right: 0,
-      height: FAN_RAIL_HEIGHT,
-    },
-    /** Corners are transparent in the file, matching the native splash from the first frame. */
-    icon: {
-      width: SPLASH_ICON_SIZE,
-      height: SPLASH_ICON_SIZE,
+      top: '50%',
+      left: '50%',
+      width: BACKDROP_SIZE,
+      height: BACKDROP_SIZE,
+      marginTop: -BACKDROP_SIZE / 2,
+      marginLeft: -BACKDROP_SIZE / 2,
+      borderWidth: BACKDROP_BORDER,
+      borderRadius: BACKDROP_BORDER + SPLASH_ICON_RADIUS - WINDOW_INSET,
+      borderColor: theme.colors.background,
     },
     /** Hung off the midpoint so the icon itself never moves. */
     caption: {

@@ -21,3 +21,6 @@ export const SUPPORT_EMAIL = 'hello@gethealthyapp.com';
 
 export const APPEARANCE_AUTO_NOTE =
   'Auto follows your phone, so it’s light by day and dark at night if your phone does that.';
+
+export const SOUNDS_META =
+  'Clicks and chimes during a set. Still respects the silent switch.';

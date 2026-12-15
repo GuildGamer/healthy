@@ -16,6 +16,7 @@ import {
   type MatchListItem,
   type MatchMetric,
   type MatchPreview,
+  type MatchReactionReceived,
   type MatchReactionSent,
   type MatchScoringMode,
   type ReactToMatchMemberInput,
@@ -1733,8 +1734,12 @@ export class MatchesService {
 
   private async buildBoard(match: LoadedMatch, viewerId: string): Promise<MatchBoard> {
     const scored = await this.scoreMatch(match);
-    const reactions = await this.matchReactions.sentBy(match.id, viewerId, this.todayKeyFor(match));
-    return this.boardFrom(match, viewerId, scored, reactions);
+    const todayKey = this.todayKeyFor(match);
+    const [reactions, cheersToYouToday] = await Promise.all([
+      this.matchReactions.sentBy(match.id, viewerId, todayKey),
+      this.matchReactions.receivedBy(match.id, viewerId, todayKey),
+    ]);
+    return this.boardFrom(match, viewerId, scored, reactions, cheersToYouToday);
   }
 
   private boardFrom(
@@ -1742,6 +1747,7 @@ export class MatchesService {
     viewerId: string,
     scored: ScoredMatch,
     reactionsByRecipient: ReadonlyMap<string, MatchReactionSent[]>,
+    cheersToYouToday: MatchReactionReceived[] = [],
   ): MatchBoard {
     const { result, doneTodayUserIds: doneToday, dayStrip } = scored;
     const { standings } = result;
@@ -1778,6 +1784,7 @@ export class MatchesService {
       canSaveCrew: this.canSaveCrew(match),
       dayStrip,
       ...(match.status === 'completed' ? { honors: scored.honors } : {}),
+      ...(cheersToYouToday && cheersToYouToday.length > 0 ? { cheersToYouToday } : {}),
     };
   }
 

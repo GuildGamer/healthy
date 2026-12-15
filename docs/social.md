@@ -498,7 +498,7 @@ same destination language applies to every shareable moment — a set, a day, a
 card, or an invite — not only proof finish.
 
 - **Artifact on screen.** Every destination sends the thing in front:
-  `video` (full clip; Status / Instagram prefer the ≤15s social cut),
+  `video` (full clip; Status / Instagram / WhatsApp / Messages prefer the ≤15s social cut),
   `image` (the visible deck poster), or `link` (caption + invite URL). A
   caption may ride with a file; it never replaces the file. Text deep links
   (`whatsapp://`, `sms:`, `twitter://`) are only for `link`. Never wait on an
@@ -520,13 +520,16 @@ card, or an invite — not only proof finish.
 - **A mate's clip** is reached from their standing: open their sets in this
   contest, and play only those posted to the group. The board itself does not
   grow a clip list or a feed.
-- **Social video.** 1080×1920, H.264, 30 fps, 5 Mbps. Stories and Status get
-  a cut of at most 15 seconds. The full clip stays what the group watches.
+- **Social video.** 1080×1920, H.264, 30 fps, 3 Mbps. Stories, Status, WhatsApp,
+  and Messages prefer a cut of at most 15 seconds when one exists. The full clip
+  stays what the group watches and what X / More send.
 
 ## Proof clips
 
 An opt-in recording of a camera-counted set (solo or group). The clip burns in
-the Beatset logo, a server-issued verification code, and the live rep count.
+the Beatset mark, a server-issued verification code with the date, and a large
+live rep count. No activity label or verify URL in-frame — the footage shows
+the move; the code alone is enough to check.
 
 **Who can watch** is a consent setting with two values: *Anyone with the code*
 and *Only me*. Asked once when proof recording is first turned on, overridable

@@ -1,12 +1,12 @@
 import { render, screen } from '@testing-library/react-native';
-import { playGoalReachedHaptic } from '@/lib/haptics';
+import { playDoneHaptic } from '@/lib/haptics';
 import { PoseCountHud } from './PoseCountHud';
 
 jest.mock('@/lib/haptics', () => ({
-  playGoalReachedHaptic: jest.fn(async () => undefined),
+  playDoneHaptic: jest.fn(async () => undefined),
 }));
 
-const mockedHaptic = playGoalReachedHaptic as jest.MockedFunction<typeof playGoalReachedHaptic>;
+const mockedHaptic = playDoneHaptic as jest.MockedFunction<typeof playDoneHaptic>;
 
 describe('PoseCountHud', () => {
   afterEach(() => {

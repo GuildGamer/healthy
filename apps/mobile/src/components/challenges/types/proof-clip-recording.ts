@@ -52,8 +52,12 @@ export type ProofClipRecording = {
   setAudience: (audience: ProofClipAudience) => void;
   confirmAudienceSheet: () => void;
   toggleRecordProof: (enabled: boolean) => void;
-  /** Starts the clip without blocking counting; recording begins once the code is in hand. */
-  armForCounting: () => void;
+  /**
+   * Starts the clip without blocking counting; recording begins once the code
+   * is in hand. Pass `wantProof` so the arm matches this set’s intent even if
+   * React state from Record / Count only has not flushed yet.
+   */
+  armForCounting: (wantProof?: boolean) => void;
   requestFinish: (options?: { lastRepAtMs?: number | null }) => void;
   waitUntilSettled: () => Promise<ProofClipOutcome>;
   handleProofRecorded: (event: ProofRecordedEvent) => Promise<void>;

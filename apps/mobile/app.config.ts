@@ -236,6 +236,14 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     // removes the entitlement that plugin writes.
     './plugins/with-strip-apple-sign-in.js',
     'expo-video',
+    [
+      // Playback only. Recording stays off so store builds do not ask for a mic.
+      'expo-audio',
+      {
+        microphonePermission: false,
+        recordAudioAndroid: false,
+      },
+    ],
     // Background set sync while the app is closed (needs a new binary).
     'expo-background-task',
     [

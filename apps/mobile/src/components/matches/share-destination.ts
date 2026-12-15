@@ -22,7 +22,7 @@ export type ShareArtifact =
       kind: 'video';
       /** Full proof clip on disk. */
       clipUri: string;
-      /** Short social cut when present; Status / Instagram prefer it. */
+      /** Short social cut when present; Status / Instagram / WhatsApp / Messages prefer it. */
       socialClipUri?: string | null;
     }
   | {
@@ -77,7 +77,11 @@ export async function openShareDestination(
   const socialUri = payload.artifact.socialClipUri?.trim() || null;
   const fullUri = payload.artifact.clipUri;
   const useSocial =
-    (destination === 'status' || destination === 'instagram') && Boolean(socialUri);
+    (destination === 'status' ||
+      destination === 'instagram' ||
+      destination === 'whatsapp' ||
+      destination === 'messages') &&
+    Boolean(socialUri);
   const fileUri = useSocial && socialUri ? socialUri : fullUri;
 
   await openFileDestination({

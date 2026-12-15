@@ -12,4 +12,10 @@ export { firstNameFromDisplay } from './first-name.js';
 export { groupNameFor, type GroupNameUser } from './group-name.js';
 export { periodKeyFor, previousPeriodKey } from './period-key.js';
 export { publicNameFor, pseudonymFor } from './pseudonym.js';
+export {
+  advancedStreakDays,
+  laterDayKey,
+  streakStateFor,
+  streakStatusFor,
+} from './streak-days.js';
 export { startOfUtcWeek, weekStartKey } from './week.js';

@@ -7,7 +7,7 @@ import { apiClient } from '@/lib/api';
 import { listTodayDeviceSamples, type DeviceSample } from '@/lib/device-health';
 import { pathDistanceMeters } from '@/lib/geo-session';
 import { goBackOrHome } from '@/lib/go-back';
-import { playGoalReachedHaptic } from '@/lib/haptics';
+import { playDoneHaptic } from '@/lib/haptics';
 import { setPendingShareRoute } from '@/lib/share-card-session';
 import { bankedWalkFromBestMeasured } from './banked-walk-from-detail';
 import { finishAndLeave } from './finish-challenge';
@@ -93,7 +93,7 @@ function useGoalBuzz(isGoalMet: boolean, isRecording: boolean): void {
     }
 
     didBuzz.current = true;
-    void playGoalReachedHaptic();
+    void playDoneHaptic();
   }, [isGoalMet, isRecording]);
 }
 

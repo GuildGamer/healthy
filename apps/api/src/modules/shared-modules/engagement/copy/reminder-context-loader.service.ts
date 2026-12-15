@@ -1,16 +1,14 @@
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import { resolveEnrollmentTargetCount } from '@product/contract';
 import type { PrismaClient } from '@product/db';
-import {
-  dayKeyFor,
-  previousDayKey,
-} from '../../../../shared/utils/day-key.js';
+import { dayKeyFor } from '../../../../shared/utils/day-key.js';
 import { PRISMA } from '../../database/prisma.tokens.js';
 import { REMINDER_RIVALRY_SOURCE } from '../engagement.tokens.js';
 import type {
   ReminderRivalry,
   ReminderRivalrySource,
 } from '../types/reminder-rivalry.js';
+import { reminderStreakFor } from './reminder-streak.js';
 import { firstNameFromDisplay } from './starter-steps.js';
 import type {
   ReminderContext,
@@ -81,6 +79,7 @@ export class ReminderContextLoaderService {
           userId: true,
           displayName: true,
           currentStreakDays: true,
+          lastActiveDayKey: true,
           timeZone: true,
           user: { select: { name: true } },
         },
@@ -132,8 +131,6 @@ export class ReminderContextLoaderService {
     const enrollmentsByUser = groupBy(enrollments, (row) => row.userId);
 
     const dayKeys = [...new Set(requests.map((item) => item.dayKey))];
-    const yesterdayKeys = dayKeys.map((key) => previousDayKey(key));
-    const periodKeys = [...new Set([...dayKeys, ...yesterdayKeys])];
 
     const leadSlugs = [
       ...new Set(challenges.map((row) => row.slug).filter((slug) => slug.length > 0)),
@@ -152,7 +149,7 @@ export class ReminderContextLoaderService {
           userId: { in: userIds },
           status: 'completed',
           frequency: 'daily',
-          periodKey: { in: periodKeys },
+          periodKey: { in: dayKeys },
         },
         select: { userId: true, challengeId: true, periodKey: true },
       }),
@@ -205,16 +202,16 @@ export class ReminderContextLoaderService {
           row.userId === request.userId && row.periodKey === request.dayKey,
       ).length;
 
-      const yesterdayKey = previousDayKey(request.dayKey);
+      const streak = reminderStreakFor({
+        storedStreakDays: profile?.currentStreakDays ?? 0,
+        lastActiveDayKey: profile?.lastActiveDayKey ?? null,
+        todayKey: request.dayKey,
+      });
       const enrolledAsOfYesterday = userEnrollments.filter(
         (row) => dayKeyFor(request.timeZone, row.createdAt) < request.dayKey,
       );
-      const completedYesterday = completed.filter(
-        (row) =>
-          row.userId === request.userId && row.periodKey === yesterdayKey,
-      ).length;
       const missedYesterday =
-        enrolledAsOfYesterday.length > 0 && completedYesterday === 0;
+        enrolledAsOfYesterday.length > 0 && !streak.wasActiveYesterday;
 
       const earliestEnrollment = userEnrollments
         .map((row) => row.createdAt.getTime())
@@ -242,7 +239,8 @@ export class ReminderContextLoaderService {
         firstName: firstNameFromDisplay(
           profile?.displayName ?? profile?.user.name ?? null,
         ),
-        streakDays: profile?.currentStreakDays ?? 0,
+        streakDays: streak.streakDays,
+        streakAtRisk: streak.streakAtRisk,
         openCount: openSet.size > 0 ? openSet.size : request.leadChallengeId ? 1 : 0,
         doneCount: doneToday,
         missedYesterday,

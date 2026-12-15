@@ -12,6 +12,7 @@ import {
   matchInviteTokenSchema,
   matchMetricSchema,
   matchReactionKindSchema,
+  matchReactionReceivedSchema,
   matchScoringModeSchema,
   matchStandingSchema,
   matchStatusSchema,
@@ -55,6 +56,7 @@ export {
   matchMetricSchema,
   matchNudgePush,
   matchReactionKindSchema,
+  matchReactionReceivedSchema,
   matchReactionSentSchema,
   matchScoreUnit,
   matchScoringModeSchema,
@@ -72,6 +74,7 @@ export type {
   MatchLength,
   MatchPushCopy,
   MatchReactionKind,
+  MatchReactionReceived,
   MatchReactionSent,
 } from './match-board.js';
 
@@ -248,6 +251,11 @@ export const matchBoardSchema = z.object({
    * completed; omitted or empty for live/cancelled boards and older APIs.
    */
   honors: z.array(matchHonorSchema).optional(),
+  /**
+   * Cheers and nudges other members sent the viewer today, in send order.
+   * Optional so older API builds stay compatible.
+   */
+  cheersToYouToday: z.array(matchReactionReceivedSchema).optional(),
 });
 
 export const matchInviteLinkSchema = z.object({

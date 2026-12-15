@@ -19,7 +19,7 @@ describe('readEnvironment', () => {
     expect(environment.websiteUrl).toBe('https://beatset.tech');
     expect(environment.adminBootstrapEmail).toBeNull();
     expect(environment.proofClipEncoding).toEqual({
-      bitRate: 5_000_000,
+      bitRate: 3_000_000,
       frameRate: 30,
       width: 1080,
       height: 1920,

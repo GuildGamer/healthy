@@ -3,7 +3,7 @@ import type { UseMutationResult } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useDeckToast } from '@/components/deck';
 import { formatClockTime } from '@/lib/clock-time';
-import { playSentHaptic } from '@/lib/haptics';
+import { playTapHaptic } from '@/lib/haptics';
 import { faceTapFor } from './group-today';
 import { BOARD_COPY } from './match-copy';
 
@@ -32,7 +32,7 @@ export function useFaceTaps(react: ReactMutation) {
       { toUserId: standing.userId, kind: 'cheer' },
       {
         onSuccess: () => {
-          void playSentHaptic();
+          void playTapHaptic();
           toast.show(BOARD_COPY.cheered(standing.displayName));
         },
         onError: () => toast.show(BOARD_COPY.reactionFailed),
@@ -67,7 +67,7 @@ export function useFaceTaps(react: ReactMutation) {
       { toUserId: nudgeTarget.userId, kind: 'nudge' },
       {
         onSuccess: () => {
-          void playSentHaptic();
+          void playTapHaptic();
           setNudgeTarget(null);
         },
       },

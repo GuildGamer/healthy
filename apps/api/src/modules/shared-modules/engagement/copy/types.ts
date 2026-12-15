@@ -12,6 +12,7 @@ export const REMINDER_SITUATIONS = [
   'first_week',
   'morning_nothing_done',
   'midday_almost_done',
+  'streak_at_risk',
   'evening_streak',
   'evening_open',
   'open_default',
@@ -41,7 +42,10 @@ export type ReminderContext = {
   localMinute: number;
   nudgeKind: ReminderNudgeKind;
   firstName: string | null;
+  /** The live run: zero once it has broken, whatever the profile still stores. */
   streakDays: number;
+  /** The run reached yesterday and nothing has counted today yet. */
+  streakAtRisk: boolean;
   openCount: number;
   doneCount: number;
   missedYesterday: boolean;
@@ -51,6 +55,14 @@ export type ReminderContext = {
   benefitBody: string | null;
   /** A live group with something at stake; outranks every solo situation. */
   rivalry: ReminderRivalry | null;
+};
+
+/** The streak as reminder copy reads it, from the same rules as Today. */
+export type ReminderStreak = {
+  streakDays: number;
+  streakAtRisk: boolean;
+  /** Any activity counted yesterday: a challenge, a contest set or practice. */
+  wasActiveYesterday: boolean;
 };
 
 export type ComposedReminderCopy = {

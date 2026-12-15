@@ -10,6 +10,7 @@ function context(overrides: Partial<ReminderContext> = {}): ReminderContext {
     nudgeKind: 'habit_slot',
     firstName: 'Ada',
     streakDays: 0,
+    streakAtRisk: false,
     openCount: 1,
     doneCount: 0,
     missedYesterday: false,
@@ -107,7 +108,7 @@ describe('selectSituation', () => {
     ).toBe('midday_almost_done');
     expect(
       selectSituation(
-        context({ localMinute: 19 * 60, streakDays: 12, openCount: 1 }),
+        context({ localMinute: 18 * 60, streakDays: 12, streakAtRisk: true }),
       ),
     ).toBe('evening_streak');
     expect(
@@ -115,6 +116,63 @@ describe('selectSituation', () => {
         context({ localMinute: 19 * 60, streakDays: 0, openCount: 1 }),
       ),
     ).toBe('evening_open');
+  });
+
+  it('warns that an unprotected run of two or more ends tonight from 19:00', () => {
+    expect(
+      selectSituation(
+        context({ localMinute: 19 * 60, streakDays: 12, streakAtRisk: true }),
+      ),
+    ).toBe('streak_at_risk');
+    expect(
+      selectSituation(
+        context({
+          localMinute: 19 * 60,
+          streakDays: 3,
+          streakAtRisk: true,
+          firstWeek: true,
+        }),
+      ),
+    ).toBe('streak_at_risk');
+  });
+
+  it('keeps a single day on the gentler evening streak copy', () => {
+    expect(
+      selectSituation(
+        context({ localMinute: 19 * 60, streakDays: 1, streakAtRisk: true }),
+      ),
+    ).toBe('evening_streak');
+  });
+
+  it('does not push a run that today already protects', () => {
+    expect(
+      selectSituation(
+        context({ localMinute: 19 * 60, streakDays: 12, streakAtRisk: false }),
+      ),
+    ).toBe('evening_open');
+  });
+
+  it('lets a live group outrank a run at risk', () => {
+    expect(
+      selectSituation(
+        context({
+          localMinute: 19 * 60,
+          streakDays: 12,
+          streakAtRisk: true,
+          rivalry: {
+            matchId: 'm1',
+            situation: 'group_closing',
+            contestTitle: 'Push-up Sunday',
+            scoringMode: 'cumulative_total',
+            metric: 'pushups',
+            rivalName: 'Tunde',
+            rivalScore: 26,
+            yourScore: 20,
+            timeLeft: '5 hours left',
+          },
+        }),
+      ),
+    ).toBe('group_closing');
   });
 
   it('lets a live group outrank every solo situation in daily reminders', () => {

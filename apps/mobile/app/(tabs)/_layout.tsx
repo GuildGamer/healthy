@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScreenLoader } from '@/components/feedback';
 import { Glyph, type GlyphName } from '@/components/icons';
 import { useSession } from '@/lib/auth-client';
-import { playSelectionHaptic } from '@/lib/haptics';
+import { playTickHaptic } from '@/lib/haptics';
 import type { PostAuthHref } from '@/lib/post-auth-route';
 import { resolvePostAuthHref } from '@/lib/resolve-post-auth';
 import {
@@ -157,7 +157,7 @@ function TabsShell() {
           if (!current || current.key === route.key) {
             return;
           }
-          void playSelectionHaptic();
+          void playTickHaptic();
         },
       })}
       screenOptions={{

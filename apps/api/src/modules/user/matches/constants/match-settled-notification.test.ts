@@ -14,7 +14,7 @@ describe('matchSettledPushCopy', () => {
       }),
     ).toEqual({
       title: 'You won Push-up Sunday',
-      body: 'Your card is ready. Drop it in the chat.',
+      body: "Card's ready to share.",
     });
   });
 
@@ -27,7 +27,7 @@ describe('matchSettledPushCopy', () => {
       }),
     ).toEqual({
       title: 'Ada took the top spot',
-      body: 'See your place · grab a card to share.',
+      body: 'See your place. Share a card.',
     });
   });
 
@@ -40,7 +40,7 @@ describe('matchSettledPushCopy', () => {
       }),
     ).toEqual({
       title: 'vs Bee is settled',
-      body: 'Final board and share cards are in.',
+      body: 'Final board is in.',
     });
   });
 
@@ -54,7 +54,7 @@ describe('matchSettledPushCopy', () => {
       }),
     ).toEqual({
       title: 'Comeback King!',
-      body: 'Your highlight card is ready to share.',
+      body: 'Highlight card ready.',
     });
   });
 

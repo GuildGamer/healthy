@@ -1578,9 +1578,14 @@ describe('MatchesService', () => {
     it('shows the viewer what they already sent today', async () => {
       const prisma = createPrismaMock(twoPersonMatch());
       const sentAt = new Date();
-      prisma.matchReaction.findMany.mockResolvedValue([
-        { toUserId: guest.id, kind: 'nudge', createdAt: sentAt },
-      ]);
+      prisma.matchReaction.findMany.mockImplementation(
+        async ({ where }: { where: { fromUserId?: string; toUserId?: string } }) => {
+          if (where.fromUserId === host.id) {
+            return [{ toUserId: guest.id, kind: 'nudge', createdAt: sentAt }];
+          }
+          return [];
+        },
+      );
       const service = createService(prisma);
 
       const board = await service.get(host, 'm1');
@@ -1589,6 +1594,27 @@ describe('MatchesService', () => {
         { kind: 'nudge', sentAt: sentAt.toISOString() },
       ]);
       expect(board.standings.find((row) => row.isYou)?.yourReactionsToday).toEqual([]);
+      expect(board.cheersToYouToday).toBeUndefined();
+    });
+
+    it('shows cheers and nudges the viewer received today on the board', async () => {
+      const prisma = createPrismaMock(twoPersonMatch());
+      const sentAt = new Date('2026-10-22T10:15:00.000Z');
+      prisma.matchReaction.findMany.mockImplementation(
+        async ({ where }: { where: { fromUserId?: string; toUserId?: string } }) => {
+          if (where.toUserId === guest.id) {
+            return [{ fromUserId: host.id, kind: 'cheer', createdAt: sentAt }];
+          }
+          return [];
+        },
+      );
+      const service = createService(prisma);
+
+      const board = await service.get(guest, 'm1');
+
+      expect(board.cheersToYouToday).toEqual([
+        { fromUserId: host.id, kind: 'cheer', sentAt: sentAt.toISOString() },
+      ]);
     });
 
     it('still lets a cheer follow a morning nudge once they are done', async () => {

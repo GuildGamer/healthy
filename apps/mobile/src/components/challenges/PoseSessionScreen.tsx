@@ -6,7 +6,6 @@ import {
   type LayoutChangeEvent,
   Pressable,
   StyleSheet,
-  Switch,
   Text,
   View,
 } from 'react-native';
@@ -31,6 +30,10 @@ import { type PoseSession, type PoseSessionProps, usePoseSession } from './usePo
 
 export type PoseSessionScreenProps = PoseSessionProps;
 
+/** Same geometry as the gym photo shutter (`CaptureCameraScreen`). */
+const SHUTTER_SIZE = 78;
+const SHUTTER_CORE = SHUTTER_SIZE - 16;
+const STOP_SQUARE = 28;
 const GUIDE_WIDTH = 230;
 const GUIDE_TOP = '18%';
 /** Fallback until the bottom panel reports its height. */
@@ -215,22 +218,33 @@ function PoseBottom({
     );
   }
 
-  return (
-    <View onLayout={onPanelLayout} style={[styles.fade, { paddingBottom }]}>
-      {session.phase === 'counting' ? (
-        <View style={styles.stop}>
+  if (session.phase === 'counting') {
+    const keepingGoing = session.finishCountdown != null;
+    const filming = session.proofStatus === 'recording';
+
+    return (
+      <View
+        onLayout={onPanelLayout}
+        style={[styles.footSlim, { paddingBottom }]}
+        testID="pose-counting-foot"
+      >
+        {keepingGoing ? (
           <DeckButton
-            label={session.finishCountdown != null ? POSE_COPY.keepGoing : POSE_COPY.stop}
-            onPress={
-              session.finishCountdown != null ? session.keepGoing : session.stopCounting
-            }
-            testID={session.finishCountdown != null ? 'keep-going-pose' : 'stop-pose'}
+            label={POSE_COPY.keepGoing}
+            onPress={session.keepGoing}
+            testID="keep-going-pose"
             variant="cameraGlass"
           />
-        </View>
-      ) : (
-        <PoseSetupHint session={session} />
-      )}
+        ) : (
+          <StopShutter filming={filming} onPress={session.stopCounting} />
+        )}
+      </View>
+    );
+  }
+
+  return (
+    <View onLayout={onPanelLayout} style={[styles.footSlim, { paddingBottom }]}>
+      <PoseSetupHint session={session} />
     </View>
   );
 }
@@ -238,70 +252,88 @@ function PoseBottom({
 function PoseSetupHint({ session }: { session: PoseSession }) {
   const styles = useThemedStyles(createStyles);
   const placement = poseCameraPlacement(session.metric);
-  const sub =
+  const fits = session.snapshot.bodyInFrame;
+  const showCoach = !fits || Boolean(session.sessionError) || !session.camera.isReady;
+  const coach =
     session.sessionError ??
-    (session.camera.isReady ? POSE_COPY.startsByItself : session.camera.detail);
+    (session.camera.isReady ? placement : session.camera.detail);
+
+  if (!session.canRecordProof) {
+    return (
+      <>
+        {showCoach ? (
+          <Text style={styles.coach} testID="pose-status">
+            {coach}
+          </Text>
+        ) : null}
+        <DeckButton
+          label={POSE_COPY.startNow}
+          loading={session.isStarting}
+          onPress={session.startNow}
+          testID="start-pose"
+          variant="quiet"
+        />
+      </>
+    );
+  }
 
   return (
     <>
-      <Text style={styles.hint}>{placement}</Text>
-      <Text style={styles.hintSub} testID="pose-status">
-        {sub}
-      </Text>
-      {session.canRecordProof ? (
-        <>
-          <View style={styles.setupDivider} />
-          <ProofClipRow session={session} />
-        </>
-      ) : null}
-      <DeckButton
-        label={POSE_COPY.startNow}
-        loading={session.isStarting}
+      {showCoach ? (
+        <Text style={styles.coach} testID="pose-status">
+          {coach}
+        </Text>
+      ) : (
+        <View testID="pose-status" />
+      )}
+      <RecordShutter loading={session.isStarting} onPress={session.startRecording} />
+      <Pressable
+        accessibilityLabel={POSE_COPY.countOnly}
+        accessibilityRole="button"
+        disabled={session.isStarting}
         onPress={session.startNow}
+        style={({ pressed }) => [styles.countOnly, pressed ? styles.countOnlyPressed : null]}
         testID="start-pose"
-        variant="quiet"
-      />
+      >
+        <Text style={styles.countOnlyLabel}>{POSE_COPY.countOnly}</Text>
+      </Pressable>
     </>
   );
 }
 
-function ProofClipRow({ session }: { session: PoseSession }) {
-  const { camera, colors } = useTheme();
+function RecordShutter({ onPress, loading }: { onPress: () => void; loading: boolean }) {
   const styles = useThemedStyles(createStyles);
-  const isOn = session.recordProof;
-  const audienceNote =
-    session.proofAudience === 'only_me' ? POSE_COPY.proofOnlyMeNote : POSE_COPY.proofAnyoneNote;
 
   return (
-    <View style={styles.proofRow} testID="proof-record-chip">
-      <View style={styles.proofGlyph}>
-        <View style={[styles.proofGlyphDot, isOn ? styles.proofGlyphDotOn : null]} />
-      </View>
-      <View style={styles.proofText}>
-        <Text style={styles.proofTitle}>{POSE_COPY.proofClip}</Text>
-        {isOn ? (
-          <Pressable
-            accessibilityRole="button"
-            onPress={session.openAudienceSheet}
-            testID="proof-audience-note"
-          >
-            <Text style={styles.proofNote}>{audienceNote}</Text>
-          </Pressable>
-        ) : (
-          <Text style={styles.proofNote}>
-            {session.showProofExplainer ? POSE_COPY.proofHint : POSE_COPY.proofClipNote}
-          </Text>
-        )}
-      </View>
-      <Switch
-        accessibilityLabel={POSE_COPY.proofClip}
-        onValueChange={(next) => session.toggleRecordProof(next)}
-        testID="toggle-proof-record"
-        thumbColor={camera.text}
-        trackColor={{ false: colors.tickIdle, true: colors.accent }}
-        value={isOn}
-      />
-    </View>
+    <Pressable
+      accessibilityLabel={POSE_COPY.recordSet}
+      accessibilityRole="button"
+      disabled={loading}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.shutter,
+        pressed || loading ? styles.shutterPressed : null,
+      ]}
+      testID="record-pose"
+    >
+      <View style={styles.shutterCore} />
+    </Pressable>
+  );
+}
+
+function StopShutter({ onPress, filming }: { onPress: () => void; filming: boolean }) {
+  const styles = useThemedStyles(createStyles);
+
+  return (
+    <Pressable
+      accessibilityLabel={filming ? POSE_COPY.stopRecording : POSE_COPY.stop}
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => [styles.shutter, pressed ? styles.shutterPressed : null]}
+      testID="stop-pose"
+    >
+      <View style={styles.stopCore} />
+    </Pressable>
   );
 }
 
@@ -392,46 +424,6 @@ const createStyles = (theme: Theme) =>
       textAlign: 'center',
       paddingHorizontal: spacing.lg,
     },
-    proofRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: spacing.sm,
-      alignSelf: 'stretch',
-      marginBottom: spacing.md,
-      paddingHorizontal: spacing.xs,
-    },
-    proofGlyph: {
-      width: 28,
-      height: 28,
-      borderRadius: 14,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: theme.camera.pill,
-    },
-    proofGlyphDot: {
-      width: 10,
-      height: 10,
-      borderRadius: 5,
-      backgroundColor: theme.camera.subtext,
-    },
-    proofGlyphDotOn: {
-      backgroundColor: '#E5484D',
-    },
-    proofText: {
-      flex: 1,
-      minWidth: 0,
-      gap: 2,
-    },
-    proofTitle: {
-      color: theme.camera.text,
-      fontSize: fontSize.sm,
-      fontWeight: fontWeight.semibold,
-    },
-    proofNote: {
-      color: theme.camera.subtext,
-      fontSize: fontSize.xs,
-      lineHeight: 16,
-    },
     recordingDot: {
       width: 8,
       height: 8,
@@ -496,38 +488,68 @@ const createStyles = (theme: Theme) =>
     topSpacer: {
       width: 40,
     },
-    fade: {
+    footSlim: {
       position: 'absolute',
       left: 0,
       right: 0,
       bottom: 0,
-      paddingTop: 26,
+      paddingTop: spacing.md,
       paddingHorizontal: 22,
       alignItems: 'center',
-      backgroundColor: theme.camera.pill,
+      gap: 10,
+      backgroundColor: 'transparent',
     },
-    setupDivider: {
-      alignSelf: 'stretch',
-      height: StyleSheet.hairlineWidth,
-      backgroundColor: theme.camera.subtext,
-      opacity: 0.35,
-      marginVertical: spacing.md,
-    },
-    stop: {
-      width: 140,
-    },
-    hint: {
+    coach: {
       color: theme.camera.text,
-      fontSize: 15.5,
+      fontSize: 14,
       fontWeight: fontWeight.medium,
-      lineHeight: 22,
+      lineHeight: 19,
       textAlign: 'center',
+      maxWidth: 280,
+      textShadowColor: 'rgba(0,0,0,0.65)',
+      textShadowOffset: { width: 0, height: 1 },
+      textShadowRadius: 8,
+      marginBottom: 2,
     },
-    hintSub: {
+    shutter: {
+      width: SHUTTER_SIZE,
+      height: SHUTTER_SIZE,
+      borderRadius: SHUTTER_SIZE / 2,
+      borderWidth: 4,
+      borderColor: theme.camera.solid,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    shutterPressed: {
+      opacity: 0.7,
+    },
+    shutterCore: {
+      width: SHUTTER_CORE,
+      height: SHUTTER_CORE,
+      borderRadius: SHUTTER_CORE / 2,
+      backgroundColor: '#E5484D',
+    },
+    stopCore: {
+      width: STOP_SQUARE,
+      height: STOP_SQUARE,
+      borderRadius: 6,
+      backgroundColor: '#E5484D',
+    },
+    countOnly: {
+      minHeight: 40,
+      paddingHorizontal: 12,
+      paddingVertical: 8,
+      justifyContent: 'center',
+    },
+    countOnlyPressed: {
+      opacity: 0.7,
+    },
+    countOnlyLabel: {
       color: theme.camera.subtext,
-      fontSize: 13.5,
+      fontSize: 15,
+      fontWeight: fontWeight.medium,
+      letterSpacing: -0.2,
       textAlign: 'center',
-      marginTop: 6,
     },
     panel: {
       position: 'absolute',

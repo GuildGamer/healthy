@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { advancedStreakDays, laterDayKey, streakStatusFor } from './streak-days.js';
+import {
+  advancedStreakDays,
+  laterDayKey,
+  streakStateFor,
+  streakStatusFor,
+} from './streak-days.js';
 
 const todayKey = '2026-10-30';
 
@@ -54,6 +59,36 @@ describe('laterDayKey', () => {
 
   it('takes today when nothing was recorded', () => {
     expect(laterDayKey(null, todayKey)).toBe(todayKey);
+  });
+});
+
+describe('streakStateFor', () => {
+  it('is safe once today counts, including a day ahead after moving west', () => {
+    expect(streakStateFor({ storedStreakDays: 4, lastActiveDayKey: todayKey, todayKey })).toBe(
+      'safe',
+    );
+    expect(
+      streakStateFor({ storedStreakDays: 4, lastActiveDayKey: '2026-10-31', todayKey }),
+    ).toBe('safe');
+  });
+
+  it('is at risk when the run reached yesterday and today has nothing yet', () => {
+    expect(
+      streakStateFor({ storedStreakDays: 4, lastActiveDayKey: '2026-10-29', todayKey }),
+    ).toBe('at_risk');
+  });
+
+  it('is broken once the last active day is before yesterday', () => {
+    expect(
+      streakStateFor({ storedStreakDays: 4, lastActiveDayKey: '2026-10-28', todayKey }),
+    ).toBe('broken');
+  });
+
+  it('is none without a counted day', () => {
+    expect(streakStateFor({ storedStreakDays: 0, lastActiveDayKey: null, todayKey })).toBe('none');
+    expect(
+      streakStateFor({ storedStreakDays: 0, lastActiveDayKey: '2026-10-29', todayKey }),
+    ).toBe('none');
   });
 });
 

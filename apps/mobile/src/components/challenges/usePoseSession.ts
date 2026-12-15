@@ -516,7 +516,7 @@ export function usePoseSession(props: PoseSessionProps) {
    * daily occurrence start and proof clip arm after that succeeds.
    */
   const beginCounting = useCallback(
-    async (options?: { preserveCounter?: boolean }) => {
+    async (options?: { preserveCounter?: boolean; recordProof?: boolean }) => {
       if (props.mode === 'challenge' && !occurrence) {
         return;
       }
@@ -529,6 +529,7 @@ export function usePoseSession(props: PoseSessionProps) {
       }
 
       const preserveCounter = options?.preserveCounter === true;
+      const wantProof = options?.recordProof === true;
       autoStartLockRef.current = true;
       if (!startedAtRef.current) {
         startedAtRef.current = new Date().toISOString();
@@ -594,7 +595,7 @@ export function usePoseSession(props: PoseSessionProps) {
       phaseRef.current = 'counting';
       start({ preserveCounter });
       setPhase('counting');
-      proof.armForCounting();
+      proof.armForCounting(wantProof);
       trackEvent('activity_session_started', {
         metric,
         context:
@@ -631,7 +632,8 @@ export function usePoseSession(props: PoseSessionProps) {
     }
 
     autoStartLockRef.current = true;
-    void beginCounting({ preserveCounter: true });
+    // Hands-free start is count-only; filming needs an explicit Record tap.
+    void beginCounting({ preserveCounter: true, recordProof: false });
   }, [beginCounting, camera.isReady, phase, snapshot.bodyInFrame, snapshot.count, snapshot.phase]);
 
   function save() {
@@ -791,10 +793,14 @@ export function usePoseSession(props: PoseSessionProps) {
     handleProofRecordingError: proof.handleProofRecordingError,
     finishCountdown,
     startNow: () => {
-      void beginCounting();
+      void beginCounting({ recordProof: false });
+    },
+    startRecording: () => {
+      proof.toggleRecordProof(true);
+      void beginCounting({ recordProof: true });
     },
     retry: () => {
-      void beginCounting();
+      void beginCounting({ recordProof: proof.recordProof });
     },
     stopCounting: () => void stopCounting(),
     keepGoing,

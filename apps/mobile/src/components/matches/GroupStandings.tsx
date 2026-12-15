@@ -2,6 +2,7 @@ import type { MatchStanding } from '@product/client';
 import { fontSize, fontWeight, spacing } from '@product/brand';
 import { type Href, useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { BuildUpFill } from '@/components/celebration';
 import { DeckSectionTitle } from '@/components/deck';
 import { SyncStatusLine } from '@/components/feedback/SyncStatusLine';
 import { usePendingSync } from '@/lib/pending-sync-store';
@@ -160,11 +161,10 @@ function StandingLane({
           </View>
         </View>
         <View style={styles.track}>
-          <View
-            style={[
-              styles.bar,
-              { width: `${fraction * 100}%`, backgroundColor: groupToneFor(theme, rules).tone },
-            ]}
+          <BuildUpFill
+            color={groupToneFor(theme, rules).tone}
+            fill={fraction}
+            withHaptics={false}
           />
         </View>
       </View>
@@ -239,9 +239,5 @@ const createStyles = (theme: Theme) =>
       backgroundColor: theme.colors.border,
       marginTop: 7,
       overflow: 'hidden',
-    },
-    bar: {
-      height: '100%',
-      borderRadius: 3,
     },
   });

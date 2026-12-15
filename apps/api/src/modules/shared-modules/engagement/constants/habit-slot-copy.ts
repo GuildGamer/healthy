@@ -67,5 +67,4 @@ export function habitSlotIdempotencyKey(
 export const CHALLENGE_REMINDER_PUSH_TITLE = 'Do one now';
 
 export const IN_PROGRESS_NUDGE_PUSH_TITLE = 'Finish it';
-export const IN_PROGRESS_NUDGE_PUSH_BODY =
-  'You started this. Keep your streak.';
+export const IN_PROGRESS_NUDGE_PUSH_BODY = 'Finish what you started.';

@@ -538,7 +538,7 @@ class QuickPoseCameraView(context: Context, appContext: AppContext) : ExpoView(c
     const val LANDMARK_MIN_VISIBILITY = 0.2f
     const val START_FAILED = "Could not start proof recording."
     const val FINISH_FAILED = "Could not finish proof recording."
-    const val DEFAULT_BIT_RATE = 5_000_000
+    const val DEFAULT_BIT_RATE = 3_000_000
     const val DEFAULT_FRAME_RATE = 30
     const val DEFAULT_WIDTH = 1080
     const val DEFAULT_HEIGHT = 1920

@@ -1,5 +1,8 @@
 import { requireOptionalNativeModule } from 'expo-modules-core';
 
+import { buildUpLevel } from './build-up-level';
+import { FEEDBACK_HALF_BEAT_MS } from './feedback-tempo';
+
 type HapticsModule = typeof import('expo-haptics');
 
 export function isHapticsNativeAvailable(): boolean {
@@ -39,22 +42,66 @@ async function playHaptic(play: (haptics: HapticsModule) => Promise<void>): Prom
   }
 }
 
-/**
- * Success buzz for a goal landing mid-activity, when the user's eyes are on
- * the floor rather than the screen.
- */
-export async function playGoalReachedHaptic(): Promise<void> {
+function wait(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+}
+
+/** Selection tick for a control that changed, such as the bottom tab bar. */
+export async function playTickHaptic(): Promise<void> {
+  await playHaptic((haptics) => haptics.selectionAsync());
+}
+
+/** A light tap that confirms something small was sent, such as a cheer. */
+export async function playTapHaptic(): Promise<void> {
+  await playHaptic((haptics) => haptics.impactAsync(haptics.ImpactFeedbackStyle.Light));
+}
+
+/** Success buzz when a goal lands. */
+export async function playDoneHaptic(): Promise<void> {
   await playHaptic((haptics) =>
     haptics.notificationAsync(haptics.NotificationFeedbackType.Success),
   );
 }
 
-/** A light tap that confirms something small was sent, such as a cheer. */
-export async function playSentHaptic(): Promise<void> {
-  await playHaptic((haptics) => haptics.impactAsync(haptics.ImpactFeedbackStyle.Light));
+/**
+ * Two hits a half-beat apart: Medium, then Success. Used for clearing the day,
+ * streak milestones, and contest wins.
+ */
+export async function playMilestoneHaptic(): Promise<void> {
+  await playHaptic(async (haptics) => {
+    await haptics.impactAsync(haptics.ImpactFeedbackStyle.Medium);
+    await wait(FEEDBACK_HALF_BEAT_MS);
+    await haptics.notificationAsync(haptics.NotificationFeedbackType.Success);
+  });
 }
 
-/** Selection tick for a control that changed, such as the bottom tab bar. */
-export async function playSelectionHaptic(): Promise<void> {
-  await playHaptic((haptics) => haptics.selectionAsync());
+/** How hard a filling bar should buzz at this fraction of full. */
+export async function playBuildUpHaptic(fraction: number): Promise<void> {
+  const level = buildUpLevel(fraction);
+  if (level === 'tick') {
+    await playTickHaptic();
+    return;
+  }
+
+  await playHaptic((haptics) => {
+    const style =
+      level === 'light'
+        ? haptics.ImpactFeedbackStyle.Light
+        : level === 'medium'
+          ? haptics.ImpactFeedbackStyle.Medium
+          : haptics.ImpactFeedbackStyle.Heavy;
+    return haptics.impactAsync(style);
+  });
+}
+
+/** The splash bolt landing: the one firm hit of the launch. */
+export async function playStrikeHaptic(): Promise<void> {
+  await playHaptic((haptics) => haptics.impactAsync(haptics.ImpactFeedbackStyle.Medium));
+}
+
+/** The splash tile bursting open onto the app: lighter than the strike. */
+export async function playBurstHaptic(): Promise<void> {
+  await playHaptic((haptics) => haptics.impactAsync(haptics.ImpactFeedbackStyle.Light));
 }

@@ -2,8 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   composeReminderCopy,
   pickCopyVersion,
-  shouldAppendBenefit,
-  truncateBenefitLine,
 } from './compose-reminder-copy.js';
 import type { ReminderContext } from './types.js';
 
@@ -15,6 +13,7 @@ function context(overrides: Partial<ReminderContext> = {}): ReminderContext {
     nudgeKind: 'habit_slot',
     firstName: 'Ada',
     streakDays: 0,
+    streakAtRisk: false,
     openCount: 1,
     doneCount: 0,
     missedYesterday: false,
@@ -186,7 +185,7 @@ describe('composeReminderCopy', () => {
     ).toBe('midday_almost_done');
 
     const streak = composeReminderCopy(
-      context({ localMinute: 19 * 60, streakDays: 12, openCount: 1 }),
+      context({ localMinute: 18 * 60, streakDays: 12, streakAtRisk: true }),
     );
     expect(streak.situation).toBe('evening_streak');
     expect(streak.title).toMatch(/12 days/);
@@ -198,34 +197,41 @@ describe('composeReminderCopy', () => {
     ).toBe('evening_open');
   });
 
-  it('appends a benefit line about 1 in 4 days and marks templateKey', () => {
+  it('says the run ends tonight, with the starter step and no tip line', () => {
+    const benefit = 'Muscle-strengthening work helps every day.';
+    for (let index = 0; index < 20; index += 1) {
+      const composed = composeReminderCopy(
+        context({
+          userId: `at-risk-${index}`,
+          localMinute: 19 * 60,
+          streakDays: 12,
+          streakAtRisk: true,
+          benefitBody: benefit,
+        }),
+      );
+
+      expect(composed.situation).toBe('streak_at_risk');
+      expect(composed.templateKey).toBe('cadence.streak_at_risk');
+      expect(composed.title).toMatch(/^Your 12-day streak ends tonight/);
+      expect(composed.body).toBe('5 push-ups is all it takes.');
+    }
+  });
+
+  it('never appends a benefit tip line', () => {
     const benefit =
       'Muscle-strengthening on two or more days a week is part of what adults need for health.';
-    let withBenefit: ReturnType<typeof composeReminderCopy> | null = null;
-    let withoutBenefit: ReturnType<typeof composeReminderCopy> | null = null;
 
-    for (let index = 0; index < 40; index += 1) {
-      const userId = `benefit-user-${index}`;
-      const dayKey = '2026-08-29';
+    for (let index = 0; index < 20; index += 1) {
       const composed = composeReminderCopy(
-        context({ userId, dayKey, benefitBody: benefit }),
+        context({
+          userId: `benefit-user-${index}`,
+          dayKey: '2026-08-29',
+          benefitBody: benefit,
+        }),
       );
-      if (shouldAppendBenefit(userId, dayKey)) {
-        withBenefit = composed;
-      } else {
-        withoutBenefit = composed;
-      }
-      if (withBenefit && withoutBenefit) {
-        break;
-      }
+      expect(composed.templateKey).toBe('cadence.morning_nothing_done');
+      expect(composed.body).not.toContain('Muscle-strengthening');
     }
-
-    expect(withBenefit).not.toBeNull();
-    expect(withoutBenefit).not.toBeNull();
-    expect(withBenefit!.templateKey).toBe('cadence.morning_nothing_done.benefit');
-    expect(withBenefit!.body).toContain(truncateBenefitLine(benefit));
-    expect(withoutBenefit!.templateKey).toBe('cadence.morning_nothing_done');
-    expect(withoutBenefit!.body).not.toContain('Muscle-strengthening');
   });
 
   it('composes group copy without a greeting or tip, and points at the board', () => {
@@ -259,13 +265,6 @@ describe('composeReminderCopy', () => {
     expect(composeReminderCopy(context()).matchId).toBeNull();
   });
 
-  it('truncates long benefit lines', () => {
-    const long =
-      'A very long explanation of why this activity matters for health that exceeds the push notification budget we want.';
-    expect(truncateBenefitLine(long, 80).endsWith('…')).toBe(true);
-    expect(truncateBenefitLine(long, 80).length).toBeLessThanOrEqual(80);
-  });
-
   it('keeps every situation free of em dashes and doubled words', () => {
     const samples: ReminderContext[] = [
       context({ firstWeek: true }),
@@ -273,8 +272,22 @@ describe('composeReminderCopy', () => {
       context(),
       context({ localMinute: 14 * 60, doneCount: 1, openCount: 1 }),
       context({ localMinute: 14 * 60, doneCount: 1, openCount: 2 }),
-      context({ localMinute: 19 * 60, streakDays: 3, openCount: 1 }),
+      context({ localMinute: 18 * 60, streakDays: 3, streakAtRisk: true }),
+      context({ localMinute: 19 * 60, streakDays: 3, streakAtRisk: true }),
       context({ localMinute: 19 * 60, streakDays: 0 }),
+      context({
+        nudgeKind: 'clock_reminder',
+        lead: {
+          challengeId: 'c-gym',
+          slug: 'gym-session',
+          title: 'Complete a gym session',
+          deviceMetric: null,
+          completionKind: 'evidence_photo',
+          targetCount: null,
+          measuredCount: null,
+          status: 'pending',
+        },
+      }),
       context({
         nudgeKind: 'in_progress_nudge',
         lead: {

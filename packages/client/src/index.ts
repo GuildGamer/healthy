@@ -136,6 +136,8 @@ export type {
   ListActivityOutput,
   GetActivityRunInput,
   GetActivityRunOutput,
+  GetBestSetInput,
+  GetBestSetOutput,
   GetGymSharePhotoInput,
   GetGymSharePhotoOutput,
   ListChallengeHistoryInput,

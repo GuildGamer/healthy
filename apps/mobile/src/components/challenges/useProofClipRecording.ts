@@ -7,7 +7,6 @@ import { MATCH_METRIC_LABEL } from '@/components/matches/match-metric';
 import { apiClient } from '@/lib/api';
 import { resolveProofClipEncoding } from '@/lib/proof-clip-encoding';
 import {
-  getProofRecordingEnabled,
   hasSeenProofExplainer,
   markProofExplainerSeen,
   setProofRecordingEnabled,
@@ -128,11 +127,7 @@ export function useProofClipRecording(
       return;
     }
 
-    void getProofRecordingEnabled().then((enabled) => {
-      setRecordProof(enabled);
-      statusRef.current = enabled ? 'armed' : 'off';
-      setStatus(enabled ? 'armed' : 'off');
-    });
+    // Proof is per-set via Record — do not arm from the old switch preference.
     void hasSeenProofExplainer().then((seen) => setShowProofExplainer(!seen));
   }, [isSupported]);
 
@@ -272,49 +267,54 @@ export function useProofClipRecording(
     return apiClient.reserveProofClip(request.input);
   }, []);
 
-  const armForCounting = useCallback(() => {
-    setProofFailed(false);
-    setProofClipId(null);
-    clipIdRef.current = null;
-    metaRef.current = null;
-    generationRef.current += 1;
-    const generation = generationRef.current;
+  const armForCounting = useCallback(
+    (wantProof?: boolean) => {
+      const shouldRecord = wantProof ?? recordProof;
+      setRecordProof(shouldRecord);
+      setProofFailed(false);
+      setProofClipId(null);
+      clipIdRef.current = null;
+      metaRef.current = null;
+      generationRef.current += 1;
+      const generation = generationRef.current;
 
-    if (!recordProof) {
-      setProofRecording(null);
-      setStatusSync('off');
-      return;
-    }
+      if (!shouldRecord) {
+        setProofRecording(null);
+        setStatusSync('off');
+        return;
+      }
 
-    setStatusSync('reserving');
-    const { metric } = contextRef.current;
-    void takeReservation().then(
-      (reservation) => {
-        if (generationRef.current !== generation || statusRef.current !== 'reserving') {
-          removeQuietly(reservation.clipId);
-          return;
-        }
-        clipIdRef.current = reservation.clipId;
-        metaRef.current = { code: reservation.code, displayCode: reservation.displayCode };
-        const encoding = resolveProofClipEncoding(reservation.encoding);
-        setProofRecording({
-          code: reservation.displayCode,
-          label: MATCH_METRIC_LABEL[metric as MatchMetric],
-          maxDurationSeconds: reservation.maxDurationSeconds,
-          bitRate: encoding.bitRate,
-          frameRate: encoding.frameRate,
-          width: encoding.width,
-          height: encoding.height,
-        });
-        setStatusSync('recording');
-      },
-      () => {
-        if (generationRef.current === generation) {
-          markFailed();
-        }
-      },
-    );
-  }, [markFailed, recordProof, setStatusSync, takeReservation]);
+      setStatusSync('reserving');
+      const { metric } = contextRef.current;
+      void takeReservation().then(
+        (reservation) => {
+          if (generationRef.current !== generation || statusRef.current !== 'reserving') {
+            removeQuietly(reservation.clipId);
+            return;
+          }
+          clipIdRef.current = reservation.clipId;
+          metaRef.current = { code: reservation.code, displayCode: reservation.displayCode };
+          const encoding = resolveProofClipEncoding(reservation.encoding);
+          setProofRecording({
+            code: reservation.displayCode,
+            label: MATCH_METRIC_LABEL[metric as MatchMetric],
+            maxDurationSeconds: reservation.maxDurationSeconds,
+            bitRate: encoding.bitRate,
+            frameRate: encoding.frameRate,
+            width: encoding.width,
+            height: encoding.height,
+          });
+          setStatusSync('recording');
+        },
+        () => {
+          if (generationRef.current === generation) {
+            markFailed();
+          }
+        },
+      );
+    },
+    [markFailed, recordProof, setStatusSync, takeReservation],
+  );
 
   /** A set that ended before its code arrived has no clip to finish. */
   const abandonReserving = useCallback(() => {

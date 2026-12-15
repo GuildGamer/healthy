@@ -130,6 +130,40 @@ lockup in the corner, no band — it stands for the card the friend will play. S
 report slips are legacy. Live shares use the poster family. Do not extend the
 leaf card; delete when nothing imports its art.
 
+## Celebration
+
+Feedback that lands in the hand and ear uses one shared vocabulary. Do not
+invent a new buzz or tone per screen.
+
+### Haptics
+
+| Cue | Feel | Use |
+|---|---|---|
+| Tick | Selection | Tab change, light progress steps |
+| Tap | Light impact | Cheer sent, share sent, friend joins |
+| Done | Success | Goal hit, set lands, glass goal |
+| Milestone | Medium, then Success a half-beat later | Clear the day, streak 7/30/100, contest win |
+
+Progress bars build up: Tick under half, Light to 80%, Medium near the end,
+Heavy at full, then Done when the moment is complete.
+
+### Sound
+
+Six short cues, mostly for camera sets when the phone is propped away from
+the hand: **click**, **count**, **go**, **chime**, **win**, **day**. Sound
+respects the silent switch, mixes with the user’s music, and has one Settings
+switch. Adding or changing sound needs a store build (`expo-audio`).
+
+### Confetti
+
+Only on Milestone moments and a 6-piece cheer burst. Bursts from the source
+element, never rains over the screen. Under one second. Colours: brand done
+colour plus the activity colour. Off when Reduce Motion is on. Built with
+Reanimated — no confetti library.
+
+With Reduce Motion: no motion and no confetti; numbers still update; haptics
+and sound still play.
+
 ## Shareable moments (CTA)
 
 Every surface that can produce a shareable moment must offer destinations to

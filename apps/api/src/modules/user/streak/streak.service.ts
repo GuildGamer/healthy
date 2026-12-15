@@ -1,13 +1,13 @@
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import type { PrismaClient } from '@product/db';
 import { dayKeyFor } from '../../../shared/utils/day-key.js';
+import { advancedStreakDays, laterDayKey } from '../../../shared/utils/streak-days.js';
 import { PRISMA } from '../../shared-modules/database/prisma.tokens.js';
 import {
   FriendMilestoneNotifierService,
   friendStreakMilestoneKey,
   isFriendStreakMilestone,
 } from '../friend-milestones/index.js';
-import { advancedStreakDays, laterDayKey } from './streak-days.js';
 import type { StreakAdvance, StreakClient } from './types/streak.js';
 
 /**

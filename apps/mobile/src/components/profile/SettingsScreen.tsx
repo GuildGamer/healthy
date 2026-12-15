@@ -2,8 +2,10 @@ import { fontWeight } from '@product/brand';
 import { type Href, useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Glyph } from '@/components/icons';
+import { SettingsGroup, SettingsLinkRow, SettingsSwitchRow } from '@/components/settings';
 import { useSession } from '@/lib/auth-client';
 import { goBackOrHome } from '@/lib/go-back';
+import { useSoundEnabled } from '@/lib/sound';
 import { useNotificationPermission } from '@/lib/use-notification-permission';
 import {
   appearanceLabel,
@@ -12,8 +14,8 @@ import {
   useTheme,
   useThemedStyles,
 } from '@/theme';
+import { SOUNDS_META } from './constants/settings-copy';
 import { avatarNameFor, ProfileAvatar } from './ProfileAvatar';
-import { SettingsGroup, SettingsLinkRow } from '@/components/settings';
 import { SettingsPage } from './SettingsPage';
 import {
   membershipValue,
@@ -34,6 +36,7 @@ export function SettingsScreen() {
   const permission = useNotificationPermission();
   const notifications = me ? notificationsValue(permission, me, hasMembership) : null;
   const { preference } = useAppearancePreference();
+  const sounds = useSoundEnabled();
 
   return (
     <SettingsPage
@@ -57,6 +60,13 @@ export function SettingsScreen() {
           onPress={() => router.push('/settings/appearance')}
           testID="open-appearance"
           value={appearanceLabel(preference)}
+        />
+        <SettingsSwitchRow
+          isOn={sounds.enabled}
+          label="Sounds"
+          meta={SOUNDS_META}
+          onChange={sounds.setEnabled}
+          testID="toggle-sounds"
         />
         <SettingsLinkRow
           glyph="eye"

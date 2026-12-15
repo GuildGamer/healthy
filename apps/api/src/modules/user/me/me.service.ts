@@ -20,7 +20,7 @@ import { ENVIRONMENT, type Environment } from '../../shared-modules/config/index
 import { PRISMA } from '../../shared-modules/database/prisma.tokens.js';
 import { EntitlementService } from '../../shared-modules/subscriptions/entitlement.service.js';
 import { publicNameFor } from '../leaderboard/pseudonym.js';
-import { streakStatusFor } from '../streak/index.js';
+import { streakStatusFor } from '../../../shared/utils/streak-days.js';
 import type { MeDto } from './dto/index.js';
 
 @Injectable()

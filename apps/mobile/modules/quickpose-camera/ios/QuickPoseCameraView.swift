@@ -368,7 +368,7 @@ final class HealthyQuickPoseView: ExpoView {
         mirrorsCamera: useFrontCamera,
         maxDurationSeconds: maxDurationSeconds,
         encoding: ProofRecorder.Encoding(
-          bitRate: Self.intValue(config["bitRate"], fallback: 5_000_000),
+          bitRate: Self.intValue(config["bitRate"], fallback: 3_000_000),
           frameRate: frameRate,
           width: Self.intValue(config["width"], fallback: 1080),
           height: Self.intValue(config["height"], fallback: 1920)

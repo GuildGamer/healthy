@@ -1,12 +1,23 @@
-import { darkColors, darkDeckCards, lightColors, lightDeckCards } from '@product/brand';
+import { darkColors, lightColors } from '@product/brand';
 import { render, screen } from '@testing-library/react-native';
 import { StyleSheet, useColorScheme } from 'react-native';
 import { ThemeProvider } from '@/theme';
 import { SplashScreen } from './SplashScreen';
-import { SPLASH_FAN } from './constants/splash-intro';
 
-function colorOf(testID: string, key: 'backgroundColor' | 'color'): unknown {
-  return StyleSheet.flatten(screen.getByTestId(testID).props.style)[key];
+function renderThemedSplash() {
+  render(
+    <ThemeProvider>
+      <SplashScreen hasNativeSplashHidden={false} isReady={false} onExited={jest.fn()} />
+    </ThemeProvider>,
+  );
+}
+
+function backdropColor(): unknown {
+  return StyleSheet.flatten(screen.getByTestId('splash-backdrop').props.style).borderColor;
+}
+
+function wordmarkColor(): unknown {
+  return StyleSheet.flatten(screen.getByText('Beatset').props.style).color;
 }
 
 describe('SplashScreen appearance', () => {
@@ -14,36 +25,19 @@ describe('SplashScreen appearance', () => {
     jest.mocked(useColorScheme).mockReturnValue('light');
   });
 
-  it('uses Clinic white, dark wordmark, and light deck cards when the phone is light', () => {
-    render(
-      <ThemeProvider>
-        <SplashScreen hasNativeSplashHidden={false} isReady={false} onExited={jest.fn()} />
-      </ThemeProvider>,
-    );
+  it('uses Clinic white and a dark wordmark when the phone is light', () => {
+    renderThemedSplash();
 
-    expect(colorOf('splash-screen', 'backgroundColor')).toBe(lightColors.background);
-    expect(StyleSheet.flatten(screen.getByText('Beatset').props.style).color).toBe(
-      lightColors.text,
-    );
-    SPLASH_FAN.forEach(({ kind }) => {
-      expect(colorOf(`splash-fan-${kind}`, 'backgroundColor')).toBe(lightDeckCards[kind]);
-    });
-    expect(screen.getByTestId('splash-icon')).toBeOnTheScreen();
+    expect(backdropColor()).toBe(lightColors.background);
+    expect(wordmarkColor()).toBe(lightColors.text);
   });
 
-  it('uses Beatset night, light wordmark, and dark deck cards when the phone is dark', () => {
+  it('uses Beatset night and a light wordmark when the phone is dark', () => {
     jest.mocked(useColorScheme).mockReturnValue('dark');
 
-    render(
-      <ThemeProvider>
-        <SplashScreen hasNativeSplashHidden={false} isReady={false} onExited={jest.fn()} />
-      </ThemeProvider>,
-    );
+    renderThemedSplash();
 
-    expect(colorOf('splash-screen', 'backgroundColor')).toBe(darkColors.background);
-    expect(StyleSheet.flatten(screen.getByText('Beatset').props.style).color).toBe(darkColors.text);
-    SPLASH_FAN.forEach(({ kind }) => {
-      expect(colorOf(`splash-fan-${kind}`, 'backgroundColor')).toBe(darkDeckCards[kind]);
-    });
+    expect(backdropColor()).toBe(darkColors.background);
+    expect(wordmarkColor()).toBe(darkColors.text);
   });
 });

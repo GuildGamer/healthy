@@ -108,8 +108,29 @@ describe('openShareDestination', () => {
     expect(setStringAsync).toHaveBeenCalledWith('I did 40 push-ups. Think you can beat me?');
   });
 
-  it('shares the full clip as video for WhatsApp, Messages, X, and More', async () => {
-    for (const destination of ['whatsapp', 'messages', 'x', 'overflow'] as const) {
+  it('shares the social cut as video for WhatsApp and Messages when present', async () => {
+    for (const destination of ['whatsapp', 'messages'] as const) {
+      jest.clearAllMocks();
+      isAvailableAsync.mockResolvedValue(true);
+      await openShareDestination(destination, {
+        caption: 'I did 40 push-ups.',
+        artifact: {
+          kind: 'video',
+          clipUri: 'file:///tmp/clip.mp4',
+          socialClipUri: 'file:///tmp/social.mp4',
+        },
+      });
+
+      expect(Linking.openURL).not.toHaveBeenCalled();
+      expect(shareAsync).toHaveBeenCalledWith(
+        'file:///tmp/social.mp4',
+        expect.objectContaining({ mimeType: 'video/mp4' }),
+      );
+    }
+  });
+
+  it('shares the full clip as video for X and More', async () => {
+    for (const destination of ['x', 'overflow'] as const) {
       jest.clearAllMocks();
       isAvailableAsync.mockResolvedValue(true);
       await openShareDestination(destination, {

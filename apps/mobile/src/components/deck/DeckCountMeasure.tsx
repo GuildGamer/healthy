@@ -1,5 +1,6 @@
 import { fontWeight, spacing } from '@product/brand';
 import { StyleSheet, Text, View } from 'react-native';
+import { BuildUpFill } from '@/components/celebration';
 import { type Theme, useTheme, useThemedStyles } from '@/theme';
 import { DECK_NUMERAL_SIZE } from './constants';
 
@@ -21,7 +22,7 @@ export function DeckCountMeasure({ value, of, fill, tone, testID }: DeckCountMea
   const isClinicWhite = theme.deckCards.hasToneRail;
   const numeralColor = isClinicWhite ? tone : theme.deckCards.text;
   const barColor = isClinicWhite ? tone : theme.colors.primary;
-  const percent = `${Math.round(Math.min(Math.max(fill, 0), 1) * 100)}%` as const;
+  const clamped = Math.min(Math.max(fill, 0), 1);
 
   return (
     <View testID={testID}>
@@ -30,7 +31,13 @@ export function DeckCountMeasure({ value, of, fill, tone, testID }: DeckCountMea
         <Text style={styles.of}>{of}</Text>
       </View>
       <View style={styles.track}>
-        <View style={[styles.bar, { width: percent, backgroundColor: barColor }]} />
+        <BuildUpFill
+          color={barColor}
+          doneColor={theme.colors.primary}
+          fill={clamped}
+          withHaptics
+          withDoneHaptic={clamped >= 1}
+        />
       </View>
     </View>
   );
@@ -61,9 +68,5 @@ const createStyles = (theme: Theme) =>
       backgroundColor: theme.deckCards.track,
       marginTop: 14,
       overflow: 'hidden',
-    },
-    bar: {
-      height: '100%',
-      borderRadius: 2,
     },
   });

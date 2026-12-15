@@ -1,116 +1,144 @@
 import { Animated, Easing } from 'react-native';
+import { SPLASH_EXIT_FADE_MS, SPLASH_MARK_SCALE, SPLASH_SWEEP } from './constants/splash-intro';
 import {
-  SPLASH_CATCH_UP_MS,
-  SPLASH_EXIT_FADE_MS,
-  SPLASH_FAN,
-  SPLASH_FAN_MS,
-  SPLASH_FAN_STAGGER_MS,
-  SPLASH_REDUCED_FADE_IN_MS,
-  SPLASH_SWAY_HALF_PERIOD_MS,
-  type SplashFanCard,
-} from './constants/splash-intro';
+  burstDelay,
+  burstPose,
+  burstTiming,
+  sampleCurve,
+  strikeScale,
+  strikeTiming,
+  sweepFront,
+  wordmarkPose,
+} from './splash-strike-curves';
 
-type SplashPhase = 'held' | 'fanning' | 'holding' | 'exiting';
+type SplashPhase = 'held' | 'striking' | 'resting' | 'exiting';
 
-export interface FanCardMotion {
-  card: SplashFanCard;
-  /** 0 tucked behind the icon to 1 fanned out. */
-  progress: Animated.Value;
+type AnimatedNumber =
+  | Animated.AnimatedInterpolation<number>
+  | Animated.AnimatedMultiplication<number>
+  | Animated.AnimatedAddition<number>;
+
+/** One side of the bolt's front: where its clip edge is, and the offset that holds the drawing still. */
+export interface SweepEdge {
+  edge: AnimatedNumber;
+  counterEdge: AnimatedNumber;
+}
+
+/** Everything the splash draws, derived from two native-driven clocks. */
+export interface SplashPose {
+  tileScaleX: AnimatedNumber;
+  tileScaleY: AnimatedNumber;
+  tileOpacity: AnimatedNumber;
+  markOpacity: AnimatedNumber;
+  /** The finished mark shows behind the bolt's front, the whole b ahead of it. */
+  sweepBehind: SweepEdge;
+  sweepAhead: SweepEdge;
+  wordOpacity: AnimatedNumber;
+  wordOffsetY: AnimatedNumber;
+}
+
+export interface SplashIntroCues {
+  /** The bolt lands. */
+  onStrike: () => void;
+  /** The tile bursts open onto the app. */
+  onBurst: () => void;
 }
 
 export interface SplashIntroMotion {
-  fan: readonly FanCardMotion[];
-  sway: Animated.Value;
-  cardsOpacity: Animated.Value;
+  introClock: Animated.Value;
+  exitClock: Animated.Value;
   layerOpacity: Animated.Value;
+  pose: SplashPose;
   /** Does nothing once the intro has started or the exit has begun. */
   startIntro: (isReduceMotionEnabled: boolean) => void;
-  /** Starts the fade at once; cards still flying land within the catch-up. */
+  /** Bursts on the strike's grid once the intro has landed; with Reduce Motion, fades. */
   exit: (onExited: () => void) => void;
   stop: () => void;
 }
 
-const LAST_DEAL_STEP = Math.max(...SPLASH_FAN.map((card) => card.dealStep));
-const FAN_CARD_MS = SPLASH_FAN_MS - SPLASH_FAN_STAGGER_MS * LAST_DEAL_STEP;
-const SWAY_EASING = Easing.inOut(Easing.sin);
+const STRIKE = strikeTiming();
+const BURST = burstTiming();
+const SWEEP_SEAM_PT = SPLASH_MARK_SCALE * SPLASH_SWEEP.seam;
 
-function swayTo(value: Animated.Value, toValue: number, duration: number) {
-  return Animated.timing(value, { toValue, duration, easing: SWAY_EASING, useNativeDriver: true });
+function follow(
+  clock: Animated.Value,
+  curve: (time: number) => number,
+  durationMs: number,
+  breaks: readonly number[] = [],
+): Animated.AnimatedInterpolation<number> {
+  return clock.interpolate({ ...sampleCurve(curve, durationMs, breaks), extrapolate: 'clamp' });
 }
 
-function dealCards(fan: readonly FanCardMotion[]): Animated.CompositeAnimation[] {
-  return fan.map(({ card, progress }) =>
-    Animated.timing(progress, {
-      toValue: 1,
-      duration: FAN_CARD_MS,
-      delay: card.dealStep * SPLASH_FAN_STAGGER_MS,
-      easing: Easing.out(Easing.cubic),
-      useNativeDriver: true,
-    }),
-  );
+function sweepEdge(edge: AnimatedNumber): SweepEdge {
+  return { edge, counterEdge: Animated.multiply(edge, -1) };
 }
 
-function catchUpCards(fan: readonly FanCardMotion[]): Animated.CompositeAnimation[] {
-  return fan.map(({ progress }) =>
-    Animated.timing(progress, {
-      toValue: 1,
-      duration: SPLASH_CATCH_UP_MS,
-      easing: Easing.out(Easing.quad),
-      useNativeDriver: true,
-    }),
-  );
+function createPose(introClock: Animated.Value, exitClock: Animated.Value): SplashPose {
+  const impactJump = [STRIKE.impact];
+  const followIntro = (curve: (time: number) => number, breaks: readonly number[] = []) =>
+    follow(introClock, curve, STRIKE.introEnd, breaks);
+  const followBurst = (curve: (time: number) => number) => follow(exitClock, curve, BURST.done);
+  const burstScale = followBurst((time) => burstPose(time).scale);
+  const front = followIntro(sweepFront);
+
+  return {
+    tileScaleX: Animated.multiply(followIntro((time) => strikeScale(time).x, impactJump), burstScale),
+    tileScaleY: Animated.multiply(followIntro((time) => strikeScale(time).y, impactJump), burstScale),
+    tileOpacity: followBurst((time) => burstPose(time).tileOpacity),
+    markOpacity: followBurst((time) => burstPose(time).markOpacity),
+    sweepBehind: sweepEdge(front),
+    sweepAhead: sweepEdge(Animated.add(front, -SWEEP_SEAM_PT)),
+    wordOpacity: Animated.multiply(
+      followIntro((time) => wordmarkPose(time).opacity),
+      followBurst((time) => burstPose(time).wordOpacity),
+    ),
+    wordOffsetY: followIntro((time) => wordmarkPose(time).offsetY),
+  };
+}
+
+function runClock(clock: Animated.Value, durationMs: number, delayMs = 0) {
+  return Animated.timing(clock, {
+    toValue: durationMs,
+    duration: durationMs,
+    delay: delayMs,
+    easing: Easing.linear,
+    useNativeDriver: true,
+  });
 }
 
 /**
- * The splash timeline, outside React so it survives re-renders: cards fan
- * out from behind the icon, sway while launch work runs, and the layer fades
- * as soon as the app is ready, catching up any card still moving. Nothing
- * here ever holds launch back.
+ * The splash timeline, outside React so it survives re-renders: a whole b
+ * takes the bolt on the half-beat, the wordmark lands on the beat, and once
+ * launch is ready the tile crouches and bursts open onto the app. The burst
+ * waits for the strike to land but never for anything else.
  */
-export function createSplashIntroMotion(): SplashIntroMotion {
-  const fan = SPLASH_FAN.map((card) => ({ card, progress: new Animated.Value(0) }));
-  const sway = new Animated.Value(0);
-  const cardsOpacity = new Animated.Value(1);
+export function createSplashIntroMotion(cues: SplashIntroCues): SplashIntroMotion {
+  const introClock = new Animated.Value(0);
+  const exitClock = new Animated.Value(0);
   const layerOpacity = new Animated.Value(1);
+  const pose = createPose(introClock, exitClock);
+  const timers = new Set<ReturnType<typeof setTimeout>>();
+  const running = new Set<Animated.CompositeAnimation>();
   let phase: SplashPhase = 'held';
-  let running: Animated.CompositeAnimation | null = null;
+  let startedAt = 0;
+  let isReduced = false;
+
+  function cueAt(delayMs: number, cue: () => void) {
+    const timer = setTimeout(() => {
+      timers.delete(timer);
+      cue();
+    }, delayMs);
+    timers.add(timer);
+  }
 
   function run(animation: Animated.CompositeAnimation, onFinished?: () => void) {
-    running = animation;
+    running.add(animation);
     animation.start(({ finished }) => {
+      running.delete(animation);
       if (finished) {
         onFinished?.();
       }
     });
-  }
-
-  function showAtRest() {
-    phase = 'holding';
-    fan.forEach(({ progress }) => progress.setValue(1));
-    cardsOpacity.setValue(0);
-    run(
-      Animated.timing(cardsOpacity, {
-        toValue: 1,
-        duration: SPLASH_REDUCED_FADE_IN_MS,
-        useNativeDriver: true,
-      }),
-    );
-  }
-
-  function holdWithSway() {
-    if (phase !== 'fanning') {
-      return;
-    }
-
-    phase = 'holding';
-    run(
-      Animated.loop(
-        Animated.sequence([
-          swayTo(sway, 1, SPLASH_SWAY_HALF_PERIOD_MS),
-          swayTo(sway, 0, SPLASH_SWAY_HALF_PERIOD_MS),
-        ]),
-      ),
-    );
   }
 
   function startIntro(isReduceMotionEnabled: boolean) {
@@ -118,13 +146,39 @@ export function createSplashIntroMotion(): SplashIntroMotion {
       return;
     }
 
+    startedAt = Date.now();
+    isReduced = isReduceMotionEnabled;
     if (isReduceMotionEnabled) {
-      showAtRest();
+      introClock.setValue(STRIKE.introEnd);
+      phase = 'resting';
       return;
     }
 
-    phase = 'fanning';
-    run(Animated.parallel(dealCards(fan)), holdWithSway);
+    phase = 'striking';
+    cueAt(STRIKE.impact, cues.onStrike);
+    run(runClock(introClock, STRIKE.introEnd), () => {
+      if (phase === 'striking') {
+        phase = 'resting';
+      }
+    });
+  }
+
+  function fadeOut(onExited: () => void) {
+    run(
+      Animated.timing(layerOpacity, {
+        toValue: 0,
+        duration: SPLASH_EXIT_FADE_MS,
+        easing: Easing.in(Easing.quad),
+        useNativeDriver: true,
+      }),
+      onExited,
+    );
+  }
+
+  function burst(onExited: () => void) {
+    const delay = burstDelay(Date.now() - startedAt);
+    cueAt(delay + BURST.growStart, cues.onBurst);
+    run(runClock(exitClock, BURST.done, delay), onExited);
   }
 
   function exit(onExited: () => void) {
@@ -132,28 +186,20 @@ export function createSplashIntroMotion(): SplashIntroMotion {
       return;
     }
 
-    if (phase === 'fanning') {
-      running?.stop();
-      Animated.parallel(catchUpCards(fan)).start();
-    }
-
+    const hasStruck = phase !== 'held';
     phase = 'exiting';
-    // Eased in, so the layer stays mostly opaque while caught-up cards land.
-    Animated.timing(layerOpacity, {
-      toValue: 0,
-      duration: SPLASH_EXIT_FADE_MS,
-      easing: Easing.in(Easing.quad),
-      useNativeDriver: true,
-    }).start(onExited);
+    if (isReduced || !hasStruck) {
+      fadeOut(onExited);
+      return;
+    }
+    burst(onExited);
   }
 
-  return {
-    fan,
-    sway,
-    cardsOpacity,
-    layerOpacity,
-    startIntro,
-    exit,
-    stop: () => running?.stop(),
-  };
+  function stop() {
+    timers.forEach(clearTimeout);
+    timers.clear();
+    running.forEach((animation) => animation.stop());
+  }
+
+  return { introClock, exitClock, layerOpacity, pose, startIntro, exit, stop };
 }

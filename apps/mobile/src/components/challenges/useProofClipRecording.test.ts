@@ -91,13 +91,16 @@ function wrapper({ children }: { children: ReactNode }) {
 
 async function renderArmed(getRepCount: () => number, hookContext = context) {
   const rendered = renderHook(() => useProofClipRecording(hookContext, getRepCount), { wrapper });
+  act(() => {
+    rendered.result.current.toggleRecordProof(true);
+  });
   await waitFor(() => expect(rendered.result.current.recordProof).toBe(true));
   return rendered;
 }
 
 async function startRecording(result: { current: ReturnType<typeof useProofClipRecording> }) {
   act(() => {
-    result.current.armForCounting();
+    result.current.armForCounting(true);
   });
   await waitFor(() => expect(result.current.status).toBe('recording'));
 }
@@ -153,7 +156,7 @@ describe('useProofClipRecording', () => {
       expect.objectContaining({
         code: 'ABCD-EFG',
         maxDurationSeconds: 3_600,
-        bitRate: 5_000_000,
+        bitRate: 3_000_000,
         frameRate: 30,
         width: 1080,
         height: 1920,
