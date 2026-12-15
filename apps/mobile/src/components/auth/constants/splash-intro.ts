@@ -20,11 +20,12 @@ export const SPLASH_BEAT_MS = 60000 / 128;
 /** When each part of the strike lands, in beats after the native splash hides. */
 export const SPLASH_STRIKE_BEATS = {
   /** The whole b is only seen for the crouch before the bolt starts. */
-  slashStart: 0.18,
-  impact: 0.5,
-  wordStart: 1,
+  slashStart: 0.05,
+  /** Early enough that the hit lands before the native fade is fully gone. */
+  impact: 0.28,
+  wordStart: 0.9,
   /** After this the icon rests until launch is ready. */
-  introEnd: 1.75,
+  introEnd: 1.55,
 } as const;
 
 export const SPLASH_CROUCH_SCALE = 0.96;

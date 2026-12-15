@@ -21,13 +21,15 @@ const BURST = burstTiming();
 const HALF_BEAT = SPLASH_BEAT_MS / 2;
 
 describe('strike timing', () => {
-  it('starts the bolt within a tenth of a second, so the whole b is barely seen', () => {
-    expect(STRIKE.slashStart).toBeLessThan(100);
+  it('starts the bolt almost at once, so the whole b is barely seen', () => {
+    expect(STRIKE.slashStart).toBeLessThan(40);
   });
 
-  it('lands the bolt on the half-beat and the wordmark on the beat', () => {
-    expect(STRIKE.impact).toBeCloseTo(HALF_BEAT);
-    expect(STRIKE.wordStart).toBeCloseTo(SPLASH_BEAT_MS);
+  it('lands the bolt well before the half-beat, with the wordmark just after', () => {
+    expect(STRIKE.impact).toBeLessThan(HALF_BEAT);
+    expect(STRIKE.impact).toBeGreaterThan(STRIKE.slashStart);
+    expect(STRIKE.wordStart).toBeGreaterThan(STRIKE.impact);
+    expect(STRIKE.wordStart).toBeLessThan(SPLASH_BEAT_MS);
   });
 });
 

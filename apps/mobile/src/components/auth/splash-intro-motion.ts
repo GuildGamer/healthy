@@ -108,9 +108,9 @@ function runClock(clock: Animated.Value, durationMs: number, delayMs = 0) {
 
 /**
  * The splash timeline, outside React so it survives re-renders: a whole b
- * takes the bolt on the half-beat, the wordmark lands on the beat, and once
- * launch is ready the tile crouches and bursts open onto the app. The burst
- * waits for the strike to land but never for anything else.
+ * takes the bolt early, the wordmark lands just after, and once launch is
+ * ready the tile crouches and bursts open onto the app. The burst waits for
+ * the strike to land but never for anything else.
  */
 export function createSplashIntroMotion(cues: SplashIntroCues): SplashIntroMotion {
   const introClock = new Animated.Value(0);
