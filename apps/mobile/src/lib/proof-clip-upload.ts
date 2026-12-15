@@ -1,9 +1,9 @@
 import type { ProofClipAudience } from '@product/client';
 import type { MeOutput } from '@product/contract';
 import {
+  createUploadTask,
   FileSystemSessionType,
   FileSystemUploadType,
-  uploadAsync,
 } from 'expo-file-system/legacy';
 import { apiClient } from '@/lib/api';
 import { defaultProofClipLimits } from '@/lib/proof-clip-limits-cache';
@@ -21,6 +21,8 @@ export type UploadProofClipInput = {
   postToGroup?: boolean;
   /** From `/me` when available; defaults to contract defaults. */
   limits?: MeOutput['proofClipLimits'];
+  /** 0–1 while the video PUT is in flight. */
+  onUploadProgress?: (progress: number) => void;
 };
 
 /**
@@ -61,7 +63,7 @@ export async function uploadProofClip(input: UploadProofClipInput): Promise<void
     postToGroup: input.postToGroup === true,
   });
 
-  await putVideoFromDisk(local.fileUri, urls.video.url, urls.video.headers);
+  await putVideoFromDisk(local.fileUri, urls.video.url, urls.video.headers, input.onUploadProgress);
 
   if (urls.poster && poster) {
     const putPoster = await fetch(urls.poster.url, {
@@ -116,16 +118,31 @@ async function putVideoFromDisk(
   fileUri: string,
   uploadUrl: string,
   headers: Record<string, string>,
+  onProgress?: (progress: number) => void,
 ): Promise<void> {
-  const result = await uploadAsync(uploadUrl, fileUri, {
-    httpMethod: 'PUT',
-    headers,
-    uploadType: FileSystemUploadType.BINARY_CONTENT,
-    sessionType: FileSystemSessionType.FOREGROUND,
-  });
-  if (result.status < 200 || result.status >= 300) {
+  const task = createUploadTask(
+    uploadUrl,
+    fileUri,
+    {
+      httpMethod: 'PUT',
+      headers,
+      uploadType: FileSystemUploadType.BINARY_CONTENT,
+      sessionType: FileSystemSessionType.FOREGROUND,
+    },
+    onProgress
+      ? ({ totalBytesSent, totalBytesExpectedToSend }) => {
+          if (totalBytesExpectedToSend > 0) {
+            onProgress(totalBytesSent / totalBytesExpectedToSend);
+          }
+        }
+      : undefined,
+  );
+
+  const result = await task.uploadAsync();
+  if (!result || result.status < 200 || result.status >= 300) {
     throw new Error('Could not upload the clip. Try again.');
   }
+  onProgress?.(1);
 }
 
 /** The poster is optional: a missing or oversized one never blocks the clip. */

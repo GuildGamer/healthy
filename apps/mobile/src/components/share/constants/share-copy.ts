@@ -10,4 +10,5 @@ export const SHARE_DEST_COPY = {
   challenge: 'Challenge',
   sheetTitle: 'Share',
   copiedLink: 'Link copied.',
+  sent: 'Sent',
 } as const;

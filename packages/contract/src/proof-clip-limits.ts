@@ -1,18 +1,19 @@
 /**
  * Validation bounds for proof-clip encoder settings returned from the API.
+ * Upper bounds are the share profile — env may only tighten (never 4K / fat bitrates).
  */
 export const PROOF_CLIP_ENCODING_BIT_RATE_MIN = 1;
-/** ~200 Mbps — far above typical phone encodes; caps unreasonable typos. */
-export const PROOF_CLIP_ENCODING_BIT_RATE_MAX = 200_000_000;
+/** Share-friendly ceiling; matches {@link PROOF_CLIP_DEFAULT_BIT_RATE}. */
+export const PROOF_CLIP_ENCODING_BIT_RATE_MAX = 3_000_000;
 
 export const PROOF_CLIP_ENCODING_FRAME_RATE_MIN = 1;
-export const PROOF_CLIP_ENCODING_FRAME_RATE_MAX = 120;
+export const PROOF_CLIP_ENCODING_FRAME_RATE_MAX = 30;
 
-/** Even dimensions; min keeps tiny matrices out; max is 4K portrait. */
+/** Even dimensions; min keeps tiny matrices out; max is 1080p portrait. */
 export const PROOF_CLIP_ENCODING_WIDTH_MIN = 256;
-export const PROOF_CLIP_ENCODING_WIDTH_MAX = 2160;
+export const PROOF_CLIP_ENCODING_WIDTH_MAX = 1080;
 export const PROOF_CLIP_ENCODING_HEIGHT_MIN = 256;
-export const PROOF_CLIP_ENCODING_HEIGHT_MAX = 3840;
+export const PROOF_CLIP_ENCODING_HEIGHT_MAX = 1920;
 
 /**
  * Hard caps for upload size and duration. Defaults are generous so production

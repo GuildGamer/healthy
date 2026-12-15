@@ -6,6 +6,7 @@ import {
   ordinal,
   runLabel,
   shareDayMessage,
+  streakMilestoneLine,
   streakSentence,
   tallyLabel,
   weeklyRankLabel,
@@ -105,9 +106,19 @@ describe('groupMoveActivity', () => {
   });
 });
 
+describe('streakMilestoneLine', () => {
+  it('names the big streak days', () => {
+    expect(streakMilestoneLine(7)).toBe('One week straight.');
+    expect(streakMilestoneLine(30)).toBe('Thirty days.');
+    expect(streakMilestoneLine(100)).toBe('A hundred days.');
+    expect(streakMilestoneLine(8)).toBeNull();
+  });
+});
+
 describe('streakSentence', () => {
   it('only speaks once there is a run to speak of', () => {
-    expect(streakSentence(7)).toBe('7 days in a row.');
+    expect(streakSentence(8)).toBe('8 days in a row.');
+    expect(streakSentence(7)).toBe('One week straight.');
     expect(streakSentence(1)).toBeNull();
   });
 });

@@ -12,11 +12,19 @@ interface DeckCountMeasureProps {
   fill: number;
   /** The card's tone; Clinic white uses it for the numeral and the bar. */
   tone: string;
+  withDoneHaptic?: boolean;
   testID?: string;
 }
 
 /** The big numeral at the foot of a card, with the bar under it. */
-export function DeckCountMeasure({ value, of, fill, tone, testID }: DeckCountMeasureProps) {
+export function DeckCountMeasure({
+  value,
+  of,
+  fill,
+  tone,
+  withDoneHaptic = true,
+  testID,
+}: DeckCountMeasureProps) {
   const theme = useTheme();
   const styles = useThemedStyles(createStyles);
   const isClinicWhite = theme.deckCards.hasToneRail;
@@ -36,7 +44,7 @@ export function DeckCountMeasure({ value, of, fill, tone, testID }: DeckCountMea
           doneColor={theme.colors.primary}
           fill={clamped}
           withHaptics
-          withDoneHaptic={clamped >= 1}
+          withDoneHaptic={withDoneHaptic && clamped >= 1}
         />
       </View>
     </View>

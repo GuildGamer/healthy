@@ -45,9 +45,16 @@ describe('readEnvironment', () => {
     });
   });
 
-  it('refuses an absurd proof-clip bitrate', () => {
-    expect(() => readEnvironment({ PROOF_CLIP_BIT_RATE: '250000000' })).toThrow(
+  it('refuses a proof-clip bitrate above the share ceiling', () => {
+    expect(() => readEnvironment({ PROOF_CLIP_BIT_RATE: '3000001' })).toThrow(
       /PROOF_CLIP_BIT_RATE/,
+    );
+  });
+
+  it('refuses 4K proof-clip dimensions', () => {
+    expect(() => readEnvironment({ PROOF_CLIP_WIDTH: '2160' })).toThrow(/PROOF_CLIP_WIDTH/);
+    expect(() => readEnvironment({ PROOF_CLIP_HEIGHT: '3840' })).toThrow(
+      /PROOF_CLIP_HEIGHT/,
     );
   });
 

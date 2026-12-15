@@ -87,10 +87,19 @@ export function BuildUpFill({
     playedDone.current = false;
   }, [clamped, done, progress, reduceMotion, swell, withDoneHaptic, withHaptics]);
 
-  const fillStyle = useAnimatedStyle(() => ({
-    transform: [{ scaleX: progress.value }, { scaleY: swell.value }],
-    backgroundColor: interpolateColor(done.value, [0, 1], [color, endColor]),
-  }));
+  const fillStyle = useAnimatedStyle(() => {
+    // scaleX is centred by default; shift so the bar grows from the left.
+    const scaleX = progress.value;
+    return {
+      transform: [
+        { translateX: -50 },
+        { scaleX },
+        { translateX: 50 },
+        { scaleY: swell.value },
+      ],
+      backgroundColor: interpolateColor(done.value, [0, 1], [color, endColor]),
+    };
+  });
 
   const tickStyle = useAnimatedStyle(() => ({
     opacity: done.value,
@@ -116,7 +125,6 @@ const styles = StyleSheet.create({
     width: '100%',
     height: '100%',
     borderRadius: 999,
-    transformOrigin: 'left center',
   },
   tick: {
     position: 'absolute',

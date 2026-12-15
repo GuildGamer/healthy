@@ -94,6 +94,14 @@ jest.mock('@/components/matches/share-destination', () => ({
   openShareDestination: jest.fn(async () => undefined),
 }));
 
+jest.mock('@/lib/use-reduce-motion', () => ({
+  useReduceMotion: () => true,
+}));
+
+jest.mock('@/lib/haptics', () => ({
+  playDoneHaptic: jest.fn(async () => undefined),
+}));
+
 const testSafeAreaMetrics: Metrics = {
   frame: { x: 0, y: 0, width: 390, height: 844 },
   insets: { top: 47, left: 0, right: 0, bottom: 34 },
@@ -288,7 +296,10 @@ describe('ChallengeSuccessScreen share card', () => {
     expect(screen.getByText('Done')).toBeOnTheScreen();
     expect(screen.getByTestId('share-brand-lockup')).toBeOnTheScreen();
     expect(screen.getByLabelText('Beatset')).toBeOnTheScreen();
-    expect(await screen.findByText('12 days running')).toBeOnTheScreen();
+    const runLine = await screen.findByTestId('share-poster-run-line');
+    expect(runLine).toBeOnTheScreen();
+    expect(screen.getByText('12')).toBeOnTheScreen();
+    expect(screen.getByText(' days running')).toBeOnTheScreen();
     expect(screen.queryByText('+40')).toBeNull();
     expect(screen.queryByText('points')).toBeNull();
     expect(screen.getByTestId('challenge-success-share')).toBeOnTheScreen();
@@ -340,8 +351,9 @@ describe('ChallengeSuccessScreen share card', () => {
       currentStreakDays: 40,
     });
 
-    expect(await screen.findByText('5 days running')).toBeOnTheScreen();
-    expect(screen.queryByText('40 days running')).toBeNull();
+    expect(await screen.findByTestId('share-poster-run-line')).toBeOnTheScreen();
+    expect(screen.getByText('5')).toBeOnTheScreen();
+    expect(screen.queryByText('40')).toBeNull();
     expect(apiClient.getActivityRun).toHaveBeenCalledWith({ userChallengeId: 'uc-gym' });
   });
 
@@ -355,7 +367,7 @@ describe('ChallengeSuccessScreen share card', () => {
     });
 
     await waitFor(() => {
-      expect(screen.queryByText('12 days running')).toBeNull();
+      expect(screen.queryByTestId('share-poster-run-line')).toBeNull();
     });
   });
 

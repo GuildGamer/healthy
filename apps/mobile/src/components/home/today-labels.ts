@@ -86,9 +86,25 @@ export function minutesAgoLabel(at: string, now: Date): string {
   return `${Math.floor(minutes / MINUTES_PER_HOUR)} h ago`;
 }
 
+const STREAK_MILESTONE_COPY: Record<number, string> = {
+  7: 'One week straight.',
+  30: 'Thirty days.',
+  100: 'A hundred days.',
+};
+
+/** Milestone line on the day-done card; null when today is not a milestone. */
+export function streakMilestoneLine(streakDays: number): string | null {
+  return STREAK_MILESTONE_COPY[streakDays] ?? null;
+}
+
 export function streakSentence(streakDays: number): string | null {
   if (streakDays <= 1) {
     return null;
+  }
+
+  const milestone = streakMilestoneLine(streakDays);
+  if (milestone) {
+    return milestone;
   }
 
   return `${streakDays} days in a row.`;

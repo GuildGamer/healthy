@@ -1,10 +1,27 @@
 import { fontSize, fontWeight, radii, spacing } from '@product/brand';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import Animated from 'react-native-reanimated';
+import {
+  Confetti,
+  RollingNumber,
+  useCountUp,
+  usePop,
+} from '@/components/celebration';
 import { DeckButton, DeckCardFrame, DeckEyebrow } from '@/components/deck';
 import type { HealthTip } from '@/components/tips';
+import { playMilestoneHaptic } from '@/lib/haptics';
+import { playSound } from '@/lib/sound';
+import { useReduceMotion } from '@/lib/use-reduce-motion';
 import { type Theme, useTheme, useThemedStyles } from '@/theme';
 import { TODAY_COPY } from './constants/today-copy';
-import { ordinal, positionLabel, weeklyRankLabel } from './today-labels';
+import {
+  ordinal,
+  positionLabel,
+  streakMilestoneLine,
+  streakSentence,
+  weeklyRankLabel,
+} from './today-labels';
 
 interface DayDoneCardProps {
   weekday: string;
@@ -14,7 +31,7 @@ interface DayDoneCardProps {
   weeklyRank: number | null;
   /** This week's rank before today's points, to say how far today moved it. */
   weeklyRankAtDayStart: number | null;
-  streakLine: string | null;
+  streakDays: number;
   tomorrowTip: HealthTip | null;
   onShare: () => void;
 }
@@ -27,62 +44,144 @@ export function DayDoneCard({
   pointsToday,
   weeklyRank,
   weeklyRankAtDayStart,
-  streakLine,
+  streakDays,
   tomorrowTip,
   onShare,
 }: DayDoneCardProps) {
   const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
+  const reduceMotion = useReduceMotion();
+  const playedMoment = useRef(false);
+  const [confettiKey, setConfettiKey] = useState(0);
+  const pointsDisplay = useCountUp({ to: pointsToday, withHaptics: false });
+  const streakMilestone = streakMilestoneLine(streakDays);
+  const streakLine = streakSentence(streakDays);
+  const streakAtDayStart = Math.max(0, streakDays - 1);
+  const streakPopStyle = usePop(streakDays > streakAtDayStart ? 1 : 0);
+
+  const [rankDisplay, setRankDisplay] = useState(
+    weeklyRankAtDayStart ?? weeklyRank ?? 0,
+  );
+  const [cardOrigin, setCardOrigin] = useState({ x: 0, y: 0 });
+
+  useEffect(() => {
+    if (playedMoment.current) {
+      return;
+    }
+
+    playedMoment.current = true;
+    void playMilestoneHaptic();
+    void playSound('day');
+    if (!reduceMotion) {
+      setConfettiKey((key) => key + 1);
+    }
+  }, [reduceMotion]);
+
+  useEffect(() => {
+    if (weeklyRank === null) {
+      return;
+    }
+
+    const frame = requestAnimationFrame(() => setRankDisplay(weeklyRank));
+    return () => cancelAnimationFrame(frame);
+  }, [weeklyRank]);
+
+  const confettiColors = streakMilestone
+    ? [colors.streak, colors.primary]
+    : [colors.primary, colors.accent];
 
   return (
-    <DeckCardFrame
-      fill={colors.surface}
-      footer={
-        <View style={styles.action}>
-          <DeckButton
-            glyph="share"
-            label={TODAY_COPY.shareDay}
-            onPress={onShare}
-            testID="home-day-done-share"
-          />
-        </View>
-      }
-      testID="home-day-done"
+    <View
+      onLayout={(event) => {
+        const { width, height } = event.nativeEvent.layout;
+        setCardOrigin({ x: width / 2, y: Math.min(height * 0.35, 120) });
+      }}
     >
-      <View style={styles.head}>
-        <DeckEyebrow corner={positionLabel(completedCount, totalCount)} label={weekday} />
-        <Text numberOfLines={2} style={styles.title}>
-          {TODAY_COPY.dayDoneTitle}
-        </Text>
-        {streakLine ? <Text style={styles.sub}>{streakLine}</Text> : null}
-      </View>
-      <View style={styles.earned}>
-        <EarnedTile label={TODAY_COPY.pointsTodayLabel} value={`+${pointsToday}`} />
-        {weeklyRank !== null ? (
-          <EarnedTile
-            label={weeklyRankLabel(weeklyRank, weeklyRankAtDayStart)}
-            value={ordinal(weeklyRank)}
-          />
-        ) : null}
-      </View>
-      {tomorrowTip ? (
-        <View style={styles.tomorrow}>
-          <Text style={styles.tomorrowLabel}>{TODAY_COPY.tomorrowLabel.toUpperCase()}</Text>
-          <Text numberOfLines={2} style={styles.tomorrowText}>
-            {tomorrowTip.title}
+      <Confetti
+        burstKey={confettiKey}
+        colors={confettiColors}
+        origin={cardOrigin}
+        testID="home-day-done-confetti"
+      />
+      <DeckCardFrame
+        fill={colors.surface}
+        footer={
+          <View style={styles.action}>
+            <DeckButton
+              glyph="share"
+              label={TODAY_COPY.shareDay}
+              onPress={onShare}
+              testID="home-day-done-share"
+            />
+          </View>
+        }
+        testID="home-day-done"
+      >
+        <View style={styles.head}>
+          <DeckEyebrow corner={positionLabel(completedCount, totalCount)} label={weekday} />
+          <Text numberOfLines={2} style={styles.title}>
+            {TODAY_COPY.dayDoneTitle}
           </Text>
+          {streakLine ? (
+            <Animated.View style={streakPopStyle}>
+              {streakMilestone ? (
+                <Text style={[styles.sub, styles.streakMilestone]}>{streakMilestone}</Text>
+              ) : streakDays > streakAtDayStart ? (
+                <View style={styles.streakRow}>
+                  <RollingNumber format={String} style={styles.sub} value={streakDays} />
+                  <Text style={styles.sub}> days in a row.</Text>
+                </View>
+              ) : (
+                <Text style={styles.sub}>{streakLine}</Text>
+              )}
+            </Animated.View>
+          ) : null}
         </View>
-      ) : null}
-    </DeckCardFrame>
+        <View style={styles.earned}>
+          <EarnedTile
+            label={TODAY_COPY.pointsTodayLabel}
+            value={`+${pointsDisplay}`}
+            testID="home-day-done-points"
+          />
+          {weeklyRank !== null ? (
+            <EarnedTile
+              label={weeklyRankLabel(weeklyRank, weeklyRankAtDayStart)}
+              testID="home-day-done-rank"
+              value={<RollingNumber format={ordinal} style={styles.tileValue} value={rankDisplay} />}
+            />
+          ) : null}
+        </View>
+        {tomorrowTip ? (
+          <View style={styles.tomorrow}>
+            <Text style={styles.tomorrowLabel}>{TODAY_COPY.tomorrowLabel.toUpperCase()}</Text>
+            <Text numberOfLines={2} style={styles.tomorrowText}>
+              {tomorrowTip.title}
+            </Text>
+          </View>
+        ) : null}
+      </DeckCardFrame>
+    </View>
   );
 }
 
-function EarnedTile({ value, label }: { value: string; label: string }) {
+function EarnedTile({
+  value,
+  label,
+  testID,
+}: {
+  value: string | ReactNode;
+  label: string;
+  testID?: string;
+}) {
   const styles = useThemedStyles(createStyles);
 
   return (
-    <View style={styles.tile}>
-      <Text style={styles.tileValue}>{value}</Text>
+    <View style={styles.tile} testID={testID}>
+      {typeof value === 'string' ? (
+        <Text style={styles.tileValue}>{value}</Text>
+      ) : (
+        <View>{value}</View>
+      )}
       <Text style={styles.tileLabel}>{label}</Text>
     </View>
   );
@@ -105,6 +204,15 @@ const createStyles = (theme: Theme) =>
     sub: {
       color: theme.colors.muted,
       fontSize: 15,
+      marginTop: spacing.sm,
+    },
+    streakMilestone: {
+      color: theme.colors.streak,
+      fontWeight: fontWeight.semibold,
+    },
+    streakRow: {
+      flexDirection: 'row',
+      alignItems: 'baseline',
       marginTop: spacing.sm,
     },
     earned: {

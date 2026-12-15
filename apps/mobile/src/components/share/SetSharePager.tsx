@@ -29,6 +29,7 @@ import { SharePage } from './SharePage';
 import { ShareDestinationSheet } from './ShareDestinationSheet';
 import { SHARE_SWATCH_BAND_HEIGHT, swatchFadeRange, type SetSharePage } from './set-share-layout';
 import type { SetShareClipMedia } from './types/set-share-clip-media';
+import { ShareSentPill } from './ShareSentPill';
 import { useShareDestinations } from './useShareDestinations';
 
 export type { SetSharePage } from './set-share-layout';
@@ -317,10 +318,12 @@ export function SetSharePager({
         {messages}
         <DeckButton
           disabled={destinationsDisabled || destinations.isBusy}
+          glyph="share"
           label={SHARE_COPY.share}
           onPress={() => void onSharePress()}
           testID="set-share-open"
         />
+        <ShareSentPill visible={destinations.showSentPill} />
         {footer}
       </View>
       {sheetPayload ? (

@@ -1,5 +1,5 @@
 import { fontSize, spacing } from '@product/brand';
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { InteractionManager, StyleSheet, Text, View } from 'react-native';
 import { DeckSheetModal } from '@/components/deck';
 import {
@@ -8,7 +8,9 @@ import {
   type SharePayload,
 } from '@/components/matches/share-destination';
 import { type Theme, useThemedStyles } from '@/theme';
+import { playTapHaptic } from '@/lib/haptics';
 import { SHARE_DEST_COPY } from './constants/share-copy';
+import { ShareSentPill } from './ShareSentPill';
 import { ShareDestinationRow, type ShareDestinationSelectId } from './ShareDestinationRow';
 
 type ShareDestinationSheetProps = {
@@ -50,6 +52,7 @@ export function ShareDestinationSheet({
     showCopy === undefined ? Boolean(payload.inviteUrl?.trim()) : showCopy;
   /** Ignore a second tap while the first destination is still opening. */
   const isOpening = useRef(false);
+  const [showSentPill, setShowSentPill] = useState(false);
 
   async function onSelect(id: ShareDestinationSelectId) {
     if (id === 'challenge') {
@@ -71,6 +74,11 @@ export function ShareDestinationSheet({
       await waitUntilModalCanYield();
       await openShareDestination(id as ShareDestinationId, nextPayload);
       onShared?.(id as ShareDestinationId);
+      if (id !== 'copy') {
+        void playTapHaptic();
+        setShowSentPill(true);
+        setTimeout(() => setShowSentPill(false), 1800);
+      }
     } catch {
       // Cancel and share failures must leave the share screen usable.
     } finally {
@@ -91,6 +99,7 @@ export function ShareDestinationSheet({
           showChallenge={showChallenge}
           showCopy={copyVisible}
         />
+        <ShareSentPill visible={showSentPill} />
       </View>
     </DeckSheetModal>
   );

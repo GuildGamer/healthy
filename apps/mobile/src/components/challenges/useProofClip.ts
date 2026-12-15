@@ -1,7 +1,8 @@
 import type { ProofClipAudience } from '@product/client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { type Href, useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { playDoneHaptic } from '@/lib/haptics';
 import { Alert } from 'react-native';
 import * as Sharing from 'expo-sharing';
 import { shareWithTracking, trackEvent } from '@/lib/analytics';
@@ -45,6 +46,8 @@ export function useProofClip(
   const [statusLine, setStatusLine] = useState<string | null>(null);
   const [audience, setAudienceState] = useState<ProofClipAudience>(initialAudience);
   const [hasUploaded, setHasUploaded] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
+  const playedUploadDone = useRef(false);
   const [wasDiscarded, setWasDiscarded] = useState(false);
   const [allowSendWithoutCheck, setAllowSendWithoutCheck] = useState(false);
   const localQuery = useQuery({
@@ -93,13 +96,16 @@ export function useProofClip(
       return true;
     }
     try {
+      setUploadProgress(0);
       await uploadProofClip({
         clipId,
         audience,
         postToGroup,
         limits: proofClipLimits,
+        onUploadProgress: (progress) => setUploadProgress(progress),
       });
       setHasUploaded(true);
+      setUploadProgress(null);
       await markLocalProofClipPendingUpload(clipId, null);
       return true;
     } catch {
@@ -276,6 +282,15 @@ export function useProofClip(
     router.push(proofClipHref(clipId));
   }
 
+  useEffect(() => {
+    if (!hasUploaded || playedUploadDone.current) {
+      return;
+    }
+
+    playedUploadDone.current = true;
+    void playDoneHaptic();
+  }, [hasUploaded]);
+
   return {
     clip,
     isLoading,
@@ -286,6 +301,7 @@ export function useProofClip(
     audience,
     setAudience,
     hasUploaded,
+    uploadProgress,
     allowSendWithoutCheck,
     isGroup,
     primaryLabel: isGroup ? POSE_COPY.proofPostToGroup : POSE_COPY.proofSend,

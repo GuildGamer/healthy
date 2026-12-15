@@ -87,6 +87,6 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   layer: {
-    // Stack both values in the same slot so the roll stays put.
+    // Second line sits on top of the first so the roll stays in one slot.
   },
 });

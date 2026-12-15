@@ -1,6 +1,17 @@
 import type { DeckCardTones } from '@product/brand';
 import { fontWeight } from '@product/brand';
+import { useEffect } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withRepeat,
+  withSequence,
+  withTiming,
+} from 'react-native-reanimated';
+import { useBump } from '@/components/celebration';
+import { useReduceMotion } from '@/lib/use-reduce-motion';
 import { Glyph } from '@/components/icons';
 import { initialsFor } from '@/components/profile/ProfileAvatar';
 import { type Theme, useTheme, useThemedStyles } from '@/theme';
@@ -30,6 +41,10 @@ interface GroupFaceProps {
   isRinged?: boolean;
   /** Draws a ring in the page colour, so overlapping faces stay apart. */
   hasEdge?: boolean;
+  /** Fires a short press scale when incremented. */
+  bumpKey?: number;
+  /** Fires a double pulse when incremented. */
+  pulseKey?: number;
   onPress?: () => void;
   accessibilityLabel?: string;
   testID?: string;
@@ -56,12 +71,16 @@ export function GroupFace({
   badge = null,
   isRinged = false,
   hasEdge = false,
+  bumpKey = 0,
+  pulseKey = 0,
   onPress,
   accessibilityLabel,
   testID,
 }: GroupFaceProps) {
   const theme = useTheme();
   const styles = useThemedStyles(createStyles);
+  const bumpStyle = useBump(bumpKey);
+  const pulseStyle = useFacePulse(pulseKey);
   const isLit = look === 'lit';
   const circle = { width: size, height: size, borderRadius: size / 2 };
 
@@ -99,8 +118,12 @@ export function GroupFace({
     face
   );
 
+  const animated = (
+    <Animated.View style={[bumpStyle, pulseStyle]}>{ringed}</Animated.View>
+  );
+
   if (!onPress) {
-    return ringed;
+    return animated;
   }
 
   return (
@@ -110,9 +133,35 @@ export function GroupFace({
       hitSlop={6}
       onPress={onPress}
     >
-      {ringed}
+      {animated}
     </Pressable>
   );
+}
+
+function useFacePulse(trigger: number) {
+  const reduceMotion = useReduceMotion();
+  const pulse = useSharedValue(0);
+
+  useEffect(() => {
+    if (reduceMotion || trigger <= 0) {
+      pulse.value = 0;
+      return;
+    }
+
+    pulse.value = 0;
+    pulse.value = withRepeat(
+      withSequence(
+        withTiming(1, { duration: 160, easing: Easing.out(Easing.quad) }),
+        withTiming(0, { duration: 160, easing: Easing.in(Easing.quad) }),
+      ),
+      2,
+      false,
+    );
+  }, [pulse, reduceMotion, trigger]);
+
+  return useAnimatedStyle(() => ({
+    transform: [{ scale: 1 + 0.06 * pulse.value }],
+  }));
 }
 
 function FaceBadgeMark({ badge, size }: { badge: FaceBadge; size: number }) {

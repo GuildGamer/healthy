@@ -2,7 +2,8 @@ import type { CompleteChallengeOutput, MatchMetric, TodayChallenge } from '@prod
 import { isPoseMetric, MATCH_METRIC_MEASURE } from '@product/contract/match-board';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import { type ComponentType, useCallback, useEffect, useRef, useState } from 'react';
+import { type ComponentType, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { playSound } from '@/lib/sound';
 import { Platform } from 'react-native';
 import { isPoseCameraAvailable, type ProofRecordingConfig } from 'quickpose-camera';
 import { useOptionalToastHost } from '@/components/forms/ToastProvider';
@@ -20,8 +21,12 @@ import { trackEvent } from '@/lib/track-event';
 import { SAVE_QUEUED_OFFLINE_MESSAGE } from './constants/doing-copy';
 import { finishAndLeave } from './finish-challenge';
 import { matchAttemptClientId, partialSetSession, setSessionId } from './partial-session';
+import { scoreToBeat } from './score-to-beat';
+import { runPosePreCount } from './pose-pre-count';
 import { poseDisplayCount, poseMeetsTarget } from './pose-session-count';
+import type { PoseSetMilestoneThresholds } from './pose-set-crossings';
 import { setEndDecision } from './set-end-decision';
+import { usePoseSetFeedback } from './usePoseSetFeedback';
 import type { PoseSessionProps } from './types/pose-session';
 import type { ProofClipStatus } from './types/proof-clip-recording';
 import { refreshAfterCompletion } from './useCompleteChallenge';
@@ -435,10 +440,17 @@ export function usePoseSession(props: PoseSessionProps) {
   const queryClient = useQueryClient();
   const router = useRouter();
   const camera = useQuickPoseCamera();
-  const { snapshot, elapsedSeconds, start, stop, applyNativeUpdate, resetCountToken } =
-    usePoseSessionCounter({
-      metric,
-    });
+  const {
+    snapshot,
+    elapsedSeconds,
+    start,
+    stop,
+    applyNativeUpdate,
+    resetCountToken,
+    isHold,
+  } = usePoseSessionCounter({
+    metric,
+  });
   const [phase, setPhase] = useState<PoseSessionPhase>('setup');
   const [sessionError, setSessionError] = useState<string | null>(null);
   const [cameraSessionKey, setCameraSessionKey] = useState(0);
@@ -455,7 +467,14 @@ export function usePoseSession(props: PoseSessionProps) {
   const lastRepAtRef = useRef<number | null>(null);
   const lastSeenCountRef = useRef(0);
   const [finishCountdown, setFinishCountdown] = useState<number | null>(null);
+  const [preCountDigit, setPreCountDigit] = useState<number | null>(null);
+  const preCountCancelRef = useRef<(() => void) | null>(null);
   const keepGoingRef = useRef(false);
+  const bestSetQuery = useQuery({
+    queryKey: ['progress', 'best-set', metric],
+    queryFn: () => apiClient.getBestSet({ metric }),
+    enabled: props.mode === 'challenge',
+  });
 
   const proof = useProofClipRecording(
     {
@@ -485,8 +504,38 @@ export function usePoseSession(props: PoseSessionProps) {
   );
   const { savePartial } = useSavePartialSession();
   const target = isUnscored ? 0 : (occurrence?.capture.target.count ?? 0);
+  const beatTarget = useMemo(() => {
+    if (props.mode !== 'match' || !matchQuery.data) {
+      return null;
+    }
+
+    return scoreToBeat({
+      yourScore: matchQuery.data.yourScore,
+      standings: matchQuery.data.standings.map((row) => ({
+        score: row.score,
+        isYou: row.isYou,
+      })),
+    });
+  }, [matchQuery.data, props.mode]);
+  const hudTarget = props.mode === 'match' ? (beatTarget ?? 0) : target;
+  const milestoneThresholds = useMemo((): PoseSetMilestoneThresholds => {
+    const bestSet = bestSetQuery.data?.bestSet ?? null;
+
+    return {
+      target: props.mode === 'challenge' && target > 0 ? target : null,
+      beat: props.mode === 'match' ? beatTarget : null,
+      best: props.mode === 'challenge' && bestSet != null ? bestSet : null,
+    };
+  }, [beatTarget, bestSetQuery.data?.bestSet, props.mode, target]);
   const count = poseDisplayCount(frozenCount, snapshot.count);
   const meetsTarget = poseMeetsTarget({ count, target, isUnscored });
+  const { confettiBurstKey, targetPulseKey } = usePoseSetFeedback({
+    phase,
+    count,
+    isHold,
+    thresholds: milestoneThresholds,
+    hudTarget: target,
+  });
 
   useEffect(() => {
     phaseRef.current = phase;
@@ -584,29 +633,49 @@ export function usePoseSession(props: PoseSessionProps) {
         setIsReservingStart(false);
       }
 
-      frozenCountRef.current = null;
-      frozenElapsedRef.current = null;
-      setFrozenCount(null);
-      // Remounting the camera mid-rep drops landmarks — only reset on manual start.
+      const openCounting = () => {
+        frozenCountRef.current = null;
+        frozenElapsedRef.current = null;
+        setFrozenCount(null);
+        // Remounting the camera mid-rep drops landmarks — only reset on manual start.
+        if (!preserveCounter) {
+          setCameraSessionKey((current) => current + 1);
+        }
+
+        phaseRef.current = 'counting';
+        start({ preserveCounter });
+        setPhase('counting');
+        proof.armForCounting(wantProof);
+        trackEvent('activity_session_started', {
+          metric,
+          context:
+            props.mode === 'match'
+              ? 'contest'
+              : props.mode === 'practice'
+                ? 'practice'
+                : 'challenge',
+          ...(props.mode === 'match' ? { matchId: props.matchId } : {}),
+        });
+        startOccurrence.mutate();
+      };
+
       if (!preserveCounter) {
-        setCameraSessionKey((current) => current + 1);
+        const preCount = runPosePreCount((seconds) => setPreCountDigit(seconds));
+        preCountCancelRef.current = preCount.cancel;
+        const finished = await preCount.promise;
+        preCountCancelRef.current = null;
+        setPreCountDigit(null);
+        if (!finished) {
+          autoStartLockRef.current = false;
+          return;
+        }
+
+        openCounting();
+        return;
       }
 
-      phaseRef.current = 'counting';
-      start({ preserveCounter });
-      setPhase('counting');
-      proof.armForCounting(wantProof);
-      trackEvent('activity_session_started', {
-        metric,
-        context:
-          props.mode === 'match'
-            ? 'contest'
-            : props.mode === 'practice'
-              ? 'practice'
-              : 'challenge',
-        ...(props.mode === 'match' ? { matchId: props.matchId } : {}),
-      });
-      startOccurrence.mutate();
+      void playSound('go');
+      openCounting();
     },
     [
       camera.isReady,
@@ -768,7 +837,11 @@ export function usePoseSession(props: PoseSessionProps) {
     target,
     meetsTarget,
     sessionError,
-    isStarting: isReservingStart || startOccurrence.isPending,
+    confettiBurstKey,
+    targetPulseKey,
+    preCountDigit,
+    hudTarget,
+    isStarting: isReservingStart || startOccurrence.isPending || preCountDigit !== null,
     isSaving: submitSet.isPending,
     saveFailed: submitSet.isError,
     saveError: submitSet.error,
@@ -806,6 +879,9 @@ export function usePoseSession(props: PoseSessionProps) {
     keepGoing,
     save,
     leave: () => {
+      preCountCancelRef.current?.();
+      preCountCancelRef.current = null;
+      setPreCountDigit(null);
       if (phaseRef.current === 'counting' || phaseRef.current === 'review') {
         trackEvent('activity_session_ended', {
           metric,

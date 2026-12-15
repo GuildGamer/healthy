@@ -1,6 +1,7 @@
 import { fontSize, fontWeight, spacing } from '@product/brand';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, type TextStyle, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
+import { RollingNumber } from '@/components/celebration';
 import { ShareBrandLockup } from '@/components/share/ShareBrandLockup';
 import { fitRouteToViewBox, type ShareRoutePoint } from '@/lib/share-route-path';
 import { useTheme } from '@/theme';
@@ -27,6 +28,7 @@ const ROUTE_PADDING = 44;
 export function SharePosterCard({
   poster,
   runLine,
+  runDays,
   routePoints,
   fillId,
   corners = 'round',
@@ -35,7 +37,10 @@ export function SharePosterCard({
   testID = 'share-poster-image',
 }: {
   poster: SharePoster;
-  runLine: string | null;
+  /** @deprecated Prefer `runDays` so the streak can roll. */
+  runLine?: string | null;
+  /** Consecutive finish days for this challenge; renders under the brand lockup. */
+  runDays?: number | null;
   /** Walk GPS path for this finish; history shares omit it. */
   routePoints?: ShareRoutePoint[];
   /** Optional colour override from the share fill carousel. */
@@ -151,11 +156,37 @@ export function SharePosterCard({
           ]}
         >
           <ShareBrandLockup color={ink.text} height={brandHeight} />
-          {runLine ? <SharePosterText style={labelStyle}>{runLine}</SharePosterText> : null}
+          <PosterRunLine labelStyle={labelStyle} runDays={runDays} runLine={runLine} />
         </View>
       </View>
     </View>
   );
+}
+
+function PosterRunLine({
+  runDays,
+  runLine,
+  labelStyle,
+}: {
+  runDays?: number | null;
+  runLine?: string | null;
+  labelStyle: TextStyle[];
+}) {
+  if (runDays != null && runDays >= 2) {
+    const runStyle = StyleSheet.flatten(labelStyle) as TextStyle;
+    return (
+      <View style={styles.posterRunRow} testID="share-poster-run-line">
+        <RollingNumber format={String} style={runStyle} value={runDays} />
+        <SharePosterText style={labelStyle}> days running</SharePosterText>
+      </View>
+    );
+  }
+
+  if (runLine) {
+    return <SharePosterText style={labelStyle}>{runLine}</SharePosterText>;
+  }
+
+  return null;
 }
 
 /** Full-bleed path silhouette — shape of the walk, no street map. */
@@ -262,5 +293,10 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     borderTopWidth: StyleSheet.hairlineWidth,
     zIndex: 1,
+  },
+  posterRunRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: 0,
   },
 });

@@ -1,6 +1,8 @@
 import { fontSize, fontWeight, spacing } from '@product/brand';
 import type { ReactNode } from 'react';
+import { useEffect, useRef } from 'react';
 import { Animated, StyleSheet, Text, View } from 'react-native';
+import { playDoneHaptic } from '@/lib/haptics';
 import { Glyph } from '@/components/icons';
 import { type Theme, useTheme, useThemedStyles } from '@/theme';
 import { DECK_NUMERAL_SIZE } from './constants';
@@ -41,6 +43,16 @@ export function DeckDoneFace({
   testID,
 }: DeckDoneFaceProps) {
   const flipStyle = useFlipIn();
+  const playedDone = useRef(false);
+
+  useEffect(() => {
+    if (playedDone.current) {
+      return;
+    }
+
+    playedDone.current = true;
+    void playDoneHaptic();
+  }, []);
 
   return (
     <Animated.View style={flipStyle} testID={testID}>

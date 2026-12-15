@@ -23,13 +23,21 @@ interface GroupTodayStripProps {
   standings: readonly MatchStanding[];
   rules: GroupRules;
   onTapFace: (standing: MatchStanding) => void;
+  faceBumpKeys?: Readonly<Record<string, number>>;
+  facePulseKeys?: Readonly<Record<string, number>>;
 }
 
 /**
  * Who has done today, lit; who has not, outlined. The whole accountability
  * idea in one row, and what the group has instead of a feed.
  */
-export function GroupTodayStrip({ standings, rules, onTapFace }: GroupTodayStripProps) {
+export function GroupTodayStrip({
+  standings,
+  rules,
+  onTapFace,
+  faceBumpKeys = {},
+  facePulseKeys = {},
+}: GroupTodayStripProps) {
   const styles = useThemedStyles(createStyles);
   const { done, total } = todayTally(standings);
 
@@ -49,11 +57,13 @@ export function GroupTodayStrip({ standings, rules, onTapFace }: GroupTodayStrip
               <GroupFace
                 accessibilityLabel={name}
                 badge={badgeFor(standing)}
+                bumpKey={faceBumpKeys[standing.userId] ?? 0}
                 image={standing.image}
                 isRinged={sentToday(standing, 'cheer') !== null}
                 look={faceLookFor(standing)}
                 name={standing.displayName}
                 onPress={isTappable ? () => onTapFace(standing) : undefined}
+                pulseKey={facePulseKeys[standing.userId] ?? 0}
                 size={STRIP_FACE_SIZE}
                 testID={`match-face-${standing.userId}`}
                 userId={standing.userId}

@@ -149,7 +149,10 @@ function WalkSessionScreen({
       )}
       {underway ? (
         <>
-          <WalkTrack ratio={walkProgressRatio(session.progress, target) ?? 0} />
+          <WalkTrack
+            breathe={session.walkNearEnd}
+            ratio={session.walkRatio ?? 0}
+          />
           <RouteStrip isRecording={session.view === 'recording'} points={session.recorder.points} />
           <WalkStat
             label={WALK_COPY.distance}

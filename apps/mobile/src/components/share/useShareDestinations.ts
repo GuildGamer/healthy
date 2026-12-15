@@ -1,4 +1,5 @@
 import { useRef, useState, type RefObject } from 'react';
+import { playTapHaptic } from '@/lib/haptics';
 import type { View } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 import {
@@ -28,6 +29,8 @@ type UseShareDestinationsOptions = {
   onChallenge?: () => void;
   /** Called after Copy link so the host can show a status line. */
   onCopied?: () => void;
+  /** Called after a destination opens successfully (not Challenge). */
+  onSent?: () => void;
 };
 
 /**
@@ -37,6 +40,8 @@ type UseShareDestinationsOptions = {
 export function useShareDestinations(options: UseShareDestinationsOptions) {
   const shotRef = useRef<View>(null);
   const [isBusy, setIsBusy] = useState(false);
+  const [showSentPill, setShowSentPill] = useState(false);
+  const sentTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   async function capturePosterUri(): Promise<string | null> {
     const ref = options.getShotRef?.() ?? shotRef;
@@ -81,12 +86,22 @@ export function useShareDestinations(options: UseShareDestinationsOptions) {
     await openShareDestination(id as ShareDestinationId, payload);
     if (id === 'copy') {
       options.onCopied?.();
+      return;
     }
+
+    void playTapHaptic();
+    options.onSent?.();
+    setShowSentPill(true);
+    if (sentTimerRef.current) {
+      clearTimeout(sentTimerRef.current);
+    }
+    sentTimerRef.current = setTimeout(() => setShowSentPill(false), 1800);
   }
 
   return {
     shotRef,
     isBusy,
+    showSentPill,
     preparePayload,
     select: (id: ShareDestinationSelectId) => void select(id),
   };

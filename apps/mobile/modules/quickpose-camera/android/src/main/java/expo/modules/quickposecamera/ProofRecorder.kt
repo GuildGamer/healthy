@@ -312,13 +312,14 @@ internal class ProofRecorder(private val context: Context) {
     private const val SOCIAL_CUT_MAX_SECONDS = 15
     private const val DEFAULT_FRAME_RATE = 30
     private const val BIT_RATE_MIN = 50_000
-    private const val BIT_RATE_MAX = 200_000_000
+    /** Share ceiling — same as DEFAULT_BIT_RATE; never encode fatter. */
+    private const val BIT_RATE_MAX = DEFAULT_BIT_RATE
     private const val FRAME_RATE_MIN = 1
-    private const val FRAME_RATE_MAX = 120
+    private const val FRAME_RATE_MAX = DEFAULT_FRAME_RATE
     private const val WIDTH_MIN = 256
-    private const val WIDTH_MAX = 3840
+    private const val WIDTH_MAX = DEFAULT_WIDTH
     private const val HEIGHT_MIN = 256
-    private const val HEIGHT_MAX = 3840
+    private const val HEIGHT_MAX = DEFAULT_HEIGHT
     private const val POSTER_JPEG_QUALITY = 70
     private const val NANOS_PER_SECOND = 1_000_000_000.0
     private const val NANOS_PER_SECOND_LONG = 1_000_000_000L

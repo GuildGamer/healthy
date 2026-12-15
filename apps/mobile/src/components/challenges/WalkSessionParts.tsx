@@ -1,6 +1,9 @@
 import { fontSize, fontWeight, radii, spacing } from '@product/brand';
 import { StyleSheet, Text, View } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { useEffect } from 'react';
 import { BuildUpFill } from '@/components/celebration';
+import { useReduceMotion } from '@/lib/use-reduce-motion';
 import { DECK_SESSION_NUMERAL_SIZE, DeckButton } from '@/components/deck';
 import { Glyph } from '@/components/icons';
 import type { GeoPoint } from '@/lib/geo-session';
@@ -43,15 +46,30 @@ export function WalkHero({
   );
 }
 
-export function WalkTrack({ ratio }: { ratio: number }) {
+export function WalkTrack({ ratio, breathe = false }: { ratio: number; breathe?: boolean }) {
   const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
+  const reduceMotion = useReduceMotion();
   const clamped = Math.min(Math.max(ratio, 0), 1);
+  const scale = useSharedValue(1);
+
+  useEffect(() => {
+    if (reduceMotion || !breathe) {
+      scale.value = 1;
+      return;
+    }
+
+    scale.value = withTiming(1.02, { duration: 600 });
+  }, [breathe, reduceMotion, scale]);
+
+  const breatheStyle = useAnimatedStyle(() => ({
+    transform: [{ scaleY: scale.value }],
+  }));
 
   return (
-    <View style={styles.track} testID="session-progress">
+    <Animated.View style={[styles.track, breatheStyle]} testID="session-progress">
       <BuildUpFill color={colors.primary} fill={clamped} withHaptics={false} />
-    </View>
+    </Animated.View>
   );
 }
 

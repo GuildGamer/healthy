@@ -520,9 +520,10 @@ card, or an invite — not only proof finish.
 - **A mate's clip** is reached from their standing: open their sets in this
   contest, and play only those posted to the group. The board itself does not
   grow a clip list or a feed.
-- **Social video.** 1080×1920, H.264, 30 fps, 3 Mbps. Stories, Status, WhatsApp,
-  and Messages prefer a cut of at most 15 seconds when one exists. The full clip
-  stays what the group watches and what X / More send.
+- **Social video.** Hard ceiling 1080×1920, H.264, 30 fps, 3 Mbps (server env
+  may only tighten — never 4K). Stories, Status, WhatsApp, and Messages prefer
+  a cut of at most 15 seconds when one exists. The full clip stays what the
+  group watches and what X / More send.
 
 ## Proof clips
 

@@ -23,7 +23,11 @@ function sentLine(name: string, sent: MatchReactionSent): string {
  * unwelcome; a dim one opens the nudge sheet first; a second tap the same day
  * only says what was already sent.
  */
-export function useFaceTaps(react: ReactMutation) {
+type UseFaceTapsOptions = {
+  onCheerSent?: (standing: MatchStanding) => void;
+};
+
+export function useFaceTaps(react: ReactMutation, options: UseFaceTapsOptions = {}) {
   const toast = useDeckToast();
   const [nudgeTarget, setNudgeTarget] = useState<MatchStanding | null>(null);
 
@@ -33,6 +37,7 @@ export function useFaceTaps(react: ReactMutation) {
       {
         onSuccess: () => {
           void playTapHaptic();
+          options.onCheerSent?.(standing);
           toast.show(BOARD_COPY.cheered(standing.displayName));
         },
         onError: () => toast.show(BOARD_COPY.reactionFailed),

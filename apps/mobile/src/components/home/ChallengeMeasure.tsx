@@ -20,6 +20,7 @@ export function ChallengeMeasure({ measure, tone }: { measure: DeckMeasure; tone
         testID="deck-measure-count"
         tone={tone}
         value={measure.value}
+        withDoneHaptic={false}
       />
     );
   }

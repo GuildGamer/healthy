@@ -1,6 +1,7 @@
 import { fontSize, fontWeight, radii, spacing } from '@product/brand';
 import { useKeepAwake } from 'expo-keep-awake';
 import { useState } from 'react';
+import { Confetti } from '@/components/celebration';
 import {
   ActivityIndicator,
   type LayoutChangeEvent,
@@ -53,9 +54,11 @@ export function PoseSessionScreen(props: PoseSessionScreenProps) {
   // Phone is propped and untouched during setup and the set — keep the backlight on.
   useKeepAwake();
 
+  const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
   const session = usePoseSession(props);
   const [panelHeight, setPanelHeight] = useState(0);
+  const [stageSize, setStageSize] = useState({ width: 0, height: 0 });
 
   if (session.isLoading) {
     return <ScreenLoader />;
@@ -64,7 +67,14 @@ export function PoseSessionScreen(props: PoseSessionScreenProps) {
   const isRecording = session.proofStatus === 'recording';
 
   return (
-    <View style={styles.screen} testID="pose-session-screen">
+    <View
+      onLayout={(event) => {
+        const { width, height } = event.nativeEvent.layout;
+        setStageSize({ width, height });
+      }}
+      style={styles.screen}
+      testID="pose-session-screen"
+    >
       <PoseCamera session={session} />
       {session.phase === 'setup' ? (
         <BodyGuide fits={session.snapshot.bodyInFrame} panelHeight={panelHeight} />
@@ -77,7 +87,25 @@ export function PoseSessionScreen(props: PoseSessionScreenProps) {
               ? POSE_COPY.finishingIn(session.finishCountdown)
               : poseCoachBanner(session.snapshot)
           }
-          target={session.target}
+          target={session.hudTarget}
+          targetPulseKey={session.targetPulseKey}
+        />
+      ) : null}
+      {session.preCountDigit != null ? (
+        <View pointerEvents="none" style={styles.preCountOverlay} testID="pose-pre-count">
+          <Text style={styles.preCountDigit}>{session.preCountDigit}</Text>
+        </View>
+      ) : null}
+      {session.confettiBurstKey > 0 ? (
+        <Confetti
+          burstKey={session.confettiBurstKey}
+          colors={[colors.primary, colors.accent]}
+          kind="full"
+          origin={{
+            x: stageSize.width / 2,
+            y: Math.max(160, stageSize.height * 0.28),
+          }}
+          testID="pose-confetti"
         />
       ) : null}
       <PoseTopBar
@@ -404,6 +432,18 @@ const createStyles = (theme: Theme) =>
     screen: {
       flex: 1,
       backgroundColor: '#000000',
+    },
+    preCountOverlay: {
+      ...StyleSheet.absoluteFillObject,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: 'rgba(0, 0, 0, 0.35)',
+    },
+    preCountDigit: {
+      color: theme.camera.text,
+      fontSize: 120,
+      fontWeight: fontWeight.semibold,
+      fontVariant: ['tabular-nums'],
     },
     stage: {
       ...StyleSheet.absoluteFillObject,

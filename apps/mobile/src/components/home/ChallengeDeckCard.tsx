@@ -1,5 +1,8 @@
 import { fontSize, fontWeight, spacing } from '@product/brand';
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import Animated from 'react-native-reanimated';
+import { useBump } from '@/components/celebration';
 import {
   DECK_KIND_GLYPH,
   DeckButton,
@@ -12,7 +15,8 @@ import { healthCategoryName } from '@/constants/health-categories';
 import { type Theme, useTheme, useThemedStyles } from '@/theme';
 import { DECK_TAG_LABEL } from './constants/today-copy';
 import { ChallengeMeasure } from './ChallengeMeasure';
-import { deckCardMeasure, deckCardProof, deckCardVerb } from './deck-card-content';
+import { waterGlassCount } from '@/components/challenges/water-glasses';
+import { deckCardMeasure, deckCardProof, deckCardVerb, isCountedOnCard } from './deck-card-content';
 import { positionLabel } from './today-labels';
 import type { ChallengeDeckItem } from './types/today-deck';
 import { WeekStrip } from './WeekStrip';
@@ -51,8 +55,25 @@ export function ChallengeDeckCard({
   const tone = deckCards.tones[kind];
   const proof = deckCardProof(challenge);
   const showsWeek = challenge.frequency === 'weekly' && weekDayKeys !== null && detail !== null;
+  const onCard = isCountedOnCard(challenge);
+  const glassCount = onCard ? waterGlassCount(challenge) : 0;
+  const previousGlass = useRef(glassCount);
+  const [bumpKey, setBumpKey] = useState(0);
+  const bumpStyle = useBump(onCard ? bumpKey : 0);
+
+  useEffect(() => {
+    if (!onCard) {
+      return;
+    }
+
+    if (glassCount !== previousGlass.current) {
+      previousGlass.current = glassCount;
+      setBumpKey((key) => key + 1);
+    }
+  }, [glassCount, onCard]);
 
   return (
+    <Animated.View style={bumpStyle}>
     <DeckCardFrame
       accessibilityHint="Opens the challenge"
       accessibilityLabel={challenge.title}
@@ -123,6 +144,7 @@ export function ChallengeDeckCard({
         ) : null}
       </View>
     </DeckCardFrame>
+    </Animated.View>
   );
 }
 

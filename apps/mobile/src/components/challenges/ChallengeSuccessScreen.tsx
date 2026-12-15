@@ -3,6 +3,8 @@ import { fontSize, fontWeight, radii, spacing } from '@product/brand';
 import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
+import { RollingNumber } from '@/components/celebration';
+import { playDoneHaptic } from '@/lib/haptics';
 import {
   ActivityIndicator,
   Pressable,
@@ -50,7 +52,8 @@ import { defaultShareFillId, type ShareFillId } from './share-fill';
 import { ShareFillCarousel } from './ShareFillCarousel';
 import { SharePosterCard } from './SharePosterCard';
 import type { FriendChallengeSource } from './types/friend-challenge';
-import { useActivityRunLine } from './useActivityRunLine';
+import { SuccessSharePoster } from './SuccessSharePoster';
+import { useActivityRun } from './useActivityRunLine';
 import { useFriendChallenge } from './useFriendChallenge';
 import { useUpdateEnrollment } from './useChallengeMutations';
 import { type ProofClipState, useProofClip } from './useProofClip';
@@ -244,9 +247,7 @@ export function ChallengeSuccessScreen(props: ChallengeSuccessScreenProps) {
   const [fillId, setFillId] = useState<ShareFillId | null>(null);
   // Finish cards show this challenge's run, never the account streak. Group and
   // practice sets have no single challenge to count, so they get no run line.
-  const activityRunLine = useActivityRunLine(
-    isMatch || practice ? undefined : userChallengeId,
-  );
+  const activityRun = useActivityRun(isMatch || practice ? undefined : userChallengeId);
 
   useEffect(() => {
     markSuccessWasPenalty(penaltyApplied);
@@ -301,7 +302,7 @@ export function ChallengeSuccessScreen(props: ChallengeSuccessScreenProps) {
         poster={clipPoster}
         proof={proof}
         proofMaxDurationSeconds={proofMaxDurationSeconds}
-        runLine={activityRunLine}
+        runLine={activityRun.runLine}
         selectedFill={clipFill}
         showSyncLine={showSyncLine}
       />
@@ -347,12 +348,12 @@ export function ChallengeSuccessScreen(props: ChallengeSuccessScreenProps) {
       <View style={styles.body} testID="challenge-success-body">
         <ShareCapture fitToSlot shotRef={shareImage.shotRef}>
           {(corners, size) => (
-            <SharePosterCard
+            <SuccessSharePoster
               corners={corners}
               fillId={selectedFill}
               height={size.height}
               poster={poster}
-              runLine={activityRunLine}
+              runDays={activityRun.runDays}
               testID={
                 corners === 'round' ? 'share-poster-image' : 'share-poster-image-capture'
               }
@@ -575,6 +576,7 @@ function GoalLadderPrompt({
   const styles = useThemedStyles(createStyles);
   const updateEnrollment = useUpdateEnrollment();
   const offeredTracked = useRef(false);
+  const [acceptedTarget, setAcceptedTarget] = useState<number | null>(null);
 
   useEffect(() => {
     if (offeredTracked.current) {
@@ -599,7 +601,15 @@ function GoalLadderPrompt({
     });
     updateEnrollment.mutate(
       { challengeId, targetCount: offer.nextTarget },
-      { onSettled: onDismiss },
+      {
+        onSuccess: () => {
+          void playDoneHaptic();
+          setAcceptedTarget(offer.nextTarget);
+        },
+        onSettled: () => {
+          setTimeout(() => onDismiss(), 480);
+        },
+      },
     );
   }
 
@@ -611,6 +621,18 @@ function GoalLadderPrompt({
       streakDays,
     });
     onDismiss();
+  }
+
+  if (acceptedTarget != null) {
+    return (
+      <View style={styles.ladderBlock} testID="goal-ladder-accepted">
+        <View style={styles.ladderAcceptedRow}>
+          <Text style={styles.actionPrompt}>Goal </Text>
+          <RollingNumber style={styles.ladderRoll} value={acceptedTarget} />
+          <Text style={styles.actionPrompt}> {metricUnit}</Text>
+        </View>
+      </View>
+    );
   }
 
   return (
@@ -694,6 +716,7 @@ function SuccessActions({
       <View testID="challenge-success-share">
         <DeckButton
           disabled={shareImage.isSharing || friend.isCreating}
+          glyph="share"
           label={SHARE_COPY.share}
           onPress={() => void onSharePress()}
           testID="set-share-open"
@@ -880,6 +903,17 @@ const createStyles = (theme: Theme) =>
     },
     ladderBlock: {
       gap: spacing.sm,
+    },
+    ladderAcceptedRow: {
+      flexDirection: 'row',
+      alignItems: 'baseline',
+      justifyContent: 'center',
+      flexWrap: 'wrap',
+    },
+    ladderRoll: {
+      color: theme.colors.text,
+      fontSize: fontSize.md,
+      fontWeight: fontWeight.semibold,
     },
     actionPrompt: {
       color: theme.colors.text,

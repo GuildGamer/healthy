@@ -37,7 +37,6 @@ import {
   dayMonthLabel,
   lastUpdatedLabel,
   runLabel,
-  streakSentence,
   tallyLabel,
   weekdayLabel,
 } from './today-labels';
@@ -267,7 +266,7 @@ function useDeckItemRenderer(
           completedCount={deck.win.filled}
           onShare={openDayShare}
           pointsToday={deck.pointsToday}
-          streakLine={streakSentence(streakDays)}
+          streakDays={streakDays}
           tomorrowTip={today.tomorrowTip}
           totalCount={deck.win.target}
           weekday={weekday}

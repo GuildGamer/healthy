@@ -15,8 +15,8 @@ const mockCreateAudioPlayer = jest.fn(() => ({ play: mockPlay, seekTo: mockSeekT
 const mockSetAudioModeAsync = jest.fn(async () => undefined);
 
 jest.mock('expo-audio', () => ({
-  createAudioPlayer: (...args: unknown[]) => mockCreateAudioPlayer(...args),
-  setAudioModeAsync: (...args: unknown[]) => mockSetAudioModeAsync(...args),
+  createAudioPlayer: mockCreateAudioPlayer,
+  setAudioModeAsync: mockSetAudioModeAsync,
 }));
 
 jest.mock('./sound-cues', () => ({

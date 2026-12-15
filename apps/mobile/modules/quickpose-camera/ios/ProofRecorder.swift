@@ -75,14 +75,28 @@ final class ProofRecorder {
   ) throws {
     stopWithoutFinishing()
 
-    let width = Self.evenDimensionOrDefault(encoding.width, default: Self.defaultWidth)
-    let height = Self.evenDimensionOrDefault(encoding.height, default: Self.defaultHeight)
-    let bitRate = Self.clamped(encoding.bitRate, default: Self.defaultBitRate, min: 50_000, max: 200_000_000)
+    // Share ceiling is the default profile — never encode above 1080×1920 @ 3 Mbps.
+    let width = Self.evenDimensionOrDefault(
+      encoding.width,
+      default: Self.defaultWidth,
+      max: Self.defaultWidth
+    )
+    let height = Self.evenDimensionOrDefault(
+      encoding.height,
+      default: Self.defaultHeight,
+      max: Self.defaultHeight
+    )
+    let bitRate = Self.clamped(
+      encoding.bitRate,
+      default: Self.defaultBitRate,
+      min: 50_000,
+      max: Self.defaultBitRate
+    )
     let frameRate = Self.clamped(
       encoding.frameRate,
       default: Self.defaultFrameRate,
       min: 1,
-      max: 120
+      max: Self.defaultFrameRate
     )
 
     let directory = FileManager.default.temporaryDirectory
@@ -151,9 +165,9 @@ final class ProofRecorder {
     isRecording = true
   }
 
-  /** Even dimensions only; range matches the API contract (256…3840). */
-  private static func evenDimensionOrDefault(_ value: Int, default fallback: Int) -> Int {
-    guard value >= 256, value <= 3840, value % 2 == 0 else { return fallback }
+  /** Even dimensions only; range matches the API contract (256…max). */
+  private static func evenDimensionOrDefault(_ value: Int, default fallback: Int, max: Int) -> Int {
+    guard value >= 256, value <= max, value % 2 == 0 else { return fallback }
     return value
   }
 

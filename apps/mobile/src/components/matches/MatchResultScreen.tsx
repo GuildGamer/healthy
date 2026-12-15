@@ -3,6 +3,10 @@ import { fontSize, fontWeight, spacing } from '@product/brand';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Confetti } from '@/components/celebration';
+import { playMilestoneHaptic } from '@/lib/haptics';
+import { playSound } from '@/lib/sound';
+import { useReduceMotion } from '@/lib/use-reduce-motion';
 import {
   FlatList,
   type LayoutChangeEvent,
@@ -35,7 +39,8 @@ import {
 } from '@/components/share';
 import { apiClient } from '@/lib/api';
 import { markMatchResultSeen } from '@/lib/seen-match-results';
-import { type Theme, useThemedStyles } from '@/theme';
+import { type Theme, useTheme, useThemedStyles } from '@/theme';
+import { ShareSentPill } from '@/components/share/ShareSentPill';
 import { SheetDone } from './CreateRuleSheets';
 import { GroupHonorsBoardCard } from './GroupHonorsBoardCard';
 import { GroupPage } from './GroupPage';
@@ -96,7 +101,12 @@ export function MatchResultScreen({ matchId }: { matchId: string }) {
 
 function ResultMoment({ board, onClose }: { board: MatchBoard; onClose: () => void }) {
   const styles = useThemedStyles(createStyles);
+  const { colors } = useTheme();
+  const reduceMotion = useReduceMotion();
   const rerun = useRunItBack(board);
+  const youWon = board.standings.some((row) => row.isYou && row.userId === board.winnerUserId);
+  const [winConfettiKey, setWinConfettiKey] = useState(0);
+  const playedWin = useRef(false);
   const viewerId = board.standings.find((row) => row.isYou)?.userId ?? '';
   const slides = useMemo(() => honorCarouselSlides(board, viewerId), [board, viewerId]);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -117,6 +127,7 @@ function ResultMoment({ board, onClose }: { board: MatchBoard; onClose: () => vo
   const hasPodium = board.winnerUserId !== null;
   const listRef = useRef<FlatList<HonorCarouselSlide>>(null);
   const [pageWidth, setPageWidth] = useState(0);
+  const [confettiOrigin, setConfettiOrigin] = useState({ x: 0, y: 120 });
   // Same 4:5 card as every other share, laid out at real size — no transform.
   const cardSize = (() => {
     if (pageWidth <= 0) {
@@ -132,7 +143,21 @@ function ResultMoment({ board, onClose }: { board: MatchBoard; onClose: () => vo
       return;
     }
     setPageWidth((current) => (current === nextWidth ? current : nextWidth));
+    setConfettiOrigin({ x: nextWidth / 2, y: 140 });
   };
+
+  useEffect(() => {
+    if (!youWon || playedWin.current) {
+      return;
+    }
+
+    playedWin.current = true;
+    void playMilestoneHaptic();
+    void playSound('win');
+    if (!reduceMotion) {
+      setWinConfettiKey((key) => key + 1);
+    }
+  }, [reduceMotion, youWon]);
 
   const onScrollEnd = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
     if (pageWidth <= 0) {
@@ -146,6 +171,12 @@ function ResultMoment({ board, onClose }: { board: MatchBoard; onClose: () => vo
 
   return (
     <>
+      <Confetti
+        burstKey={winConfettiKey}
+        colors={[colors.primary, colors.accent]}
+        origin={confettiOrigin}
+        testID="match-result-confetti"
+      />
       <GroupPage
         dock={
           <ResultDock
@@ -157,6 +188,7 @@ function ResultMoment({ board, onClose }: { board: MatchBoard; onClose: () => vo
             onSaveCrew={() => rerun.saveCrew()}
             isSharing={honorShare.isBusy}
             onSelectDestination={honorShare.select}
+            showSentPill={honorShare.showSentPill}
           />
         }
         nav={<DeckPageNav isClose onBack={onClose} />}
@@ -348,6 +380,7 @@ function ResultDock({
   onSaveCrew,
   onNameAndSave,
   onSelectDestination,
+  showSentPill,
 }: {
   canSaveCrew: boolean;
   isCrewSaved: boolean;
@@ -357,17 +390,23 @@ function ResultDock({
   onSaveCrew: () => void;
   onNameAndSave: () => void;
   onSelectDestination: ReturnType<typeof useShareDestinations>['select'];
+  showSentPill: boolean;
 }) {
   const styles = useThemedStyles(createStyles);
 
   return (
     <>
       {hasCrewSaveFailed ? <DeckSheetMessage message={RESULT_COPY.crewSaveFailed} /> : null}
+      <View testID="match-result-share">
+        <ShareDestinationRow disabled={isSharing} onSelect={onSelectDestination} />
+        <ShareSentPill visible={showSentPill} />
+      </View>
       <DeckButton
         glyph="repeat"
         label={RESULT_COPY.runItBack}
         onPress={onRunItBack}
         testID="match-run-it-back"
+        variant="tonal"
       />
       {canSaveCrew ? (
         <View style={styles.quietRow}>
@@ -382,9 +421,6 @@ function ResultDock({
           />
         </View>
       ) : null}
-      <View testID="match-result-share">
-        <ShareDestinationRow disabled={isSharing} onSelect={onSelectDestination} />
-      </View>
       {canSaveCrew && !isCrewSaved ? (
         <DeckButton
           label={RESULT_COPY.nameAndSaveCrew}

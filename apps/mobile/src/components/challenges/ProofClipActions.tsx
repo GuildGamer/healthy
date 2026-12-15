@@ -2,6 +2,9 @@ import { fontSize, fontWeight, radii, spacing } from '@product/brand';
 import type { ProofClipAudience } from '@product/client';
 import { useQuery } from '@tanstack/react-query';
 import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated from 'react-native-reanimated';
+import { BuildUpFill, usePop } from '@/components/celebration';
+import { VERIFY_COPY } from './constants/proof-verify-copy';
 import { apiClient } from '@/lib/api';
 import { proofClipMaxDurationSeconds } from '@/lib/proof-clip-max-duration';
 import {
@@ -9,7 +12,7 @@ import {
   DeckRoundButton,
   DeckSheetMessage,
 } from '@/components/deck';
-import { type Theme, useThemedStyles } from '@/theme';
+import { type Theme, useTheme, useThemedStyles } from '@/theme';
 import { POSE_COPY } from './constants/doing-copy';
 import { ProofClipAudienceControl } from './ProofClipAudienceControl';
 import { ProofPlayBadge } from './ProofPlayBadge';
@@ -43,6 +46,7 @@ export function ProofClipHero({
   opensViewer?: boolean;
   maxDurationSeconds: number;
 }) {
+  const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
   const clip = proof.clip;
 
@@ -51,6 +55,7 @@ export function ProofClipHero({
   }
 
   const posterStyle = [styles.poster, fill ? styles.posterFill : styles.posterCompact];
+  const verifiedPop = usePop(proof.hasUploaded ? 1 : 0);
 
   return (
     <View style={[styles.hero, fill ? styles.heroFill : null]} testID="proof-clip-hero">
@@ -90,6 +95,16 @@ export function ProofClipHero({
           )}
         </View>
       )}
+      {proof.uploadProgress !== null ? (
+        <View style={styles.uploadTrack} testID="proof-upload-progress">
+          <BuildUpFill color={colors.primary} fill={proof.uploadProgress} withHaptics={false} />
+        </View>
+      ) : null}
+      {proof.hasUploaded ? (
+        <Animated.View style={[styles.verifiedStamp, verifiedPop]} testID="proof-verified-stamp">
+          <Text style={styles.verifiedLabel}>{VERIFY_COPY.verified}</Text>
+        </Animated.View>
+      ) : null}
       {showMeta ? (
         <View style={styles.caption}>
           <Text style={styles.code}>{clip.displayCode}</Text>
@@ -308,5 +323,25 @@ const createStyles = (theme: Theme) =>
       color: theme.colors.danger,
       fontSize: fontSize.sm,
       textAlign: 'center',
+    },
+    uploadTrack: {
+      width: '100%',
+      height: 4,
+      borderRadius: 2,
+      backgroundColor: theme.colors.border,
+      overflow: 'hidden',
+    },
+    verifiedStamp: {
+      alignSelf: 'center',
+      paddingHorizontal: spacing.sm,
+      paddingVertical: 4,
+      borderRadius: radii.full,
+      backgroundColor: theme.colors.surfaceRaised,
+    },
+    verifiedLabel: {
+      color: theme.colors.accent,
+      fontSize: fontSize.sm,
+      fontWeight: fontWeight.semibold,
+      letterSpacing: 0.4,
     },
   });

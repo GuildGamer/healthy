@@ -2,6 +2,7 @@ import type { CompleteChallengeOutput, TodayChallenge } from '@product/client';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import type { ChallengeFinishOutcome } from '@/lib/challenge-finish-session';
+import { playBuildUpHaptic } from '@/lib/haptics';
 import { resolveChallengeAct } from './challenge-act';
 import { WATER_UNDO_MS } from './constants/water';
 import { useAdvanceChallenge } from './useAdvanceChallenge';
@@ -67,6 +68,9 @@ export function useActOnChallenge({ onFinished }: UseActOnChallengeOptions) {
 
   function addGlass(challenge: TodayChallenge) {
     const glasses = waterGlassCount(challenge) + 1;
+    const goal = waterGlassGoal(challenge);
+    const fraction = goal > 0 ? Math.min(glasses / goal, 1) : 1;
+    void playBuildUpHaptic(fraction);
     setGlasses(challenge, glasses);
 
     if (glasses >= waterGlassGoal(challenge)) {

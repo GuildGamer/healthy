@@ -16,6 +16,8 @@ type UseCountUpOptions = {
   withHaptics?: boolean;
 };
 
+const FRAME_MS = 32;
+
 /**
  * Counts from 0 to `to`, speeding up as it climbs. With Reduce Motion it
  * snaps to the final value.
@@ -48,14 +50,19 @@ export function useCountUp({
       return;
     }
 
-    let frame = 0;
-    const startedAt = Date.now();
+    let cancelled = false;
+    let elapsed = 0;
     lastLevel.current = 0;
     playedDone.current = false;
+    setValue(0);
 
     const tick = () => {
-      const elapsed = Date.now() - startedAt;
-      const progress = Math.min(1, elapsed / durationMs);
+      if (cancelled) {
+        return;
+      }
+
+      elapsed = Math.min(durationMs, elapsed + FRAME_MS);
+      const progress = elapsed / durationMs;
       const next = Math.round(to * easeInQuad(progress));
       setValue(next);
 
@@ -68,20 +75,23 @@ export function useCountUp({
         }
       }
 
-      if (progress < 1) {
-        frame = requestAnimationFrame(tick);
+      if (progress >= 1) {
+        setValue(to);
+        if (withHaptics && !playedDone.current) {
+          playedDone.current = true;
+          void playDoneHaptic();
+        }
         return;
       }
 
-      setValue(to);
-      if (withHaptics && !playedDone.current) {
-        playedDone.current = true;
-        void playDoneHaptic();
-      }
+      timer = setTimeout(tick, FRAME_MS);
     };
 
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
+    let timer: ReturnType<typeof setTimeout> = setTimeout(tick, FRAME_MS);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
   }, [active, durationMs, reduceMotion, to, withHaptics]);
 
   return value;

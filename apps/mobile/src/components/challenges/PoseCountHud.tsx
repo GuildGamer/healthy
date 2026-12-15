@@ -13,7 +13,7 @@ import Animated, {
 import { poseTargetBadge } from '@/components/challenges/pose-session-copy';
 import { DECK_REP_COUNT_SIZE } from '@/components/deck';
 import { Glyph } from '@/components/icons';
-import { playDoneHaptic } from '@/lib/haptics';
+import { useReduceMotion } from '@/lib/use-reduce-motion';
 import { type Theme, useTheme, useThemedStyles } from '@/theme';
 
 /** Enough beats to catch the eye mid-rep, few enough to stop nagging. */
@@ -26,15 +26,19 @@ export function PoseCountHud({
   count,
   target,
   meta,
+  targetPulseKey = 0,
 }: {
   count: number;
   /** Required reps. Zero means the session is untargeted, as in match play. */
   target: number;
   /** A quiet line under the count, such as a framing correction. */
   meta: string | null;
+  /** Fires the scale pulse when the daily target lands (feedback hook owns haptics). */
+  targetPulseKey?: number;
 }) {
   const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
+  const reduceMotion = useReduceMotion();
   const badge = poseTargetBadge({ count, target });
   const targetReached = badge !== null;
   const pulse = useSharedValue(0);
@@ -47,8 +51,13 @@ export function PoseCountHud({
       return;
     }
 
-    void playDoneHaptic();
     reveal.value = withTiming(1, { duration: PULSE_IN_MS });
+
+    if (reduceMotion || targetPulseKey <= 0) {
+      pulse.value = 0;
+      return;
+    }
+
     pulse.value = withRepeat(
       withSequence(
         withTiming(1, { duration: PULSE_IN_MS, easing: Easing.out(Easing.cubic) }),
@@ -57,7 +66,7 @@ export function PoseCountHud({
       CELEBRATION_PULSES,
       false,
     );
-  }, [pulse, reveal, targetReached]);
+  }, [pulse, reduceMotion, reveal, targetPulseKey, targetReached]);
 
   const countStyle = useAnimatedStyle(() => ({
     transform: [{ scale: interpolate(pulse.value, [0, 1], [1, 1.08]) }],

@@ -156,9 +156,10 @@ switch. Adding or changing sound needs a store build (`expo-audio`).
 
 ### Confetti
 
-Only on Milestone moments and a 6-piece cheer burst. Bursts from the source
-element, never rains over the screen. Under one second. Colours: brand done
-colour plus the activity colour. Off when Reduce Motion is on. Built with
+Only on Milestone moments, camera chime moments (target / score to beat /
+personal best), and a 6-piece cheer burst. Bursts from the source element,
+never rains over the screen. Under one second. Colours: brand done colour
+plus the activity colour. Off when Reduce Motion is on. Built with
 Reanimated — no confetti library.
 
 With Reduce Motion: no motion and no confetti; numbers still update; haptics

@@ -1,8 +1,9 @@
-import type { MatchBoard } from '@product/client';
+import type { MatchBoard, MatchStanding } from '@product/client';
 import { useQuery } from '@tanstack/react-query';
 import { type Href, Redirect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
+import { Confetti } from '@/components/celebration';
 import { DeckNavButton, DeckNoteCard, DeckPageNav, DeckToast } from '@/components/deck';
 import { ScreenLoader } from '@/components/feedback';
 import { ProfilePhotoPreviewModal } from '@/components/profile/ProfilePhotoPreviewModal';
@@ -20,6 +21,8 @@ import { NudgeSheet } from './NudgeSheet';
 import { inviteSharePayload } from './share-match-link';
 import { useFaceTaps } from './useFaceTaps';
 import { useGroupBoard } from './useGroupBoard';
+import { useGroupBoardMoments } from './useGroupBoardMoments';
+import { useTheme } from '@/theme';
 
 const BACK_HREF = '/(tabs)/challenges';
 
@@ -89,7 +92,17 @@ function LiveBoard({
 }) {
   const router = useRouter();
   const params = useLocalSearchParams<{ shareInvite?: string }>();
-  const faces = useFaceTaps(actions.react);
+  const cheerSentRef = useRef<(standing: MatchStanding) => void>(() => undefined);
+  const faces = useFaceTaps(actions.react, {
+    onCheerSent: (standing) => cheerSentRef.current(standing),
+  });
+  const showMomentToast = useCallback(
+    (message: string) => faces.toast.show(message),
+    [faces.toast],
+  );
+  const moments = useGroupBoardMoments(match, showMomentToast);
+  cheerSentRef.current = moments.onCheerSent;
+  const { colors } = useTheme();
   const [previewUri, setPreviewUri] = useState<string | null>(null);
   const [isOptionsOpen, setIsOptionsOpen] = useState(false);
   const [isShareOpen, setIsShareOpen] = useState(false);
@@ -150,6 +163,16 @@ function LiveBoard({
 
   return (
     <View style={styles.screen}>
+      <Confetti
+        burstKey={moments.confetti.burstKey}
+        colors={
+          moments.confetti.useStreakColors
+            ? [colors.streak, colors.primary]
+            : [colors.primary, colors.accent]
+        }
+        kind={moments.confetti.kind}
+        testID="match-board-confetti"
+      />
       <GroupPage
         dock={
           isOpen || match.status === 'completed' ? (
@@ -182,7 +205,13 @@ function LiveBoard({
       >
         <BoardHero isWaiting={isWaiting} match={match} />
         {isOpen && !isWaiting ? (
-          <GroupTodayStrip onTapFace={faces.onTapFace} rules={match} standings={match.standings} />
+          <GroupTodayStrip
+            faceBumpKeys={moments.faceBumpKeys}
+            facePulseKeys={moments.facePulseKeys}
+            onTapFace={faces.onTapFace}
+            rules={match}
+            standings={match.standings}
+          />
         ) : null}
         {isWaiting ? null : (
           <GroupStandings
@@ -190,6 +219,7 @@ function LiveBoard({
             onPreviewPhoto={setPreviewUri}
             rules={match}
             standings={match.standings}
+            yourRankPopKey={moments.yourRankPopKey}
           />
         )}
       </GroupPage>

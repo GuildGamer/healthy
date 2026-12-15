@@ -7,7 +7,8 @@ import { apiClient } from '@/lib/api';
 import { listTodayDeviceSamples, type DeviceSample } from '@/lib/device-health';
 import { pathDistanceMeters } from '@/lib/geo-session';
 import { goBackOrHome } from '@/lib/go-back';
-import { playDoneHaptic } from '@/lib/haptics';
+import { playBuildUpHaptic, playDoneHaptic, playTapHaptic } from '@/lib/haptics';
+import { walkProgressMilestonesCrossed } from './walk-progress-crossings';
 import { setPendingShareRoute } from '@/lib/share-card-session';
 import { bankedWalkFromBestMeasured } from './banked-walk-from-detail';
 import { finishAndLeave } from './finish-challenge';
@@ -16,7 +17,7 @@ import { useCompleteChallenge } from './useCompleteChallenge';
 import { useSavePartialSession } from './useSavePartialSession';
 import { useWalkRecorder, type WalkRecording } from './useWalkRecorder';
 import { WALK_LOCATION_DENIED } from './walk-session-copy';
-import { walkShortfall, type WalkProgress } from './walk-session-progress';
+import { walkProgressRatio, walkShortfall, type WalkProgress } from './walk-session-progress';
 
 /** What the walk screen is showing. */
 export type WalkView = 'locationOff' | 'ready' | 'recording' | 'paused' | 'short';
@@ -84,17 +85,43 @@ function useStartOccurrence(occurrence: TodayChallenge) {
   });
 }
 
-function useGoalBuzz(isGoalMet: boolean, isRecording: boolean): void {
-  const didBuzz = useRef(false);
+function useWalkProgressFeedback(
+  ratio: number | null,
+  isRecording: boolean,
+): { nearEnd: boolean } {
+  const previousRatio = useRef<number | null>(null);
+  const fired = useRef({ halfway: false, nearEnd: false, goal: false });
+  const [nearEnd, setNearEnd] = useState(false);
 
   useEffect(() => {
-    if (!isGoalMet || !isRecording || didBuzz.current) {
+    if (!isRecording) {
+      previousRatio.current = null;
+      fired.current = { halfway: false, nearEnd: false, goal: false };
+      setNearEnd(false);
       return;
     }
 
-    didBuzz.current = true;
-    void playDoneHaptic();
-  }, [isGoalMet, isRecording]);
+    const crossed = walkProgressMilestonesCrossed(previousRatio.current, ratio);
+    previousRatio.current = ratio;
+
+    for (const milestone of crossed) {
+      if (milestone === 'halfway' && !fired.current.halfway) {
+        fired.current.halfway = true;
+        void playTapHaptic();
+      }
+      if (milestone === 'nearEnd' && !fired.current.nearEnd) {
+        fired.current.nearEnd = true;
+        setNearEnd(true);
+      }
+      if (milestone === 'goal' && !fired.current.goal) {
+        fired.current.goal = true;
+        void playBuildUpHaptic(1);
+        void playDoneHaptic();
+      }
+    }
+  }, [isRecording, ratio]);
+
+  return { nearEnd };
 }
 
 /**
@@ -130,7 +157,11 @@ export function useWalkSession(occurrence: TodayChallenge) {
         : (banked?.distanceMeters ?? 0),
   };
   const isGoalMet = walkShortfall(progress, target) === null;
-  useGoalBuzz(isGoalMet, recorder.phase === 'recording');
+  const walkRatio = walkProgressRatio(progress, target);
+  const walkFeedback = useWalkProgressFeedback(
+    walkRatio,
+    recorder.phase === 'recording',
+  );
 
   // Home already shows bestMeasuredInPeriod; put that time back on the clock
   // when the walker opens the session again after leaving.
@@ -212,6 +243,8 @@ export function useWalkSession(occurrence: TodayChallenge) {
     recorder,
     progress,
     isGoalMet,
+    walkRatio,
+    walkNearEnd: walkFeedback.nearEnd,
     foundSample: samples.find((sample) => activityMeetsTarget(sample, target)) ?? null,
     isStarting: startOccurrence.isPending,
     isSaving: complete.isPending,

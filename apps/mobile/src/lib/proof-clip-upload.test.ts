@@ -1,4 +1,4 @@
-import { uploadAsync } from 'expo-file-system/legacy';
+import { createUploadTask } from 'expo-file-system/legacy';
 import { apiClient } from '@/lib/api';
 import {
   getLocalProofClip,
@@ -17,7 +17,7 @@ jest.mock('@/lib/api', () => ({
 }));
 
 jest.mock('expo-file-system/legacy', () => ({
-  uploadAsync: jest.fn(),
+  createUploadTask: jest.fn(),
   FileSystemUploadType: { BINARY_CONTENT: 0, MULTIPART: 1 },
   FileSystemSessionType: { BACKGROUND: 0, FOREGROUND: 1 },
 }));
@@ -42,10 +42,18 @@ const mockedMark = markLocalProofClipServerRecorded as jest.MockedFunction<
 const mockedPending = markLocalProofClipPendingUpload as jest.MockedFunction<
   typeof markLocalProofClipPendingUpload
 >;
-const mockedUploadAsync = uploadAsync as jest.MockedFunction<typeof uploadAsync>;
+const mockedCreateUploadTask = createUploadTask as jest.MockedFunction<typeof createUploadTask>;
 
 function stubNetwork(videoStatus = 200) {
-  mockedUploadAsync.mockResolvedValue({ status: videoStatus, headers: {}, mimeType: null, body: '' });
+  mockedCreateUploadTask.mockReturnValue({
+    uploadProgress: jest.fn(),
+    uploadAsync: jest.fn(async () => ({
+      status: videoStatus,
+      headers: {},
+      mimeType: null,
+      body: '',
+    })),
+  } as unknown as ReturnType<typeof createUploadTask>);
   global.fetch = jest.fn(async (input: RequestInfo | URL) => {
     const url = String(input);
     if (url.startsWith('file://')) {
@@ -100,7 +108,7 @@ describe('uploadProofClip', () => {
 
     await uploadProofClip({ clipId: 'clip-1', audience: 'anyone' });
 
-    expect(mockedUploadAsync).toHaveBeenCalledWith(
+    expect(mockedCreateUploadTask).toHaveBeenCalledWith(
       'https://upload.example/video',
       'file:///tmp/clip.mp4',
       expect.objectContaining({
@@ -109,6 +117,7 @@ describe('uploadProofClip', () => {
         uploadType: 0,
         sessionType: 1,
       }),
+      undefined,
     );
     expect(global.fetch).not.toHaveBeenCalledWith('file:///tmp/clip.mp4');
   });
