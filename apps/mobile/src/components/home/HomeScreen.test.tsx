@@ -732,10 +732,10 @@ describe('HomeScreen', () => {
     const { cleanup } = renderHome();
 
     expect(await screen.findByText('That’s the day.')).toBeOnTheScreen();
-    expect(screen.getAllByText('+250')).not.toHaveLength(0);
+    expect(await screen.findByText('+250')).toBeOnTheScreen();
     expect(await screen.findByText('4th')).toBeOnTheScreen();
     expect(screen.getByText('this week, up 2')).toBeOnTheScreen();
-    expect(screen.getByText('7 days in a row.')).toBeOnTheScreen();
+    expect(screen.getByText('One week straight.')).toBeOnTheScreen();
     expect(screen.getByText('FOR TOMORROW')).toBeOnTheScreen();
     expect(screen.queryByTestId('home-done-chips')).toBeNull();
 

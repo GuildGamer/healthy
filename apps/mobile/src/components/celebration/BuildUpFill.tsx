@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { StyleSheet, View, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type LayoutChangeEvent, type ViewStyle } from 'react-native';
 import Animated, {
   Easing,
   interpolateColor,
@@ -11,6 +11,7 @@ import Animated, {
 import { playBuildUpHaptic, playDoneHaptic } from '@/lib/haptics';
 import { useReduceMotion } from '@/lib/use-reduce-motion';
 import { BUILD_UP_FILL_MS, BUILD_UP_SWELL_MS } from './constants';
+import { leftOriginTranslateX } from './left-origin-translate';
 
 type BuildUpFillProps = {
   /** 0 to 1. */
@@ -44,6 +45,7 @@ export function BuildUpFill({
   const progress = useSharedValue(reduceMotion ? clamped : 0);
   const swell = useSharedValue(1);
   const done = useSharedValue(clamped >= 1 ? 1 : 0);
+  const trackWidth = useSharedValue(0);
   const lastHaptic = useRef(0);
   const playedDone = useRef(false);
   const endColor = doneColor ?? color;
@@ -88,18 +90,21 @@ export function BuildUpFill({
   }, [clamped, done, progress, reduceMotion, swell, withDoneHaptic, withHaptics]);
 
   const fillStyle = useAnimatedStyle(() => {
-    // scaleX is centred by default; shift so the bar grows from the left.
-    const scaleX = progress.value;
+    const width = trackWidth.value;
+    const scaleX = width > 0 ? progress.value : 0;
     return {
       transform: [
-        { translateX: -50 },
         { scaleX },
-        { translateX: 50 },
+        { translateX: leftOriginTranslateX(width, scaleX) },
         { scaleY: swell.value },
       ],
       backgroundColor: interpolateColor(done.value, [0, 1], [color, endColor]),
     };
   });
+
+  function onTrackLayout(event: LayoutChangeEvent) {
+    trackWidth.value = event.nativeEvent.layout.width;
+  }
 
   const tickStyle = useAnimatedStyle(() => ({
     opacity: done.value,
@@ -107,7 +112,7 @@ export function BuildUpFill({
   }));
 
   return (
-    <View style={[styles.track, style]} testID={testID}>
+    <View onLayout={onTrackLayout} style={[styles.track, style]} testID={testID}>
       <Animated.View style={[styles.fill, fillStyle]} />
       <Animated.View style={[styles.tick, { backgroundColor: endColor }, tickStyle]} />
     </View>
