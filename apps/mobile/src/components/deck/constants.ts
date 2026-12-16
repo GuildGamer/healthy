@@ -4,10 +4,10 @@ export const DECK_CARD_HEIGHT = 430;
 export const DECK_CARD_RADIUS = 30;
 /** A single card lying on a page, such as this week on You: a step less round than a dealt one. */
 export const DECK_PAGE_CARD_RADIUS = 26;
-/** How far the next card's edge shows above the top one. */
-export const DECK_PEEK_OFFSET = 12;
-/** How far each side the next card is tucked in. */
-export const DECK_PEEK_INSET = 14;
+/** How far the next card's edge shows past the right of the top one. */
+export const DECK_SIDE_PEEK = 20;
+/** Room under the card so the pager clip does not cut the lift shadow. */
+export const DECK_LIFT_ROOM = 40;
 export const DECK_NUMERAL_SIZE = 92;
 export const DECK_TONE_RAIL_HEIGHT = 6;
 export const DECK_SHEET_TITLE_SIZE = 26;

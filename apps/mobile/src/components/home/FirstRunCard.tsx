@@ -3,7 +3,6 @@ import { fontSize, fontWeight, spacing } from '@product/brand';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import {
   DECK_KIND_GLYPH,
-  DECK_PEEK_OFFSET,
   DeckButton,
   DeckCardFrame,
   deckCardKindFor,
@@ -17,12 +16,21 @@ const SUGGESTION_ICON_SIZE = 32;
 interface FirstRunCardProps {
   suggestions: readonly CatalogChallenge[];
   isEnrolling: (challengeId: string) => boolean;
+  isStartingSet: boolean;
   onAdd: (challengeId: string) => void;
+  onDoSet: () => void;
   onSeeAll: () => void;
 }
 
 /** The deck's outline before anything is dealt, so the shape is learned before it fills. */
-export function FirstRunCard({ suggestions, isEnrolling, onAdd, onSeeAll }: FirstRunCardProps) {
+export function FirstRunCard({
+  suggestions,
+  isEnrolling,
+  isStartingSet,
+  onAdd,
+  onDoSet,
+  onSeeAll,
+}: FirstRunCardProps) {
   const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
 
@@ -31,16 +39,25 @@ export function FirstRunCard({ suggestions, isEnrolling, onAdd, onSeeAll }: Firs
       <DeckCardFrame
         fill={colors.background}
         footer={
-          <DeckButton
-            label={TODAY_COPY.emptyAction}
-            onPress={onSeeAll}
-            testID="home-choose-challenges"
-          />
+          <View style={styles.actions}>
+            <DeckButton
+              label={TODAY_COPY.emptyAction}
+              loading={isStartingSet}
+              onPress={onDoSet}
+              testID="home-do-set"
+            />
+            <DeckButton
+              label={TODAY_COPY.emptySeeAll}
+              onPress={onSeeAll}
+              testID="home-choose-challenges"
+              variant="quiet"
+            />
+          </View>
         }
         testID="home-first-run"
         variant="outline"
       >
-        <Glyph color={colors.muted} name="plus" size={26} />
+        <Glyph color={colors.muted} name="strength" size={26} />
         <Text style={styles.title}>{TODAY_COPY.emptyTitle}</Text>
         <Text style={styles.body}>{TODAY_COPY.emptyBody}</Text>
         <View style={styles.suggestions}>
@@ -102,9 +119,7 @@ function SuggestionRow({
 
 const createStyles = (theme: Theme) =>
   StyleSheet.create({
-    stack: {
-      marginTop: DECK_PEEK_OFFSET,
-    },
+    stack: {},
     title: {
       color: theme.colors.text,
       fontSize: fontSize.xxl,
@@ -118,6 +133,9 @@ const createStyles = (theme: Theme) =>
       fontSize: 15,
       lineHeight: 22,
       marginTop: 12,
+    },
+    actions: {
+      gap: spacing.sm,
     },
     suggestions: {
       marginTop: 'auto',

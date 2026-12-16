@@ -45,7 +45,9 @@ cd apps/mobile
 eas update --channel production --runtime-version 1.0.0 --message "Guard stale native camera and walk service"
 ```
 
-Native modules such as `expo-iap`, `expo-store-review`, `expo-splash-screen`, `expo-video`, `expo-media-library`, `@kingstinct/react-native-healthkit`, `react-native-health-connect`, and `quickpose-camera` are not present until you rebuild the development / preview / production binary (`make ios` / `make android`, or `eas build`). A JS-only EAS Update will not link them — stale installs should fail closed (update prompt / foreground-only walk) instead of crashing.
+Native modules such as `expo-iap`, `expo-store-review`, `expo-splash-screen`, `expo-audio`, `expo-video`, `expo-media-library`, `@kingstinct/react-native-healthkit`, `react-native-health-connect`, and `quickpose-camera` are not present until you rebuild the development / preview / production binary (`make ios` / `make android`, or `eas build`). A JS-only EAS Update will not link them — stale installs should fail closed (update prompt / foreground-only walk) instead of crashing.
+
+**Set sounds** (`expo-audio`) need a store / dev-client build. The cues themselves can change over the air once that binary is installed; adding the module cannot. Playback respects the silent switch and does not take the microphone: the `expo-audio` plugin is configured with `microphonePermission: false` and `recordAudioAndroid: false`, and Android still blocks `RECORD_AUDIO`.
 
 **Proof clip playback and Save to Photos** need a store/dev-client build: `expo-video` and `expo-media-library` are native, and iOS needs `NSPhotoLibraryAddUsageDescription`. Do not ship that lane as an OTA-only change.
 
@@ -59,7 +61,7 @@ Native modules such as `expo-iap`, `expo-store-review`, `expo-splash-screen`, `e
 
 **Background set sync** (`expo-background-task`) needs a new store / dev-client binary. The JS outbox + foreground / reconnect flush can ship over the air; the OS background flush that runs while the app is closed cannot. Stale binaries skip registration and keep relying on launch, foreground, and reconnect. After the binary ships, publish a matching EAS Update for the new fingerprint.
 
-The native splash (background, icon, corner radius) is generated at prebuild from the `expo-splash-screen` plugin config in `app.config.ts`. Changing it needs a new binary, not an update; on a stale install the native splash simply auto-hides early and the animated `SplashScreen` replays.
+The native splash (background, icon, corner radius) is generated at prebuild from the `expo-splash-screen` plugin config in `app.config.ts`. Changing it needs a new binary, not an update; on a stale install the native splash simply auto-hides early and the animated `SplashScreen` replays. The strike that follows is JS and may ship over the air only while that still frame still matches. Why the strike exists: [`design-direction.md`](design-direction.md) Launch.
 
 ### Store / internal testing
 

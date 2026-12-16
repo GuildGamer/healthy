@@ -8,13 +8,12 @@ import type { HealthTip } from '@/components/tips';
 import { DECK_KIND_BY_METRIC, deckCardKindFor } from '@/components/deck';
 import { weekDayKeys } from './day-keys';
 import { deckCardMeasure } from './deck-card-content';
-import { groupMoveActivity } from './today-labels';
+import { groupStakeFor, isUrgentStake } from './group-stakes';
 import type {
   ChallengeDeckItem,
   DeckCardTag,
   DeckItem,
   GroupDeckItem,
-  GroupPresence,
   TallySegment,
   TodayDeck,
 } from './types/today-deck';
@@ -30,6 +29,8 @@ type TodayDeckInput = {
   details: TodayDetails | null;
   /** Steps this phone has counted today, once the pedometer has answered. */
   phoneSteps?: number | null;
+  /** When the deck is dealt, for which groups are ending today. */
+  now?: Date;
 };
 
 /**
@@ -106,24 +107,12 @@ function tipOwnerId(open: readonly TodayChallenge[], tip: HealthTip | null): str
   return open.find((challenge) => challenge.category === tip.category)?.id ?? null;
 }
 
-/** The latest move across live groups; each group already narrowed it to today. */
-export function latestGroupPresence(liveGroups: readonly MatchListItem[]): GroupPresence | null {
-  let latest: GroupPresence | null = null;
-  for (const match of liveGroups) {
-    const move = match.lastMove;
-    if (move && (!latest || Date.parse(move.movedAt) > Date.parse(latest.movedAt))) {
-      latest = { ...move, activity: groupMoveActivity(match) };
-    }
-  }
-
-  return latest;
-}
+export const START_GROUP_KEY = 'start-group';
 
 /**
- * Deals today as a deck: finished cards first in the tally, then live groups,
- * then open personal cards in the order they are played. A finished day (or a
- * free member's locked win) puts the day's summary on top, with any extras
- * still behind it.
+ * Deals today as a deck. Groups that need you now come first, then the day's
+ * summary once it is done, then open personal cards, then groups that can
+ * wait. With no live group, a card to start one sits at the end.
  */
 export function buildTodayDeck({
   challenges,
@@ -132,6 +121,7 @@ export function buildTodayDeck({
   todayTip,
   details,
   phoneSteps = null,
+  now = new Date(),
 }: TodayDeckInput): TodayDeck {
   const completed = challenges.filter((item) => item.status === 'completed');
   const open = orderOpenChallenges(challenges.filter((item) => item.status !== 'completed'));
@@ -168,11 +158,16 @@ export function buildTodayDeck({
 
   const isDayDone = win.locked;
   const dayDone: DeckItem[] = isDayDone ? [{ type: 'dayDone', key: DAY_DONE_KEY }] : [];
+  const groupItems = liveGroups.map(groupItem);
+  const urgentGroups = groupItems.filter((item) => isUrgentStake(groupStakeFor(item.match, now)));
+  const laterGroups = groupItems.filter((item) => !isUrgentStake(groupStakeFor(item.match, now)));
+  const startGroup: DeckItem[] =
+    liveGroups.length === 0 ? [{ type: 'startGroup', key: START_GROUP_KEY }] : [];
 
   return {
     segments,
     winLineAfter,
-    items: [...dayDone, ...liveGroups.map(groupItem), ...openItems],
+    items: [...urgentGroups, ...dayDone, ...openItems, ...laterGroups, ...startGroup],
     done,
     completedCount: completed.length,
     totalCount: challenges.length,
@@ -182,7 +177,6 @@ export function buildTodayDeck({
     pointsToday: completed.reduce((total, item) => total + item.rewardPoints, 0),
     showsMembershipLine: !hasMembership && win.locked && open.length > 0,
     weekDayKeys: details ? weekDayKeys(details.weekStartKey) : null,
-    presence: latestGroupPresence(liveGroups),
     phoneSteps,
   };
 }

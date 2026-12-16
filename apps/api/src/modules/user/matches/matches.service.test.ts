@@ -207,10 +207,12 @@ function createPrismaMock(match = loadedMatch()) {
       }),
       findMany: vi
         .fn()
-        .mockImplementation(async ({ where }: { where: { userId: string } }) =>
-          current.match.participants
-            .filter((row) => row.userId === where.userId)
-            .map((row) => ({ ...row, match: current.match })),
+        .mockImplementation(
+          async ({ where }: { where: { userId: string; match?: { status?: string } } }) =>
+            current.match.participants
+              .filter((row) => row.userId === where.userId)
+              .filter(() => !where.match?.status || where.match.status === current.match.status)
+              .map((row) => ({ ...row, match: current.match })),
         ),
       deleteMany: vi.fn().mockResolvedValue({ count: 1 }),
     },
@@ -1454,6 +1456,36 @@ describe('MatchesService', () => {
     });
     await expect(service.listMine(host)).resolves.toMatchObject({
       live: [{ id: 'm1', title: 'vs Bee' }],
+    });
+  });
+
+  describe('listLive', () => {
+    it('lists an open group with its standings', async () => {
+      const service = createService(createPrismaMock(twoPersonMatch()));
+
+      await expect(service.listLive(host)).resolves.toMatchObject([
+        { id: 'm1', status: 'open', title: 'vs Bee' },
+      ]);
+    });
+
+    it('never loads a finished group', async () => {
+      const prisma = createPrismaMock(twoPersonMatch({ status: 'completed' }));
+      const service = createService(prisma);
+
+      await expect(service.listLive(host)).resolves.toEqual([]);
+      expect(prisma.matchParticipant.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { userId: host.id, match: { status: 'open' } } }),
+      );
+    });
+
+    it('settles an overdue group and leaves it off the deck', async () => {
+      const prisma = createPrismaMock(
+        twoPersonMatch({ endsAt: new Date('2020-01-01T00:00:00.000Z') }),
+      );
+      const service = createService(prisma);
+
+      await expect(service.listLive(host)).resolves.toEqual([]);
+      expect(prisma.match.updateMany).toHaveBeenCalled();
     });
   });
 

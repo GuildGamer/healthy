@@ -1,4 +1,5 @@
-import type { MatchBoard, MatchStanding } from '@product/client';
+import type { MatchStanding } from '@product/client';
+import type { GroupRules } from './group-rule-copy';
 import { fontSize, fontWeight, radii, spacing } from '@product/brand';
 import { matchNudgePush } from '@product/contract/match-board';
 import { StyleSheet, Text, View } from 'react-native';
@@ -17,8 +18,11 @@ import { BOARD_COPY } from './match-copy';
 
 const NUDGE_FACE_SIZE = 52;
 
+/** The contest facts a nudge preview needs. A list row and a board both have them. */
+export type NudgeMatch = GroupRules & { endsAt: string };
+
 interface NudgeSheetProps {
-  match: MatchBoard;
+  match: NudgeMatch;
   target: MatchStanding | null;
   senderName: string;
   isSending: boolean;

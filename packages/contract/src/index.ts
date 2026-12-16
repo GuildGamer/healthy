@@ -51,6 +51,7 @@ import {
   leaveMatchContract,
   listMatchMemberActivityContract,
   listMyMatchesContract,
+  matchListItemSchema,
   previewMatchContract,
   publicPreviewMatchContract,
   reactToMatchMemberContract,
@@ -669,13 +670,15 @@ export const listTodayChallengesOutputSchema = z.object({
 
 /**
  * One authenticated round-trip for Today's critical path: profile, due
- * challenges, and the per-card detail that fills the deck.
+ * challenges, the per-card detail that fills the deck, and the live groups
+ * dealt on top of it. `liveGroups` is optional so older servers still parse.
  */
 export const homeBootstrapOutputSchema = z.object({
   me: meOutputSchema,
   today: listTodayChallengesOutputSchema,
   details: todayDetailsSchema,
   poseGate: poseGateByMetricSchema,
+  liveGroups: z.array(matchListItemSchema).optional(),
 });
 
 /** A catalog challenge paired with the caller's opt-in state for it. */

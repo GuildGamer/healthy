@@ -272,6 +272,23 @@ Deferred to phase 4 and conditional on evidence that link sharing is actually
 insufficient. If link sharing plus crews covers the need, handles never need to
 exist.
 
+## Home
+
+Today's deck is ordered by stakes, not by type. A live group comes first when
+someone just moved ahead of you, the contest ends today, you are tied, or you
+are close behind. The day's summary and personal cards follow. A group you
+already lead waits behind the open cards.
+
+The group card names the nearest rival and the gap, and the button answers that
+sentence: "Pass Ada", "Close the gap", "Break the tie". The roster on the card
+is the person above you, you, and the person below, not the top of the board.
+A move by someone else shows on that card as a name and a time, never as a
+feed.
+
+When you have gone today and lead, and someone accepted has not gone, the
+button becomes a nudge. It uses the same once-a-day rule as the board. With no
+live group, the end of the deck offers "Start a group".
+
 ## Surface
 
 The Challenges tab gains a segmented control: **Mine** and **Groups**. That is
@@ -334,7 +351,11 @@ standings — members who have completed today filled in `colors.accent`, the re
 muted. That row is the whole accountability mechanic and it is what we ship
 instead of a feed.
 
-- Tapping a filled member sends a **cheer**: one tap, accent flash, haptic.
+- Tapping a filled member sends a **cheer**: one tap, accent flash, a light
+  bounce, and a six-piece burst from that face. Light enough to send every
+  day. A cheer you receive pulses their face, the same small burst, and a
+  line such as "Ada cheered you", once. Why this is small, and when confetti
+  is allowed at all: [`design-direction.md`](design-direction.md) Celebration.
 - Tapping an empty member offers a **nudge**, capped at one per pair per day and
   idempotent on `(groupId, fromUserId, toUserId, day)`.
 
@@ -523,14 +544,24 @@ card, or an invite — not only proof finish.
 - **Social video.** Hard ceiling 1080×1920, H.264, 30 fps, 3 Mbps (server env
   may only tighten — never 4K). Stories, Status, WhatsApp, and Messages prefer
   a cut of at most 15 seconds when one exists. The full clip stays what the
-  group watches and what X / More send.
+  group watches and what X / More send. The ceiling exists so a short set
+  stays small enough to send in a chat. A fatter encode looks sharper on the
+  phone and then fails, or crawls, in the place the share is meant to go.
 
 ## Proof clips
 
 An opt-in recording of a camera-counted set (solo or group). The clip burns in
 the Beatset mark, a server-issued verification code with the date, and a large
-live rep count. No activity label or verify URL in-frame — the footage shows
-the move; the code alone is enough to check.
+live rep count. No activity label or verify URL in-frame. The footage shows
+the move. The code is the proof, and it is enough to check the set, so the
+chip on the camera and the burn-in stay to the code. Extra chrome on the
+video competes with the body and with the count.
+
+A contest camera needs the score to beat, and a daily camera needs the
+person's previous best, or the set cannot celebrate passing either. Those
+facts are loaded for the set. They are not guessed from the HUD. The board
+loads cheers the viewer received today, so a cheer can land once; without
+that field the board only knows cheers the viewer sent.
 
 **Who can watch** is a consent setting with two values: *Anyone with the code*
 and *Only me*. Asked once when proof recording is first turned on, overridable

@@ -1,7 +1,9 @@
 # Proof clips
 
 Opt-in camera recordings of camera-counted sets. Product rules live in
-[`docs/social.md`](./social.md); this note is the operator setup for storage.
+[`docs/social.md`](./social.md): the code is the proof, the chip stays to the
+code, and a share stays chat-sized (1080×1920, 3 Mbps, never 4K). This note
+is the operator setup for storage.
 
 ## Cloudflare R2
 

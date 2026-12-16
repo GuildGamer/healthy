@@ -5,15 +5,83 @@ navy-and-leaf direction; nothing new should use the leaf (`hero-banner`).
 
 The values live in [`packages/brand/src/index.ts`](../packages/brand/src/index.ts)
 and the mobile theme ([`apps/mobile/src/theme`](../apps/mobile/src/theme)). This
-document is the reasoning behind them, so new screens, share images, and the
-website can follow the same rules.
+document is the reasoning behind them, so new screens, share images, launch,
+and the website can follow the same rules.
 
 ## Thesis
 
 Calm and intentional, like a well-made habit app: one thing in focus at a time,
 colour that means something, and nothing decorative. The day is a **deck of
 cards** — each challenge is a card you play, and the deck is the app's signature
-shape.
+shape. Home deals that deck by what is at stake: a group that just moved, a
+contest ending today, or a rival you are close behind comes before the rest of
+the day.
+
+Finished work is the exception to "nothing decorative", and only when it is
+**earned**. See [Celebration](#celebration). A still screen that never
+acknowledges a finished set, a cleared day, or a friend who showed up does not
+feel calm; it feels mute. Celebration is how that work registers. It is not
+a second visual language.
+
+## Launch
+
+The first second is the product. A blank flash, then a spinner, then a deck
+that rearranges itself, tells the person the app is not ready for them. Launch
+should feel like the mark arriving, and Today should already be there when
+the splash leaves.
+
+### Splash: Strike, then a window onto the app
+
+The native splash is a still frame. The animated splash continues from that
+same icon, at dead centre, so the handoff does not jump.
+
+The motion is one idea: a whole **b** takes the bolt. The tile crouches, the
+bolt sweeps through the bowl, the hit lands, the tile wobbles and settles,
+and the wordmark rises. Then, once launch is ready, the tile bursts open into
+a window onto the app underneath. That is the starting line. It is not a
+logo animation for its own sake.
+
+- **One tempo.** Every beat is a fraction of 128 BPM, the same grid
+  Celebration uses for a Milestone. Splash and later feedback share a pulse.
+- **The hit lands before the native fade is gone.** The strike was pulled
+  earlier so the bolt is felt during the handoff, not after the screen is
+  already waiting.
+- **Fails open.** Four seconds after the native splash hides, the overlay
+  leaves whether or not launch has settled. A hung request shows Today's own
+  loading or offline state. A splash that never ends is worse than a splash
+  that was short.
+- **Reduce Motion:** the finished icon fades. No strike, no burst.
+
+The icon in `assets/splash-icon.png` is that whole-b tile, with transparent
+corners. Changing the native splash (background, icon, radius) needs a new
+binary. The animated strike can move over the air only when the still frame
+still matches.
+
+### Today paints once
+
+Today used to assemble itself from several requests: profile, due cards,
+details, live groups. Cards arrived in pieces, and a group that answered late
+snapped over the card the person was already reading.
+
+The end goal is one deck, in its final order, on first paint.
+
+- **One round trip.** `GET /home/bootstrap` returns profile, today's list,
+  card details, the pose gate, and live groups together. The deck is dealt
+  once.
+- **Yesterday's cache, only if it is still today.** The next cold start may
+  paint from the last successful bootstrap, so the splash is not followed by
+  a blank page. Queries from a previous local day are dropped: finished
+  cards would otherwise look done on a day that has started over.
+- **Prefetch only for someone whose Today is already cached.** They have
+  finished onboarding, so the route will land there. Fetching Today for a
+  signed-out or new account wastes the launch.
+- **The cache belongs to one person.** After sign-out, an expired session,
+  or another account on the same phone, the cache is cleared. Nobody sees
+  someone else's Today.
+- **A card that lands late settles in.** If a group answers after the deck
+  is on screen, it arrives with a short lift rather than covering the card
+  under the thumb. The first paint, and swiping to a card already in the
+  deck, stay still. Reduce Motion skips the lift.
 
 ## Two modes
 
@@ -55,8 +123,9 @@ shape.
 ## Shapes
 
 - **Deck card:** radius 30, padding 24, a soft lift shadow on the top card, and
-  the next card's edge peeking above it. The action is pinned to the card's
-  foot.
+  the next card's edge peeking on the right. Cards slide together like a pager;
+  the top card does not tilt. The action is pinned to the card's foot. A line
+  under the deck names the next card and deals it on a tap.
 - **Lists are divider lists:** rows on the page, separated by hairlines; avatar
   or tinted disc on the left, value on the right.
 - **Discs:** a soft circle holding a glyph, tinted in the activity colour.
@@ -132,10 +201,50 @@ leaf card; delete when nothing imports its art.
 
 ## Celebration
 
-Feedback that lands in the hand and ear uses one shared vocabulary. Do not
-invent a new buzz or tone per screen.
+The product asks people to do a set, log a glass, finish a day, and come back
+tomorrow. That loop only sticks if the finish **lands**. A number that snaps
+into place with no feel, no sound, and no motion is easy to miss, especially
+when the phone is on the floor and the eyes are not on the screen. Celebration
+is the confirmation that the work counted. It should make the next set feel
+worth starting. It should not turn Beatset into a game that shouts.
 
-### Haptics
+The end goal is recognition, not spectacle. After a few days the body should
+learn the language: a tick is a small step, a tap is something sent, Done is a
+goal landed, a Milestone is a day or a contest that mattered. If every screen
+invents its own buzz, that language never forms, and the rare moments stop
+meaning anything.
+
+### Why the channel changes with the body
+
+Pick the channel the person can actually feel.
+
+- **In the hand** (Today, a walk in a pocket, sending a cheer): haptics.
+  The phone is held. Per-rep haptics during a camera set are not felt, because
+  the phone is propped away and the hands are on the floor.
+- **In the ear** (camera sets): sound. A click on each rep, a count before
+  the set and in the last seconds of a hold, a chime when a threshold is
+  crossed. Sound respects the silent switch, mixes with the person's music,
+  and has one Settings switch. Adding or changing sound needs a store build
+  (`expo-audio`).
+- **On the screen**: motion that shows the work arriving. A total counts up.
+  A streak rolls. A bar fills and swells. A card deals in. A face bumps.
+  Motion without a cue is decoration; a cue without any motion is a beep.
+  Pair them when the moment is the finish, not when the person is mid-rep.
+
+### Magnitude grows with the work
+
+A bar that jumps from empty to full in one snap wastes the climb. As a
+progress bar fills, the hit gets stronger: Tick under half, Light to 80%,
+Medium near the end, Heavy at full, then Done when the moment is complete.
+The same idea holds for a count-up: the number accelerates as it climbs, and
+Done lands on the final figure. The last glass of water should feel heavier
+than the first. A Milestone (clearing the day, 7 / 30 / 100 days, a contest
+win) is two hits a half-beat apart, because one hit is not enough for a day
+that closed.
+
+### Rare things stay rare
+
+Do not invent a new buzz or tone per screen. Use the shared vocabulary.
 
 | Cue | Feel | Use |
 |---|---|---|
@@ -144,26 +253,45 @@ invent a new buzz or tone per screen.
 | Done | Success | Goal hit, set lands, glass goal |
 | Milestone | Medium, then Success a half-beat later | Clear the day, streak 7/30/100, contest win |
 
-Progress bars build up: Tick under half, Light to 80%, Medium near the end,
-Heavy at full, then Done when the moment is complete.
+Sound cues: **click** on each camera rep; **count** for 3-2-1 and the last
+five seconds of a hold; **go** when counting starts; **chime** when a target,
+the score to beat, or a personal best is crossed; **win** when a contest is
+won; **day** when the day is cleared.
 
-### Sound
+Each crossing fires **once** per set or per day. A first-ever set with no
+personal best does not chime for a best. A cheer that already played does not
+play again the next time the board opens. Celebration that repeats becomes
+noise.
 
-Six short cues, mostly for camera sets when the phone is propped away from
-the hand: **click**, **count**, **go**, **chime**, **win**, **day**. Sound
-respects the silent switch, mixes with the user’s music, and has one Settings
-switch. Adding or changing sound needs a store build (`expo-audio`).
+### Confetti is earned, not ambient
 
-### Confetti
+Confetti is the one decorative flourish, and it is allowed only because it
+marks a finish the person earned. It is not a rain over the screen, not a
+loop, and not a default on every Done.
 
-Only on Milestone moments, camera chime moments (target / score to beat /
-personal best), and a 6-piece cheer burst. Bursts from the source element,
-never rains over the screen. Under one second. Colours: brand done colour
-plus the activity colour. Off when Reduce Motion is on. Built with
-Reanimated — no confetti library.
+- **Full burst:** Milestone moments, and camera chime moments (target, score
+  to beat, personal best).
+- **Six-piece burst:** a cheer sent or received, from that person's face.
+  Light enough to send every day.
+- Bursts from the **source** of the moment (the day card, the HUD count, the
+  face), never from a corner of the page.
+- Under one second. Colours: the brand done colour plus the activity colour
+  (streak colour on a streak milestone). No third palette.
+- Off when Reduce Motion is on. Built with Reanimated. No confetti library.
 
-With Reduce Motion: no motion and no confetti; numbers still update; haptics
-and sound still play.
+### Reduce Motion is still the product
+
+With Reduce Motion: no motion and no confetti. Numbers still change. Haptics
+and sound still play. The finish still lands; only the movement is gone.
+
+### Where the code lives
+
+Haptics go through [`apps/mobile/src/lib/haptics.ts`](../apps/mobile/src/lib/haptics.ts).
+Sound goes through [`apps/mobile/src/lib/sound`](../apps/mobile/src/lib/sound).
+Motion primitives live in
+[`apps/mobile/src/components/celebration`](../apps/mobile/src/components/celebration).
+A new screen reuses those. It does not call `expo-haptics` or `expo-audio`
+directly, and it does not grow a one-off confetti.
 
 ## Shareable moments (CTA)
 

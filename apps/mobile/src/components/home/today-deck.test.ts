@@ -5,12 +5,7 @@ import {
   todayChallenge,
   todayDetails,
 } from './testing/today-fixtures';
-import {
-  buildTodayDeck,
-  DAY_DONE_KEY,
-  latestGroupPresence,
-  orderOpenChallenges,
-} from './today-deck';
+import { buildTodayDeck, DAY_DONE_KEY, orderOpenChallenges } from './today-deck';
 
 const pushups = {
   kind: 'device_session',
@@ -62,7 +57,7 @@ describe('buildTodayDeck', () => {
       ['done', true],
       ['open', false],
     ]);
-    expect(deck.items.map((item) => item.key)).toEqual(['open']);
+    expect(deck.items.map((item) => item.key)).toEqual(['open', 'start-group']);
     expect(deck.done.map((item) => item.key)).toEqual(['done']);
     expect(deck.pointsToday).toBe(150);
     expect(deck.isDayDone).toBe(false);
@@ -97,11 +92,9 @@ describe('buildTodayDeck', () => {
     );
 
     expect(deck.winLineAfter).toBe(2);
-    expect(deck.items.map((item) => item.type === 'challenge' && item.tag)).toEqual([
-      null,
-      null,
-      'extra',
-    ]);
+    expect(
+      deck.items.flatMap((item) => (item.type === 'challenge' ? [item.tag] : [])),
+    ).toEqual([null, null, 'extra']);
     expect(deck.showsMembershipLine).toBe(false);
   });
 
@@ -130,23 +123,23 @@ describe('buildTodayDeck', () => {
     );
 
     expect(deck.isDayDone).toBe(true);
-    expect(deck.items.map((item) => item.key)).toEqual([DAY_DONE_KEY, 'c']);
+    expect(deck.items.map((item) => item.key)).toEqual([DAY_DONE_KEY, 'c', 'start-group']);
     expect(deck.showsMembershipLine).toBe(true);
   });
 
   it('becomes only the summary when every card is played', () => {
     const deck = deckFor([todayChallenge({ id: 'a', status: 'completed' })]);
 
-    expect(deck.items.map((item) => item.key)).toEqual([DAY_DONE_KEY]);
+    expect(deck.items.map((item) => item.key)).toEqual([DAY_DONE_KEY, 'start-group']);
   });
 
-  it('deals live groups before open personal cards', () => {
+  it('deals a group you are close behind in before open personal cards', () => {
     const deck = deckFor([todayChallenge({ id: 'a' })], { liveGroups: [liveGroup()] });
 
     expect(deck.items.map((item) => item.key)).toEqual(['group-m1', 'a']);
   });
 
-  it('keeps the day summary on top, then groups, then remaining opens', () => {
+  it('puts a group that needs you ahead of the day summary', () => {
     const deck = deckFor(
       [
         todayChallenge({ id: 'a', status: 'completed' }),
@@ -156,7 +149,44 @@ describe('buildTodayDeck', () => {
       { hasMembership: false, liveGroups: [liveGroup()] },
     );
 
-    expect(deck.items.map((item) => item.key)).toEqual([DAY_DONE_KEY, 'group-m1', 'c']);
+    expect(deck.items.map((item) => item.key)).toEqual(['group-m1', DAY_DONE_KEY, 'c']);
+  });
+
+  it('deals a group you already lead after the open cards', () => {
+    const deck = deckFor([todayChallenge({ id: 'a' })], {
+      liveGroups: [
+        liveGroup({
+          yourScore: 22,
+          yourRank: 1,
+          roster: [
+            {
+              userId: 'u1',
+              displayName: 'Ada',
+              image: null,
+              rank: 1,
+              score: 22,
+              bestCount: 22,
+              isYou: true,
+              isHost: true,
+              isPending: false,
+            },
+            {
+              userId: 'jess',
+              displayName: 'Jess',
+              image: null,
+              rank: 2,
+              score: 14,
+              bestCount: 14,
+              isYou: false,
+              isHost: false,
+              isPending: false,
+            },
+          ],
+        }),
+      ],
+    });
+
+    expect(deck.items.map((item) => item.key)).toEqual(['a', 'group-m1']);
   });
 
   it('rides the tip on the first open card about its condition only', () => {
@@ -169,8 +199,8 @@ describe('buildTodayDeck', () => {
       { todayTip: bpTip },
     );
 
-    const tips = deck.items.map((item) =>
-      item.type === 'challenge' ? (item.tip?.id ?? null) : null,
+    const tips = deck.items.flatMap((item) =>
+      item.type === 'challenge' ? [item.tip?.id ?? null] : [],
     );
     expect(tips).toEqual([null, 'salt', null]);
   });
@@ -225,30 +255,5 @@ describe('buildTodayDeck', () => {
 
   it('has no week to draw until the details land', () => {
     expect(deckFor([todayChallenge({ id: 'a' })]).weekDayKeys).toBeNull();
-  });
-});
-
-describe('latestGroupPresence', () => {
-  it('takes the latest move across live groups, said the way each group counts', () => {
-    const presence = latestGroupPresence([
-      liveGroup({
-        id: 'pushups',
-        lastMove: { displayName: 'Jess', image: null, movedAt: '2026-10-22T13:56:00.000Z' },
-      }),
-      liveGroup({
-        id: 'days',
-        scoringMode: 'days_completed',
-        lastMove: { displayName: 'Sam', image: null, movedAt: '2026-10-22T09:00:00.000Z' },
-      }),
-      liveGroup({ id: 'quiet', lastMove: null }),
-    ]);
-
-    expect(presence).toEqual({
-      displayName: 'Jess',
-      image: null,
-      movedAt: '2026-10-22T13:56:00.000Z',
-      activity: 'did a set',
-    });
-    expect(latestGroupPresence([liveGroup()])).toBeNull();
   });
 });

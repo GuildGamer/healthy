@@ -29,6 +29,15 @@ alwaysApply: false
 A feature folder must not grow its own look. Before adding chrome, find the
 screen that already solves the same shape and match it.
 
+- **Celebration uses the shared vocabulary** in `docs/design-direction.md`.
+  Haptics through `src/lib/haptics.ts`, sound through `src/lib/sound`, motion
+  through `src/components/celebration`. Do not call `expo-haptics` or
+  `expo-audio` from a screen, and do not add a one-off confetti.
+- **Today loads from one bootstrap** (`GET /home/bootstrap`) and may paint
+  from today's persisted cache. Drop another account's cache. A card that
+  arrives after the deck is on screen settles in; it does not snap over the
+  card being read. See `docs/design-direction.md` Launch.
+
 - **Display face is rare.** `displayFontFamily` is for one hero numeral or one
   celebration/auth title per screen — the role `streakValue` plays on Home and
   `balanceValue` on Points. Never on a repeating list row, never on every

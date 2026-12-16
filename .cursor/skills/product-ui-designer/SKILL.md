@@ -17,6 +17,11 @@ Read `docs/design-direction.md` first. In short:
 - Titles are system sans, semibold, tight. Archivo Black (`displayFontFamily`) only for the wordmark and at most one hero numeral on an exported image.
 - No leaf watermark (`hero-banner` is retired), glow, gradient wash, stock photos, pill clusters, or multi-layer shadows.
 - Lists/rows: hairline dividers. Cards only when they hold interaction.
+- **Celebration is earned.** Read `docs/design-direction.md` Celebration before
+  adding a haptic, sound, motion, or confetti. Reuse the shared vocabulary.
+  Do not invent a new buzz or a screen-wide rain.
+- **Launch and Today** follow `docs/design-direction.md` Launch: the splash
+  continues from the native icon, and the deck paints once in its final order.
 
 ## Action hierarchy
 

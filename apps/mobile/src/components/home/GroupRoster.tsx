@@ -1,27 +1,45 @@
 import type { MatchListItem, MatchStanding } from '@product/client';
 import { fontSize, fontWeight } from '@product/brand';
 import { StyleSheet, Text, View } from 'react-native';
-import { matchScoreUnitFor } from '@/components/matches/match-metric';
+import { formatBoardScore } from '@/components/matches/match-metric';
 import { ProfileAvatar } from '@/components/profile';
 import { type Theme, useThemedStyles } from '@/theme';
 import { TODAY_COPY } from './constants/today-copy';
+import { standingsFor } from './group-stakes';
 
 const FACE_SIZE = 28;
 /** A seat that has not accepted yet reads as held, not as losing. */
 const PENDING_OPACITY = 0.5;
 
-type GroupRosterProps = Pick<MatchListItem, 'roster' | 'scoringMode' | 'metric'>;
+type GroupRosterProps = Pick<MatchListItem, 'roster' | 'standings' | 'scoringMode' | 'metric'>;
 
-/** The race in three lines: who, and how far. No feed, nothing from outside the group. */
-export function GroupRoster({ roster, scoringMode, metric }: GroupRosterProps) {
+type GroupScoreRules = Pick<MatchListItem, 'scoringMode' | 'metric'>;
+
+/** The person above you, you, and the person below. Falls back to the short roster. */
+export function rosterAroundYou(match: Pick<MatchListItem, 'roster' | 'standings'>): MatchStanding[] {
+  const standings = standingsFor(match);
+  const youIndex = standings.findIndex((standing) => standing.isYou);
+  if (youIndex < 0) {
+    return standings.slice(0, 3);
+  }
+
+  const start = Math.max(0, youIndex - 1);
+  return standings.slice(start, youIndex + 2);
+}
+
+/** The race beside you: who, and how far. No feed, nothing from outside the group. */
+export function GroupRoster({ roster, standings, scoringMode, metric }: GroupRosterProps) {
+  const rows = rosterAroundYou({ roster, standings });
+
   return (
     <View testID="home-group-roster">
-      {roster.map((standing, index) => (
+      {rows.map((standing, index) => (
         <RosterRow
           isFirst={index === 0}
           key={standing.userId}
+          metric={metric}
+          scoringMode={scoringMode}
           standing={standing}
-          unit={matchScoreUnitFor(scoringMode, metric, standing.score)}
         />
       ))}
     </View>
@@ -30,15 +48,16 @@ export function GroupRoster({ roster, scoringMode, metric }: GroupRosterProps) {
 
 function RosterRow({
   standing,
-  unit,
+  scoringMode,
+  metric,
   isFirst,
-}: {
+}: GroupScoreRules & {
   standing: MatchStanding;
-  unit: string;
   isFirst: boolean;
 }) {
   const styles = useThemedStyles(createStyles);
   const name = standing.isYou ? TODAY_COPY.you : standing.displayName;
+  const formatted = formatBoardScore(scoringMode, metric, standing.score);
 
   return (
     <View
@@ -54,8 +73,8 @@ function RosterRow({
         {name}
       </Text>
       <Text style={styles.score}>
-        {standing.score}
-        <Text style={styles.unit}> {unit}</Text>
+        {formatted.value}
+        {formatted.unit ? <Text style={styles.unit}> {formatted.unit}</Text> : null}
       </Text>
     </View>
   );

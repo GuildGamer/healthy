@@ -5,7 +5,7 @@ import { AppState } from 'react-native';
 import { selectDailyTip } from '@/components/tips';
 import { apiClient } from '@/lib/api';
 import { readTodaySteps } from '@/lib/device-health';
-import { applyPoseGateToCache } from '@/lib/pose/pose-gate-remote';
+import { homeBootstrapQueryOptions, LIVE_GROUPS_QUERY_KEY } from '@/lib/home-bootstrap';
 import { useSyncTimeZone } from '@/lib/time-zone';
 import { useAppReviewPrompt } from '@/lib/use-app-review-prompt';
 import { usePushDeviceSync } from '@/lib/use-push-device';
@@ -56,23 +56,12 @@ function useTodayPhoneSteps(): number | null {
 export function useTodayQueries() {
   const queryClient = useQueryClient();
 
-  const bootstrapQuery = useQuery({
-    queryKey: ['home', 'bootstrap'],
-    queryFn: async () => {
-      const data = await apiClient.getHomeBootstrap();
-      queryClient.setQueryData(['me'], data.me);
-      queryClient.setQueryData(['challenges', 'today'], data.today);
-      queryClient.setQueryData(
-        ['challenges', 'today', 'details', data.today.dayKey],
-        data.details,
-      );
-      applyPoseGateToCache(queryClient, data.poseGate);
-      return data;
-    },
-  });
+  const bootstrapQuery = useQuery(homeBootstrapQueryOptions(queryClient));
 
-  // After a successful bootstrap, individual keys stay warm for invalidation refetches.
-  const homeReady = bootstrapQuery.isSuccess;
+  // The bootstrap seeds each key below. Waiting out an in-flight bootstrap
+  // (a cold start painted from disk, a pull) keeps them from each refetching
+  // what that one response is about to bring.
+  const homeReady = bootstrapQuery.isSuccess && !bootstrapQuery.isFetching;
 
   const meQuery = useQuery({
     queryKey: ['me'],
@@ -97,9 +86,10 @@ export function useTodayQueries() {
     queryKey: ['leaderboard'],
     queryFn: () => apiClient.listLeaderboard({ period: 'week' }),
   });
-  const matchesQuery = useQuery({
-    queryKey: ['matches', 'mine'],
-    queryFn: () => apiClient.listMyMatches(),
+  const liveGroupsQuery = useQuery({
+    queryKey: LIVE_GROUPS_QUERY_KEY,
+    queryFn: async () => (await apiClient.listMyMatches()).live,
+    enabled: homeReady,
   });
   const dayKey = challengesQuery.data?.dayKey ?? bootstrapQuery.data?.today.dayKey ?? '';
   // Under the today key, so whatever refreshes today's challenges refreshes these too.
@@ -111,6 +101,7 @@ export function useTodayQueries() {
 
   const phoneSteps = useTodayPhoneSteps();
   const me = meQuery.data ?? bootstrapQuery.data?.me;
+  const liveGroups = liveGroupsQuery.data ?? bootstrapQuery.data?.liveGroups ?? [];
   const tips = tipsQuery.data?.tips ?? [];
   const categories = me?.categories ?? [];
   const enrolled = (catalogQuery.data?.challenges ?? []).filter((item) => item.isEnrolled);
@@ -126,7 +117,7 @@ export function useTodayQueries() {
   const deck = buildTodayDeck({
     challenges,
     hasMembership: me?.hasMembership ?? false,
-    liveGroups: matchesQuery.data?.live ?? [],
+    liveGroups,
     todayTip,
     details: detailsQuery.data ?? bootstrapQuery.data?.details ?? null,
     phoneSteps,
@@ -150,7 +141,7 @@ export function useTodayQueries() {
     me,
     dayKey,
     deck,
-    liveGroups: matchesQuery.data?.live ?? [],
+    liveGroups,
     challengesQuery: {
       ...challengesQuery,
       isPending: bootstrapQuery.isPending,
@@ -171,7 +162,6 @@ export function useTodayQueries() {
         bootstrapQuery.refetch(),
         notificationsQuery.refetch(),
         leaderboardQuery.refetch(),
-        matchesQuery.refetch(),
         tipsQuery.refetch(),
         catalogQuery.refetch(),
       ]),

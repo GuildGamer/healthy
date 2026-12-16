@@ -1,9 +1,4 @@
-import type {
-  MatchListItem,
-  MatchMove,
-  TodayChallenge,
-  TodayOccurrenceDetail,
-} from '@product/client';
+import type { MatchListItem, TodayChallenge, TodayOccurrenceDetail } from '@product/client';
 import type { TodayWin } from '@/components/challenges/challenge-list-layout';
 import type { DeckCardKind } from '@/components/deck';
 import type { GlyphName } from '@/components/icons';
@@ -41,12 +36,6 @@ export type DeckWeek = {
   todayKey: string;
 };
 
-/** Someone in a live group moving on its board, as Today mentions it. */
-export type GroupPresence = MatchMove & {
-  /** What the move was, such as "did a set". */
-  activity: string;
-};
-
 export type GroupDeckItem = {
   type: 'group';
   key: string;
@@ -56,6 +45,12 @@ export type GroupDeckItem = {
 
 export type DayDoneDeckItem = {
   type: 'dayDone';
+  key: string;
+};
+
+/** Offered at the end of the deck when no group is live. */
+export type StartGroupDeckItem = {
+  type: 'startGroup';
   key: string;
 };
 
@@ -69,7 +64,12 @@ export type FinishedDeckItem = {
   nextLabel: string;
 };
 
-export type DeckItem = ChallengeDeckItem | GroupDeckItem | DayDoneDeckItem | FinishedDeckItem;
+export type DeckItem =
+  | ChallengeDeckItem
+  | GroupDeckItem
+  | DayDoneDeckItem
+  | FinishedDeckItem
+  | StartGroupDeckItem;
 
 export type TodayDeck = {
   segments: TallySegment[];
@@ -88,8 +88,6 @@ export type TodayDeck = {
   showsMembershipLine: boolean;
   /** Days of the current week, Monday first; null until the details land. */
   weekDayKeys: string[] | null;
-  /** The latest move by someone else across live groups today. */
-  presence: GroupPresence | null;
   /** Steps this phone has counted today, or null before the pedometer answers. */
   phoneSteps: number | null;
 };

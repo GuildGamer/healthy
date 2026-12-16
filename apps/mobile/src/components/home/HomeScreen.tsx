@@ -13,6 +13,7 @@ import {
   RefreshableScroll,
   syncingSetsLabel,
 } from '@/components/feedback';
+import { DeckToast } from '@/components/deck';
 import { Glyph } from '@/components/icons';
 import type { MatchSessionRoute } from '@/components/matches/match-metric';
 import { waterGlassCount } from '@/components/challenges/water-glasses';
@@ -30,7 +31,7 @@ import { DoneChips } from './DoneChips';
 import { FirstRunCard } from './FirstRunCard';
 import { GroupDeckCard } from './GroupDeckCard';
 import { DeckErrorCard, DeckSkeleton } from './PlainDeckCards';
-import { PresenceLine } from './PresenceLine';
+import { StartGroupDeckCard } from './StartGroupDeckCard';
 import { TodayDeck } from './TodayDeck';
 import { TodayHeader } from './TodayHeader';
 import {
@@ -64,6 +65,7 @@ export function HomeScreen({ focus = null }: { focus?: TodayFocus | null }) {
   const now = new Date();
   const sync = usePendingSync();
   const [showParked, setShowParked] = useState(false);
+  const [groupToast, setGroupToast] = useState<string | null>(null);
   const syncStatus =
     sync.parkedCount > 0
       ? {
@@ -91,7 +93,12 @@ export function HomeScreen({ focus = null }: { focus?: TodayFocus | null }) {
             unreadCount={today.unreadCount}
             weekday={weekdayLabel(now)}
           />
-          <TodayBody focus={focus} today={today} weekday={weekdayLabel(now)} />
+          <TodayBody
+            focus={focus}
+            onGroupToast={setGroupToast}
+            today={today}
+            weekday={weekdayLabel(now)}
+          />
         </RefreshableScroll>
         <ParkedSetsSheet
           entries={sync.parked}
@@ -99,6 +106,13 @@ export function HomeScreen({ focus = null }: { focus?: TodayFocus | null }) {
           visible={showParked}
         />
         <CardToastBar />
+        {groupToast ? (
+          <DeckToast
+            message={groupToast}
+            onDismiss={() => setGroupToast(null)}
+            testID="home-group-toast"
+          />
+        ) : null}
       </View>
     </CardActsProvider>
   );
@@ -108,10 +122,12 @@ function TodayBody({
   today,
   weekday,
   focus,
+  onGroupToast,
 }: {
   today: TodayData;
   weekday: string;
   focus: TodayFocus | null;
+  onGroupToast: (message: string) => void;
 }) {
   const router = useRouter();
   const styles = useThemedStyles(createStyles);
@@ -142,7 +158,9 @@ function TodayBody({
         <Text style={styles.sentence}>{TODAY_COPY.emptySentence}</Text>
         <FirstRunCard
           isEnrolling={firstRun.isEnrolling}
+          isStartingSet={firstRun.isStartingSet}
           onAdd={firstRun.enroll}
+          onDoSet={() => void firstRun.startPushupSet()}
           onSeeAll={() => router.push('/manage-challenges')}
           suggestions={firstRun.suggestions}
         />
@@ -150,25 +168,28 @@ function TodayBody({
     );
   }
 
-  return <DeckSection focus={focus} today={today} weekday={weekday} />;
+  return (
+    <DeckSection focus={focus} onGroupToast={onGroupToast} today={today} weekday={weekday} />
+  );
 }
 
 function DeckSection({
   today,
   weekday,
   focus,
+  onGroupToast,
 }: {
   today: TodayData;
   weekday: string;
   focus: TodayFocus | null;
+  onGroupToast: (message: string) => void;
 }) {
   const styles = useThemedStyles(createStyles);
   const { deck, me, challengesQuery } = today;
-  const now = new Date();
   const streakDays = me?.currentStreakDays ?? 0;
   const isLapsed = me?.streakLapsedYesterday ?? false;
   const finished = useFinishedCard();
-  const renderItem = useDeckItemRenderer(today, weekday, finished);
+  const renderItem = useDeckItemRenderer(today, weekday, finished, onGroupToast);
   const opensDayPage = useDayFinishedPage(finished.finish, deck.items, finished.dismiss);
   const items =
     finished.finish && !opensDayPage ? withFinishedCard(deck.items, finished.finish) : deck.items;
@@ -194,14 +215,12 @@ function DeckSection({
         winLineAfter={deck.winLineAfter}
       />
       <TodayDeck
-        doneCount={deck.isDayDone ? 0 : deck.done.length}
         focus={focus}
         items={items}
         key={items[0]?.type === 'finished' ? items[0].key : 'deck'}
         renderItem={renderItem}
       />
       {deck.isDayDone ? null : <DoneChips items={deck.done} onOpen={openDoneChallenge} />}
-      {deck.presence ? <PresenceLine now={now} presence={deck.presence} /> : null}
       {deck.showsMembershipLine ? <MembershipLine /> : null}
     </View>
   );
@@ -230,6 +249,7 @@ function useDeckItemRenderer(
   today: TodayData,
   weekday: string,
   finished: Pick<ReturnType<typeof useFinishedCard>, 'dismiss' | 'hold'>,
+  onGroupToast: (message: string) => void,
 ) {
   const router = useRouter();
   const openChallenge = useOpenChallenge();
@@ -280,10 +300,17 @@ function useDeckItemRenderer(
       return (
         <GroupDeckCard
           item={item}
+          now={new Date()}
           onAct={(session) => actOnGroup(item.match.id, session)}
           onOpen={() => router.push(`/matches/${item.match.id}`)}
+          onToast={onGroupToast}
+          senderName={me?.name ?? TODAY_COPY.you}
         />
       );
+    }
+
+    if (item.type === 'startGroup') {
+      return <StartGroupDeckCard onStart={() => router.push('/matches/create')} />;
     }
 
     return (

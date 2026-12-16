@@ -4,17 +4,17 @@ import { useEffect, useState } from 'react';
 const SWIPE_HINT_SEEN_KEY = 'today_swipe_hint_seen';
 
 /**
- * The deck's swipe is taught once. Starts hidden so a returning member never
- * sees the hint flash while the flag loads.
+ * The deck's swipe is taught once, by a nudge. Starts unseen-as-seen so a
+ * returning member never sees the card move while the flag loads.
  */
-export function useSwipeHint(): { isHintVisible: boolean; dismissHint: () => void } {
-  const [isHintVisible, setIsHintVisible] = useState(false);
+export function useSwipeHint(): { isHintPending: boolean; markHintSeen: () => void } {
+  const [isHintPending, setIsHintPending] = useState(false);
 
   useEffect(() => {
     let isActive = true;
     void SecureStore.getItemAsync(SWIPE_HINT_SEEN_KEY).then((seen) => {
       if (isActive && seen !== 'true') {
-        setIsHintVisible(true);
+        setIsHintPending(true);
       }
     });
 
@@ -23,14 +23,14 @@ export function useSwipeHint(): { isHintVisible: boolean; dismissHint: () => voi
     };
   }, []);
 
-  function dismissHint() {
-    if (!isHintVisible) {
+  function markHintSeen() {
+    if (!isHintPending) {
       return;
     }
 
-    setIsHintVisible(false);
+    setIsHintPending(false);
     void SecureStore.setItemAsync(SWIPE_HINT_SEEN_KEY, 'true');
   }
 
-  return { isHintVisible, dismissHint };
+  return { isHintPending, markHintSeen };
 }

@@ -13170,6 +13170,341 @@
                           "exitThreshold"
                         ]
                       }
+                    },
+                    "liveGroups": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "title": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "hostTitle": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "metric": {
+                            "enum": [
+                              "pushups",
+                              "walk",
+                              "squats",
+                              "plank",
+                              "jumping_jacks",
+                              "burpees",
+                              "sit_ups",
+                              "mountain_climbers",
+                              "lunges"
+                            ],
+                            "type": "string"
+                          },
+                          "scoringMode": {
+                            "enum": [
+                              "best_single",
+                              "cumulative_total",
+                              "days_completed"
+                            ],
+                            "type": "string"
+                          },
+                          "dailyScope": {
+                            "enum": [
+                              "any_challenge",
+                              "chosen_activity"
+                            ],
+                            "type": "string"
+                          },
+                          "endsAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "status": {
+                            "enum": [
+                              "open",
+                              "completed",
+                              "cancelled"
+                            ],
+                            "type": "string"
+                          },
+                          "participantCount": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "yourScore": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "yourBestCount": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "yourRank": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "roster": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "userId": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "displayName": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "image": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "rank": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                "score": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                "bestCount": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                "isYou": {
+                                  "type": "boolean"
+                                },
+                                "isHost": {
+                                  "type": "boolean"
+                                },
+                                "isPending": {
+                                  "type": "boolean"
+                                },
+                                "doneToday": {
+                                  "type": "boolean"
+                                },
+                                "yourReactionsToday": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "enum": [
+                                          "cheer",
+                                          "nudge"
+                                        ],
+                                        "type": "string"
+                                      },
+                                      "sentAt": {
+                                        "type": "string",
+                                        "format": "date-time"
+                                      }
+                                    },
+                                    "required": [
+                                      "kind",
+                                      "sentAt"
+                                    ]
+                                  }
+                                },
+                                "movedDayKeys": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                  }
+                                }
+                              },
+                              "required": [
+                                "userId",
+                                "displayName",
+                                "rank",
+                                "score",
+                                "bestCount",
+                                "isYou",
+                                "isHost",
+                                "isPending"
+                              ]
+                            }
+                          },
+                          "lastMove": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "displayName": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "image": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "minLength": 1
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "movedAt": {
+                                    "type": "string",
+                                    "format": "date-time"
+                                  }
+                                },
+                                "required": [
+                                  "displayName",
+                                  "image",
+                                  "movedAt"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "standings": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "userId": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "displayName": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "image": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "rank": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                "score": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                "bestCount": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                "isYou": {
+                                  "type": "boolean"
+                                },
+                                "isHost": {
+                                  "type": "boolean"
+                                },
+                                "isPending": {
+                                  "type": "boolean"
+                                },
+                                "doneToday": {
+                                  "type": "boolean"
+                                },
+                                "yourReactionsToday": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "enum": [
+                                          "cheer",
+                                          "nudge"
+                                        ],
+                                        "type": "string"
+                                      },
+                                      "sentAt": {
+                                        "type": "string",
+                                        "format": "date-time"
+                                      }
+                                    },
+                                    "required": [
+                                      "kind",
+                                      "sentAt"
+                                    ]
+                                  }
+                                },
+                                "movedDayKeys": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                  }
+                                }
+                              },
+                              "required": [
+                                "userId",
+                                "displayName",
+                                "rank",
+                                "score",
+                                "bestCount",
+                                "isYou",
+                                "isHost",
+                                "isPending"
+                              ]
+                            }
+                          },
+                          "yourHonorTitle": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "title",
+                          "metric",
+                          "scoringMode",
+                          "dailyScope",
+                          "endsAt",
+                          "status",
+                          "participantCount",
+                          "yourScore",
+                          "yourBestCount",
+                          "yourRank",
+                          "roster",
+                          "lastMove"
+                        ]
+                      }
                     }
                   },
                   "required": [
@@ -14660,22 +14995,22 @@
                         "bitRate": {
                           "type": "integer",
                           "minimum": 1,
-                          "maximum": 200000000
+                          "maximum": 3000000
                         },
                         "frameRate": {
                           "type": "integer",
                           "minimum": 1,
-                          "maximum": 120
+                          "maximum": 30
                         },
                         "width": {
                           "type": "integer",
                           "minimum": 256,
-                          "maximum": 2160
+                          "maximum": 1080
                         },
                         "height": {
                           "type": "integer",
                           "minimum": 256,
-                          "maximum": 3840
+                          "maximum": 1920
                         }
                       },
                       "required": [

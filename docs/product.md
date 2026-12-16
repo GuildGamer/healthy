@@ -29,6 +29,18 @@ Fitness and competitive fitness are the primary goal. Condition management
 (blood pressure, blood sugar, breathing) is hidden, not deleted — see
 `CONDITION_FEATURES_ENABLED`.
 
+## Reminders
+
+A reminder is a nudge back into today's set, not a status report. It should
+know whether the run is still alive. If yesterday counted and today has not,
+the streak is at risk, and the line may say so: the run ends tonight, and
+one set is enough. If the day is already safe, the line counts the days and
+asks for the next step. It does not invent a streak the person does not
+have, and it does not use the words in **Avoid** below.
+
+The same streak facts drive the in-app day card. Reminder copy and the card
+must not disagree about whether the run is safe.
+
 ## Voice guide
 
 ### Use
@@ -61,5 +73,10 @@ comma, or middot (`·`). Empty placeholders may stay as a single en dash (`–`)
 
 ## Related docs
 
+- [`docs/design-direction.md`](design-direction.md) — how the app looks, how
+  launch and Today arrive, and how a finished set, day, or contest is allowed
+  to feel
 - [`docs/social.md`](social.md) — group challenges, invite loop, tenets
+- [`docs/releases.md`](releases.md) — what can ship over the air, and what
+  needs a store build
 - [`.cursor/rules/12-social.mdc`](../.cursor/rules/12-social.mdc) — enforced rules

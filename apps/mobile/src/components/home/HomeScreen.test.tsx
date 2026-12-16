@@ -10,6 +10,7 @@ import { DECK_DONE_FACE_MS } from '@/components/deck';
 import { apiClient } from '@/lib/api';
 import { HomeScreen } from './HomeScreen';
 import {
+  groupStanding,
   liveGroup,
   occurrenceDetail,
   todayChallenge,
@@ -39,6 +40,7 @@ jest.mock('@/lib/api', () => ({
     updateTimeZone: jest.fn(),
     listTips: jest.fn(),
     listMyMatches: jest.fn(),
+    reactToMatchMember: jest.fn(),
     listChallengeCatalog: jest.fn(),
     setChallengeEnrollment: jest.fn(),
   },
@@ -126,12 +128,12 @@ function givenChallenges(challenges: ReturnType<typeof todayChallenge>[]) {
   }));
 }
 
-function renderHome() {
+function renderHome({ staleTime = 0 }: { staleTime?: number } = {}) {
   // Default mutation `gcTime` schedules a five minute timer that would keep the
   // Jest process alive after the run finishes.
   const client = new QueryClient({
     defaultOptions: {
-      queries: { retry: false, gcTime: 0 },
+      queries: { retry: false, gcTime: 0, staleTime },
       mutations: { retry: false, gcTime: 0 },
     },
   });
@@ -158,13 +160,13 @@ function renderHome() {
 }
 
 function dealNext() {
-  fireEvent(screen.getByTestId('home-deck-dots'), 'accessibilityAction', {
+  fireEvent(screen.getByTestId('home-deck-next'), 'accessibilityAction', {
     nativeEvent: { actionName: 'increment' },
   });
 }
 
 function dealPrevious() {
-  fireEvent(screen.getByTestId('home-deck-dots'), 'accessibilityAction', {
+  fireEvent(screen.getByTestId('home-deck-next'), 'accessibilityAction', {
     nativeEvent: { actionName: 'decrement' },
   });
 }
@@ -187,8 +189,6 @@ async function expectStackAt(topTitle: string, underTitle: string | null) {
   const under = underCard();
   expect(under).not.toBeNull();
   expect(within(under!).getByText(underTitle, { includeHiddenElements: true })).toBeTruthy();
-  // At rest the card behind is tucked and dimmed, not stacked flush behind the top one.
-  await waitFor(() => expect(under).toHaveStyle({ opacity: 0.7 }));
 }
 
 beforeEach(() => {
@@ -393,6 +393,66 @@ describe('HomeScreen', () => {
 
     fireEvent.press(screen.getByTestId('home-choose-challenges'));
     expect(useRouter().push).toHaveBeenCalledWith('/manage-challenges');
+
+    await cleanup();
+  });
+
+  it('starts a first set from the empty deck', async () => {
+    mockedApi.listChallengeCatalog.mockResolvedValue({
+      challenges: [
+        {
+          challengeId: 'c-push',
+          slug: 'push-ups',
+          title: 'Push-ups',
+          description: '',
+          category: 'general',
+          rewardPoints: 20,
+          sortOrder: 1,
+          frequency: 'daily',
+          completionKind: 'device_session',
+          instruction: '',
+          icon: 'strength',
+          isEnrolled: false,
+          requiresMembership: false,
+          isLocked: false,
+          reminders: [],
+          capture: {
+            kind: 'device_session',
+            metric: 'pushups',
+            target: { durationMinutes: null, distanceMeters: null, count: 20 },
+          },
+        },
+      ],
+      enrolledCount: 0,
+      hasMembership: false,
+      maxRemindersPerChallenge: 1,
+    });
+    mockedApi.setChallengeEnrollment.mockResolvedValue({});
+    const { cleanup } = renderHome();
+
+    expect(await screen.findByText('Do a set. Then dare someone.')).toBeOnTheScreen();
+    fireEvent.press(screen.getByTestId('home-do-set'));
+    await waitFor(() =>
+      expect(mockedApi.setChallengeEnrollment).toHaveBeenCalledWith({
+        challengeId: 'c-push',
+        isEnrolled: true,
+      }),
+    );
+    expect(useRouter().push).toHaveBeenCalledWith('/challenge/c-push/pose');
+
+    await cleanup();
+  });
+
+  it('offers a start-group card when no contest is live', async () => {
+    givenChallenges([todayChallenge({ id: 'uc1', title: 'Alpha' })]);
+    const { cleanup } = renderHome();
+
+    expect(await screen.findByText('Alpha')).toBeOnTheScreen();
+    expect(screen.getByText('Next: Think you can beat your friends?')).toBeOnTheScreen();
+    dealNext();
+    expect(await screen.findByTestId('home-start-group')).toBeOnTheScreen();
+    fireEvent.press(screen.getByTestId('home-start-group-act'));
+    expect(useRouter().push).toHaveBeenCalledWith('/matches/create');
 
     await cleanup();
   });
@@ -675,7 +735,7 @@ describe('HomeScreen', () => {
     await cleanup();
   });
 
-  it('deals the next card without leaving Today and retires the swipe hint', async () => {
+  it('deals the next card without leaving Today and records that the swipe was taught', async () => {
     givenChallenges([
       todayChallenge({ id: 'uc1', title: 'Alpha' }),
       todayChallenge({ id: 'uc2', title: 'Beta' }),
@@ -683,13 +743,12 @@ describe('HomeScreen', () => {
     const { cleanup } = renderHome();
 
     expect(await screen.findByText('Alpha')).toBeOnTheScreen();
-    expect(await screen.findByTestId('home-swipe-hint')).toBeOnTheScreen();
+    expect(await screen.findByText('Next: Beta')).toBeOnTheScreen();
 
     dealNext();
 
     expect(await screen.findByText('Beta')).toBeOnTheScreen();
     expect(screen.queryByText('Alpha')).toBeNull();
-    expect(screen.queryByTestId('home-swipe-hint')).toBeNull();
     expect(SecureStore.setItemAsync).toHaveBeenCalledWith('today_swipe_hint_seen', 'true');
 
     await cleanup();
@@ -710,7 +769,7 @@ describe('HomeScreen', () => {
     await expectStackAt('Beta', 'Gamma');
 
     dealNext();
-    await expectStackAt('Gamma', null);
+    await expectStackAt('Gamma', 'Think you can beat your friends?');
 
     dealPrevious();
     await expectStackAt('Beta', 'Gamma');
@@ -802,10 +861,8 @@ describe('HomeScreen', () => {
     mockedApi.me.mockResolvedValue(me({ hasMembership: true }));
     const { cleanup } = renderHome();
 
-    expect(await screen.findByText('That’s the day.')).toBeOnTheScreen();
-    dealNext();
-
-    expect(await screen.findByText('Push-ups with Jess and Sam')).toBeOnTheScreen();
+    expect(await screen.findByText("Jess's best is 20 push-ups.")).toBeOnTheScreen();
+    expect(screen.getByText('Pass Jess')).toBeOnTheScreen();
     expect(screen.getByTestId('home-roster-jess')).toHaveTextContent(/Jess20/);
     expect(screen.getByTestId('home-roster-u1')).toHaveTextContent(/You14/);
     expect(screen.getByTestId('home-roster-sam')).toBeOnTheScreen();
@@ -814,6 +871,23 @@ describe('HomeScreen', () => {
 
     fireEvent.press(screen.getByTestId('home-group-m1'));
     expect(useRouter().push).toHaveBeenCalledWith('/matches/m1');
+
+    await cleanup();
+  });
+
+  it('deals live groups from the bootstrap on top, without a second request', async () => {
+    givenChallenges([todayChallenge({ id: 'uc1', title: 'Alpha' })]);
+    const bootstrapWithoutGroups = mockedApi.getHomeBootstrap.getMockImplementation();
+    mockedApi.getHomeBootstrap.mockImplementation(async () => ({
+      ...(await bootstrapWithoutGroups?.()),
+      liveGroups: [liveGroup()],
+    }));
+    // The app's freshness window: seeded keys must not refetch what bootstrap just brought.
+    const { cleanup } = renderHome({ staleTime: 30_000 });
+
+    const top = await screen.findByTestId('home-deck-top');
+    expect(within(top).getByText("Jess's best is 20 push-ups.")).toBeOnTheScreen();
+    expect(mockedApi.listMyMatches).not.toHaveBeenCalled();
 
     await cleanup();
   });
@@ -827,9 +901,48 @@ describe('HomeScreen', () => {
     givenChallenges([todayChallenge({ id: 'uc1' })]);
     const { cleanup } = renderHome();
 
-    expect(await screen.findByTestId('home-presence')).toHaveTextContent(
-      /Jess did a set · 4 min ago$/,
+    expect(await screen.findByTestId('home-group-presence-m1')).toHaveTextContent(
+      /Jess · 4 min ago$/,
     );
+
+    await cleanup();
+  });
+
+  it('nudges from the group card once you have gone today and lead', async () => {
+    mockedApi.listMyMatches.mockResolvedValue({
+      live: [
+        liveGroup({
+          yourScore: 22,
+          yourRank: 1,
+          roster: [
+            groupStanding({
+              userId: 'u1',
+              displayName: 'Ada',
+              rank: 1,
+              score: 22,
+              isYou: true,
+              doneToday: true,
+            }),
+            groupStanding({
+              userId: 'jess',
+              displayName: 'Jess',
+              rank: 2,
+              score: 14,
+              doneToday: false,
+            }),
+          ],
+        }),
+      ],
+      ended: [],
+    });
+    givenChallenges([todayChallenge({ id: 'uc1', status: 'completed' })]);
+    const { cleanup } = renderHome();
+
+    expect(await screen.findByText('That’s the day.')).toBeOnTheScreen();
+    dealNext();
+    expect(await screen.findByText('Nudge Jess')).toBeOnTheScreen();
+    fireEvent.press(screen.getByTestId('home-group-act-m1'));
+    expect(await screen.findByTestId('match-nudge-sheet')).toBeOnTheScreen();
 
     await cleanup();
   });

@@ -1,5 +1,6 @@
 import { HeaderBackButton } from '@react-navigation/elements';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient } from '@tanstack/react-query';
+import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { Stack } from 'expo-router';
 import * as Linking from 'expo-linking';
 import { hideAsync, preventAutoHideAsync, setOptions } from 'expo-splash-screen';
@@ -15,6 +16,8 @@ import { registerCompletionBackgroundSync } from '@/lib/completion-background-sy
 import { flushPendingCompletions } from '@/lib/completion-sync';
 import { flushPendingProofUploads } from '@/lib/flush-pending-proof-uploads';
 import { setAppQueryClient } from '@/lib/query-client-holder';
+import { queryCachePersistOptions } from '@/lib/query-cache-persistence';
+import { useQueryCacheOwnerGuard } from '@/lib/use-query-cache-owner-guard';
 import { useDisplayFont } from '@/lib/fonts';
 import { goBackOrHome } from '@/lib/go-back';
 import { useHasLeftLaunchRoute } from '@/lib/use-has-left-launch-route';
@@ -120,11 +123,11 @@ export default function RootLayout() {
   return (
     <ThemeProvider>
       {isDisplayFontReady ? (
-        <QueryClientProvider client={queryClient}>
+        <PersistQueryClientProvider client={queryClient} persistOptions={queryCachePersistOptions}>
           <ToastProvider>
             <RootStack />
           </ToastProvider>
-        </QueryClientProvider>
+        </PersistQueryClientProvider>
       ) : null}
       {hasSplashExited ? null : (
         <SplashScreen
@@ -139,6 +142,7 @@ export default function RootLayout() {
 
 function RootStack() {
   const { colors } = useTheme();
+  useQueryCacheOwnerGuard();
 
   return (
     <Stack

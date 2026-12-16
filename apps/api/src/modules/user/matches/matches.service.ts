@@ -706,6 +706,27 @@ export class MatchesService {
   }
 
   /**
+   * Only the groups still being played, for Today's deck. Finished groups are
+   * never loaded: scoring them (and their honors) is most of `listMine`'s cost
+   * and it grows with every contest the member has ever joined.
+   */
+  async listLive(
+    currentUser: AuthenticatedUser | null | undefined,
+  ): Promise<ListMyMatchesOutput['live']> {
+    const user = requireUser(currentUser);
+    const rows = await this.prisma.matchParticipant.findMany({
+      where: { userId: user.id, match: { status: 'open' } },
+      include: { match: { include: matchInclude } },
+      orderBy: { joinedAt: 'desc' },
+    });
+
+    const matches = await Promise.all(rows.map((row) => this.settleIfDue(row.match)));
+    const stillOpen = matches.filter((match) => match.status === 'open');
+
+    return Promise.all(stillOpen.map((match) => this.buildListItem(match, user.id)));
+  }
+
+  /**
    * Live contests the member has accepted, with who moved today, for the daily
    * reminder to pick a rival from. A pending seat is never read: the member has
    * not agreed to play, so nothing about the group may be pushed to them.

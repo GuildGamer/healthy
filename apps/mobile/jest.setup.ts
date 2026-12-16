@@ -1,4 +1,5 @@
 import '@testing-library/react-native/matchers';
+import 'react-native-gesture-handler/jestSetup';
 
 jest.mock('expo-notifications', () => ({
   setNotificationHandler: jest.fn(),

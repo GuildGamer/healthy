@@ -17,6 +17,10 @@ function nextLabelFor(next: DeckItem | undefined, finish: ChallengeFinish): stri
     return `${FINISH_COPY.next}: ${TODAY_COPY.groupEyebrow.toLowerCase()}`;
   }
 
+  if (next.type === 'startGroup') {
+    return `${FINISH_COPY.next}: ${TODAY_COPY.startGroupAction}`;
+  }
+
   return FINISH_COPY.seeTheDay;
 }
 
