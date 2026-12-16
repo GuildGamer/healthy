@@ -1,6 +1,7 @@
 import { darkColors, lightColors } from '@product/brand';
-import { render, screen } from '@testing-library/react-native';
+import { render, screen, within } from '@testing-library/react-native';
 import { StyleSheet, useColorScheme } from 'react-native';
+import { Path } from 'react-native-svg';
 import { ThemeProvider } from '@/theme';
 import { SplashScreen } from './SplashScreen';
 
@@ -17,7 +18,7 @@ function backdropColor(): unknown {
 }
 
 function wordmarkColor(): unknown {
-  return StyleSheet.flatten(screen.getByText('Beatset').props.style).color;
+  return within(screen.getByTestId('beatset-wordmark')).UNSAFE_getByType(Path).props.fill;
 }
 
 describe('SplashScreen appearance', () => {

@@ -47,6 +47,9 @@ export const SPLASH_BURST_SCALE = 16;
 
 /** The icon at dead centre, where the native splash leaves it. */
 export const SPLASH_ICON_SIZE = 104;
+/** The logo lettering under the icon; its width follows from this height. */
+export const SPLASH_WORDMARK_HEIGHT = 30;
+
 /** Matches the rounded corners baked into splash-icon.png. */
 export const SPLASH_ICON_RADIUS = 23;
 

@@ -49,8 +49,7 @@ describe('SplashScreen', () => {
     await renderSplash({ hasNativeSplashHidden: false, isReady: false, onExited: jest.fn() });
 
     expect(screen.getByTestId('splash-screen')).toBeOnTheScreen();
-    expect(screen.getByLabelText('Beatset')).toBeOnTheScreen();
-    expect(screen.getByText('Beatset')).toBeOnTheScreen();
+    expect(screen.getByTestId('beatset-wordmark')).toHaveProp('accessibilityLabel', 'Beatset');
   });
 
   it('strikes as soon as the native splash hides', async () => {

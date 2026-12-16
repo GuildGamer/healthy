@@ -1,7 +1,12 @@
-import { fontSize, fontWeight, spacing } from '@product/brand';
-import { Animated, StyleSheet, Text } from 'react-native';
-import { type Theme, useThemedStyles } from '@/theme';
-import { SPLASH_ICON_RADIUS, SPLASH_ICON_SIZE } from './constants/splash-intro';
+import { spacing } from '@product/brand';
+import { Animated, StyleSheet } from 'react-native';
+import { BeatsetWordmark } from '@/components/icons';
+import { type Theme, useTheme, useThemedStyles } from '@/theme';
+import {
+  SPLASH_ICON_RADIUS,
+  SPLASH_ICON_SIZE,
+  SPLASH_WORDMARK_HEIGHT,
+} from './constants/splash-intro';
 import { SplashStrikeTile } from './SplashStrikeTile';
 import { useSplashIntro } from './use-splash-intro';
 
@@ -29,6 +34,7 @@ interface SplashScreenProps {
  * lands, and once the app is ready the tile bursts open into a window onto it.
  */
 export function SplashScreen({ hasNativeSplashHidden, isReady, onExited }: SplashScreenProps) {
+  const theme = useTheme();
   const styles = useThemedStyles(createStyles);
   const { motion, isExiting } = useSplashIntro({ hasNativeSplashHidden, isReady, onExited });
   const { pose } = motion;
@@ -48,9 +54,7 @@ export function SplashScreen({ hasNativeSplashHidden, isReady, onExited }: Splas
           { opacity: pose.wordOpacity, transform: [{ translateY: pose.wordOffsetY }] },
         ]}
       >
-        <Text allowFontScaling={false} style={styles.wordmark}>
-          Beatset
-        </Text>
+        <BeatsetWordmark color={theme.colors.text} height={SPLASH_WORDMARK_HEIGHT} />
       </Animated.View>
     </Animated.View>
   );
@@ -83,11 +87,5 @@ const createStyles = (theme: Theme) =>
       right: 0,
       marginTop: SPLASH_ICON_SIZE / 2 + spacing.md,
       alignItems: 'center',
-    },
-    wordmark: {
-      color: theme.colors.text,
-      fontSize: fontSize.xl,
-      fontWeight: fontWeight.semibold,
-      letterSpacing: -0.4,
     },
   });
