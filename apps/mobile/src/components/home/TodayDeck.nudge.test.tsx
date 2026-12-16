@@ -5,11 +5,6 @@ import { todayChallenge } from './testing/today-fixtures';
 import { TodayDeck } from './TodayDeck';
 import type { ChallengeDeckItem, DeckItem } from './types/today-deck';
 
-jest.mock('expo-secure-store', () => ({
-  getItemAsync: jest.fn(async () => null),
-  setItemAsync: jest.fn(async () => undefined),
-}));
-
 const CARD_WIDTH = 350;
 /** The 64pt slide alone tilts about 1.6 degrees; the nudge has to show more. */
 const VISIBLE_TILT_DEGREES = 3;

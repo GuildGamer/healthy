@@ -124,10 +124,11 @@ The end goal is one deck, in its final order, on first paint.
 
 - **Deck card:** radius 30, padding 24, a soft lift shadow on the top card, and
   the next cards stacked behind it, their edges showing above (two edges when
-  three or more are left). The top card tilts as it is dragged off. Until a
-  member has swiped once, the top card now and then slides aside and leans
-  about 5 degrees to show the one behind (first after 1.8 s, then every 8 s, at
-  most three times per visit, never with Reduce Motion). The action is
+  three or more are left). The top card tilts as it is dragged off. Every time
+  Home opens, until the member deals a card, the top card now and then slides
+  aside and leans about 5 degrees to show the one behind (first after 1.8 s,
+  then every 8 s, at most three times per visit, never with Reduce Motion). The
+  action is
   pinned to the card's foot. A line under the deck names the next card and
   deals it on a tap.
 - **Lists are divider lists:** rows on the page, separated by hairlines; avatar

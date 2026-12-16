@@ -4,11 +4,6 @@ import { todayChallenge } from './testing/today-fixtures';
 import { TodayDeck } from './TodayDeck';
 import type { ChallengeDeckItem, DeckItem } from './types/today-deck';
 
-jest.mock('expo-secure-store', () => ({
-  getItemAsync: jest.fn(async () => 'true'),
-  setItemAsync: jest.fn(async () => undefined),
-}));
-
 function card(challengeId: string): ChallengeDeckItem {
   return {
     type: 'challenge',

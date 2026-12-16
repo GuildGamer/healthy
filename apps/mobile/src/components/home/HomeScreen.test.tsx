@@ -1,7 +1,6 @@
 import type { MeOutput } from '@product/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
-import * as SecureStore from 'expo-secure-store';
 import type { ReactElement } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import type { Metrics } from 'react-native-safe-area-context';
@@ -735,7 +734,7 @@ describe('HomeScreen', () => {
     await cleanup();
   });
 
-  it('deals the next card without leaving Today and records that the swipe was taught', async () => {
+  it('deals the next card without leaving Today', async () => {
     givenChallenges([
       todayChallenge({ id: 'uc1', title: 'Alpha' }),
       todayChallenge({ id: 'uc2', title: 'Beta' }),
@@ -749,7 +748,6 @@ describe('HomeScreen', () => {
 
     expect(await screen.findByText('Beta')).toBeOnTheScreen();
     expect(screen.queryByText('Alpha')).toBeNull();
-    expect(SecureStore.setItemAsync).toHaveBeenCalledWith('today_swiped_once', 'true');
 
     await cleanup();
   });
