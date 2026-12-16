@@ -60,6 +60,15 @@ jest.mock('@/lib/walk-background-location', () => ({
   isWalkLocationTaskReady: jest.fn(() => true),
 }));
 
+jest.mock('@/lib/walk-background-location-disclosure', () => ({
+  requestWalkBackgroundLocationIfAllowed: jest.fn(async () => {
+    const { Platform } = jest.requireActual(
+      'react-native',
+    ) as typeof import('react-native');
+    return Platform.OS !== 'android';
+  }),
+}));
+
 const mockedApi = apiClient as unknown as { submitMatchAttempt: jest.Mock };
 const mockedLoadLocationModule = loadLocationModule as jest.Mock;
 const mockedLoadAccelerometerModule = loadAccelerometerModule as jest.Mock;

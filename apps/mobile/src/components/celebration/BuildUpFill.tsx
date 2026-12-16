@@ -11,7 +11,6 @@ import Animated, {
 import { playBuildUpHaptic, playDoneHaptic } from '@/lib/haptics';
 import { useReduceMotion } from '@/lib/use-reduce-motion';
 import { BUILD_UP_FILL_MS, BUILD_UP_SWELL_MS } from './constants';
-import { leftOriginTranslateX } from './left-origin-translate';
 
 type BuildUpFillProps = {
   /** 0 to 1. */
@@ -89,27 +88,20 @@ export function BuildUpFill({
     playedDone.current = false;
   }, [clamped, done, progress, reduceMotion, swell, withDoneHaptic, withHaptics]);
 
-  const fillStyle = useAnimatedStyle(() => {
-    const width = trackWidth.value;
-    const scaleX = width > 0 ? progress.value : 0;
-    return {
-      transform: [
-        { scaleX },
-        { translateX: leftOriginTranslateX(width, scaleX) },
-        { scaleY: swell.value },
-      ],
-      backgroundColor: interpolateColor(done.value, [0, 1], [color, endColor]),
-    };
-  });
-
-  function onTrackLayout(event: LayoutChangeEvent) {
-    trackWidth.value = event.nativeEvent.layout.width;
-  }
+  const fillStyle = useAnimatedStyle(() => ({
+    width: trackWidth.value * progress.value,
+    transform: [{ scaleY: swell.value }],
+    backgroundColor: interpolateColor(done.value, [0, 1], [color, endColor]),
+  }));
 
   const tickStyle = useAnimatedStyle(() => ({
     opacity: done.value,
     transform: [{ scale: done.value }],
   }));
+
+  function onTrackLayout(event: LayoutChangeEvent) {
+    trackWidth.value = event.nativeEvent.layout.width;
+  }
 
   return (
     <View onLayout={onTrackLayout} style={[styles.track, style]} testID={testID}>
@@ -125,9 +117,9 @@ const styles = StyleSheet.create({
     height: '100%',
     overflow: 'hidden',
     justifyContent: 'center',
+    alignItems: 'flex-start',
   },
   fill: {
-    width: '100%',
     height: '100%',
     borderRadius: 999,
   },

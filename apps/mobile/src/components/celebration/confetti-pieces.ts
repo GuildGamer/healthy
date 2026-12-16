@@ -69,6 +69,7 @@ export function confettiPose(piece: ConfettiPiece, elapsed: number): {
   rotation: number;
   opacity: number;
 } {
+  'worklet';
   const t = Math.min(Math.max(elapsed, 0), CONFETTI_MS);
   const fadeStart = CONFETTI_MS * 0.55;
   const opacity = t < fadeStart ? 1 : 1 - (t - fadeStart) / (CONFETTI_MS - fadeStart);
