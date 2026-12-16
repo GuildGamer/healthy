@@ -81,11 +81,13 @@ export function TodayDeck({ items, doneCount, renderItem, focus = null }: TodayD
     transform: [
       { translateX: swipe.translateX.value },
       {
-        rotate: `${interpolate(
-          swipe.translateX.value,
-          [-revealedWidth, 0, revealedWidth],
-          [-CARD_TILT_DEGREES, 0, CARD_TILT_DEGREES],
-        )}deg`,
+        rotate: `${
+          interpolate(
+            swipe.translateX.value,
+            [-revealedWidth, 0, revealedWidth],
+            [-CARD_TILT_DEGREES, 0, CARD_TILT_DEGREES],
+          ) + swipe.nudgeTilt.value
+        }deg`,
       },
     ],
   }));

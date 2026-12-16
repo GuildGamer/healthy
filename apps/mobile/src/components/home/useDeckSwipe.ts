@@ -4,6 +4,7 @@ import {
   cancelAnimation,
   runOnJS,
   useSharedValue,
+  withSequence,
   withSpring,
   type SharedValue,
   type WithSpringConfig,
@@ -26,6 +27,11 @@ const OFFSCREEN_RATIO = 1.2;
 const BACK_DRAG_FOLLOW = 0.4;
 /** How far the nudge slides the top card to show the one behind it. */
 export const NUDGE_DISTANCE = 64;
+/**
+ * The nudge's slide is too short to tilt the card by itself (about 1.5 degrees),
+ * so it adds its own lean to stay visible.
+ */
+export const NUDGE_TILT_DEGREES = 5;
 
 type DealDirection = 'forward' | 'back';
 
@@ -44,6 +50,8 @@ export interface DeckSwipe {
   activeIndex: number;
   /** The top card's offset from rest: negative as it slides off to show the next. */
   translateX: SharedValue<number>;
+  /** Extra lean in degrees, added to the drag's tilt, that only the nudge drives. */
+  nudgeTilt: SharedValue<number>;
   gesture: ReturnType<typeof Gesture.Pan>;
   dealNext: () => void;
   dealPrevious: () => void;
@@ -64,6 +72,7 @@ export function useDeckSwipe({
 }: DeckSwipeOptions): DeckSwipe {
   const [index, setIndex] = useState(focusIndex ?? 0);
   const translateX = useSharedValue(0);
+  const nudgeTilt = useSharedValue(0);
   const width = useSharedValue(cardWidth);
   const bounds = useSharedValue({ canGoBack: false, canGoForward: count > 1 });
   const wasPastCommit = useSharedValue(false);
@@ -81,6 +90,7 @@ export function useDeckSwipe({
     width.value = cardWidth;
     bounds.value = { canGoBack: activeIndex > 0, canGoForward: activeIndex < count - 1 };
     isExiting.value = false;
+    nudgeTilt.value = 0;
 
     if (entry === 'back' && !isReduceMotionEnabled) {
       translateX.value = -offscreen;
@@ -89,7 +99,7 @@ export function useDeckSwipe({
     }
 
     translateX.value = 0;
-  }, [activeIndex, bounds, cardWidth, count, isExiting, isReduceMotionEnabled, offscreen, translateX, width]);
+  }, [activeIndex, bounds, cardWidth, count, isExiting, isReduceMotionEnabled, nudgeTilt, offscreen, translateX, width]);
 
   useEffect(() => {
     if (focusIndex === null) {
@@ -147,11 +157,14 @@ export function useDeckSwipe({
       return;
     }
 
-    translateX.value = withSpring(-NUDGE_DISTANCE, DEAL_SPRING, (finished) => {
-      if (finished) {
-        translateX.value = withSpring(0, DEAL_SPRING);
-      }
-    });
+    translateX.value = withSequence(
+      withSpring(-NUDGE_DISTANCE, DEAL_SPRING),
+      withSpring(0, DEAL_SPRING),
+    );
+    nudgeTilt.value = withSequence(
+      withSpring(-NUDGE_TILT_DEGREES, DEAL_SPRING),
+      withSpring(0, DEAL_SPRING),
+    );
   }
 
   const gesture = Gesture.Pan()
@@ -159,6 +172,8 @@ export function useDeckSwipe({
     .failOffsetY([-SCROLL_TAKEOVER_OFFSET, SCROLL_TAKEOVER_OFFSET])
     .onBegin(() => {
       cancelAnimation(translateX);
+      cancelAnimation(nudgeTilt);
+      nudgeTilt.value = 0;
       wasPastCommit.value = false;
       // Grabbing the deck while a card is still leaving deals it now, so the
       // next card is under the finger rather than the one that just left.
@@ -212,6 +227,7 @@ export function useDeckSwipe({
   return {
     activeIndex,
     translateX,
+    nudgeTilt,
     gesture,
     dealNext: () => deal('forward'),
     dealPrevious: () => deal('back'),
