@@ -10,6 +10,7 @@ import {
 } from 'react-native-reanimated';
 import { playTapHaptic, playTickHaptic } from '@/lib/haptics';
 import { dealDecision, isPastCommit, resistedDrag } from './deal-decision';
+import { createPendingDeal } from './pending-deal';
 
 /** Starts the drag after 10pt sideways; 14pt up or down first hands it to the scroll. */
 const DRAG_START_OFFSET = 10;
@@ -67,6 +68,9 @@ export function useDeckSwipe({
   const bounds = useSharedValue({ canGoBack: false, canGoForward: count > 1 });
   const wasPastCommit = useSharedValue(false);
   const pendingEntry = useRef<DealDirection | null>(null);
+  const pendingDeal = useRef(createPendingDeal()).current;
+  /** True from the moment a card starts leaving until the next one is on top. */
+  const isExiting = useSharedValue(false);
   const activeIndex = Math.min(index, Math.max(count - 1, 0));
   const offscreen = Math.max(cardWidth, 1) * OFFSCREEN_RATIO;
 
@@ -76,6 +80,7 @@ export function useDeckSwipe({
     pendingEntry.current = null;
     width.value = cardWidth;
     bounds.value = { canGoBack: activeIndex > 0, canGoForward: activeIndex < count - 1 };
+    isExiting.value = false;
 
     if (entry === 'back' && !isReduceMotionEnabled) {
       translateX.value = -offscreen;
@@ -84,7 +89,7 @@ export function useDeckSwipe({
     }
 
     translateX.value = 0;
-  }, [activeIndex, bounds, cardWidth, count, isReduceMotionEnabled, offscreen, translateX, width]);
+  }, [activeIndex, bounds, cardWidth, count, isExiting, isReduceMotionEnabled, offscreen, translateX, width]);
 
   useEffect(() => {
     if (focusIndex === null) {
@@ -98,9 +103,21 @@ export function useDeckSwipe({
   const latest = useRef({ activeIndex, count, offscreen, isReduceMotionEnabled, onDeal });
   latest.current = { activeIndex, count, offscreen, isReduceMotionEnabled, onDeal };
 
+  /** Moves the deck on to the card a leaving one was heading to, once. */
+  function finishPendingDeal() {
+    const nextIndex = pendingDeal.finish();
+    if (nextIndex !== null) {
+      setIndex(nextIndex);
+    }
+  }
+
   function deal(direction: DealDirection, velocity = 0) {
     const { activeIndex: current, count: total, offscreen: exitDistance } = latest.current;
     const nextIndex = direction === 'forward' ? current + 1 : current - 1;
+    if (pendingDeal.isActive()) {
+      return;
+    }
+
     if (nextIndex < 0 || nextIndex >= total) {
       translateX.value = withSpring(0, { ...DEAL_SPRING, velocity });
       return;
@@ -115,9 +132,11 @@ export function useDeckSwipe({
       return;
     }
 
+    pendingDeal.begin(nextIndex);
+    isExiting.value = true;
     translateX.value = withSpring(-exitDistance, { ...DEAL_SPRING, velocity }, (finished) => {
       if (finished) {
-        runOnJS(setIndex)(nextIndex);
+        runOnJS(finishPendingDeal)();
       }
     });
   }
@@ -141,8 +160,17 @@ export function useDeckSwipe({
     .onBegin(() => {
       cancelAnimation(translateX);
       wasPastCommit.value = false;
+      // Grabbing the deck while a card is still leaving deals it now, so the
+      // next card is under the finger rather than the one that just left.
+      if (isExiting.value) {
+        runOnJS(finishPendingDeal)();
+      }
     })
     .onUpdate((event) => {
+      if (isExiting.value) {
+        return;
+      }
+
       const { canGoBack, canGoForward } = bounds.value;
       const followed = resistedDrag(event.translationX, width.value, canGoBack, canGoForward);
       translateX.value = followed > 0 ? followed * BACK_DRAG_FOLLOW : followed;
@@ -156,6 +184,10 @@ export function useDeckSwipe({
       }
     })
     .onEnd((event) => {
+      if (isExiting.value) {
+        return;
+      }
+
       const decision = dealDecision(event.translationX, event.velocityX, width.value);
       const { canGoBack, canGoForward } = bounds.value;
 
@@ -172,7 +204,7 @@ export function useDeckSwipe({
       translateX.value = withSpring(0, { ...DEAL_SPRING, velocity: event.velocityX });
     })
     .onFinalize((_event, success) => {
-      if (!success) {
+      if (!success && !isExiting.value) {
         translateX.value = withSpring(0, DEAL_SPRING);
       }
     });

@@ -861,6 +861,10 @@ describe('HomeScreen', () => {
     mockedApi.me.mockResolvedValue(me({ hasMembership: true }));
     const { cleanup } = renderHome();
 
+    // The day's summary is on top; the group is the card behind it.
+    await screen.findByTestId('home-deck-top');
+    dealNext();
+
     expect(await screen.findByText("Jess's best is 20 push-ups.")).toBeOnTheScreen();
     expect(screen.getByText('Pass Jess')).toBeOnTheScreen();
     expect(screen.getByTestId('home-roster-jess')).toHaveTextContent(/Jess20/);

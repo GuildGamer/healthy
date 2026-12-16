@@ -274,10 +274,8 @@ exist.
 
 ## Home
 
-Today's deck is ordered by stakes, not by type. A live group comes first when
-someone just moved ahead of you, the contest ends today, you are tied, or you
-are close behind. The day's summary and personal cards follow. A group you
-already lead waits behind the open cards.
+Today's deck puts the day's summary on top once it is done, then live groups in
+the order the API sends them, then personal cards in the order they are played.
 
 The group card names the nearest rival and the gap, and the button answers that
 sentence: "Pass Ada", "Close the gap", "Break the tie". The roster on the card

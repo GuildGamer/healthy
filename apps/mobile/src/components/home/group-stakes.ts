@@ -10,13 +10,6 @@ const CLOSE_GAP_WALK_MINUTES = 5;
 const CLOSE_GAP_HOLD_SECONDS = 15;
 const CLOSE_GAP_DAYS = 1;
 
-const URGENT_STAKES: ReadonlySet<GroupStake> = new Set([
-  'moved_ahead',
-  'ends_today',
-  'close_behind',
-  'tied',
-]);
-
 /** Full standings when the API sent them; the short roster on older builds. */
 export function standingsFor(match: Pick<MatchListItem, 'roster' | 'standings'>): MatchStanding[] {
   return match.standings ?? match.roster;
@@ -44,10 +37,6 @@ export function rivalFor(standings: readonly MatchStanding[]): GroupRival | null
   }
 
   return { standing: rival, gap: rival.score - you.score };
-}
-
-export function isUrgentStake(stake: GroupStake): boolean {
-  return URGENT_STAKES.has(stake);
 }
 
 function closeGapFor(scoringMode: MatchScoringMode, metric: MatchMetric): number {

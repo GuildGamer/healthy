@@ -8,7 +8,6 @@ import type { HealthTip } from '@/components/tips';
 import { DECK_KIND_BY_METRIC, deckCardKindFor } from '@/components/deck';
 import { weekDayKeys } from './day-keys';
 import { deckCardMeasure } from './deck-card-content';
-import { groupStakeFor, isUrgentStake } from './group-stakes';
 import type {
   ChallengeDeckItem,
   DeckCardTag,
@@ -29,8 +28,6 @@ type TodayDeckInput = {
   details: TodayDetails | null;
   /** Steps this phone has counted today, once the pedometer has answered. */
   phoneSteps?: number | null;
-  /** When the deck is dealt, for which groups are ending today. */
-  now?: Date;
 };
 
 /**
@@ -110,9 +107,9 @@ function tipOwnerId(open: readonly TodayChallenge[], tip: HealthTip | null): str
 export const START_GROUP_KEY = 'start-group';
 
 /**
- * Deals today as a deck. Groups that need you now come first, then the day's
- * summary once it is done, then open personal cards, then groups that can
- * wait. With no live group, a card to start one sits at the end.
+ * Deals today as a deck: the day's summary on top once it is done, then live
+ * groups in the order the API sends them, then open personal cards in the order
+ * they are played. With no live group, a card to start one sits at the end.
  */
 export function buildTodayDeck({
   challenges,
@@ -121,7 +118,6 @@ export function buildTodayDeck({
   todayTip,
   details,
   phoneSteps = null,
-  now = new Date(),
 }: TodayDeckInput): TodayDeck {
   const completed = challenges.filter((item) => item.status === 'completed');
   const open = orderOpenChallenges(challenges.filter((item) => item.status !== 'completed'));
@@ -158,16 +154,13 @@ export function buildTodayDeck({
 
   const isDayDone = win.locked;
   const dayDone: DeckItem[] = isDayDone ? [{ type: 'dayDone', key: DAY_DONE_KEY }] : [];
-  const groupItems = liveGroups.map(groupItem);
-  const urgentGroups = groupItems.filter((item) => isUrgentStake(groupStakeFor(item.match, now)));
-  const laterGroups = groupItems.filter((item) => !isUrgentStake(groupStakeFor(item.match, now)));
   const startGroup: DeckItem[] =
     liveGroups.length === 0 ? [{ type: 'startGroup', key: START_GROUP_KEY }] : [];
 
   return {
     segments,
     winLineAfter,
-    items: [...urgentGroups, ...dayDone, ...openItems, ...laterGroups, ...startGroup],
+    items: [...dayDone, ...liveGroups.map(groupItem), ...openItems, ...startGroup],
     done,
     completedCount: completed.length,
     totalCount: challenges.length,

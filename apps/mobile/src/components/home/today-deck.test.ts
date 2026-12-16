@@ -133,13 +133,13 @@ describe('buildTodayDeck', () => {
     expect(deck.items.map((item) => item.key)).toEqual([DAY_DONE_KEY, 'start-group']);
   });
 
-  it('deals a group you are close behind in before open personal cards', () => {
+  it('deals live groups before open personal cards', () => {
     const deck = deckFor([todayChallenge({ id: 'a' })], { liveGroups: [liveGroup()] });
 
     expect(deck.items.map((item) => item.key)).toEqual(['group-m1', 'a']);
   });
 
-  it('puts a group that needs you ahead of the day summary', () => {
+  it('keeps the day summary on top, then groups, then remaining opens', () => {
     const deck = deckFor(
       [
         todayChallenge({ id: 'a', status: 'completed' }),
@@ -149,44 +149,15 @@ describe('buildTodayDeck', () => {
       { hasMembership: false, liveGroups: [liveGroup()] },
     );
 
-    expect(deck.items.map((item) => item.key)).toEqual(['group-m1', DAY_DONE_KEY, 'c']);
+    expect(deck.items.map((item) => item.key)).toEqual([DAY_DONE_KEY, 'group-m1', 'c']);
   });
 
-  it('deals a group you already lead after the open cards', () => {
+  it('keeps groups in the order they arrive, whatever the stakes', () => {
     const deck = deckFor([todayChallenge({ id: 'a' })], {
-      liveGroups: [
-        liveGroup({
-          yourScore: 22,
-          yourRank: 1,
-          roster: [
-            {
-              userId: 'u1',
-              displayName: 'Ada',
-              image: null,
-              rank: 1,
-              score: 22,
-              bestCount: 22,
-              isYou: true,
-              isHost: true,
-              isPending: false,
-            },
-            {
-              userId: 'jess',
-              displayName: 'Jess',
-              image: null,
-              rank: 2,
-              score: 14,
-              bestCount: 14,
-              isYou: false,
-              isHost: false,
-              isPending: false,
-            },
-          ],
-        }),
-      ],
+      liveGroups: [liveGroup({ id: 'm2' }), liveGroup({ id: 'm1' })],
     });
 
-    expect(deck.items.map((item) => item.key)).toEqual(['a', 'group-m1']);
+    expect(deck.items.map((item) => item.key)).toEqual(['group-m2', 'group-m1', 'a']);
   });
 
   it('rides the tip on the first open card about its condition only', () => {
