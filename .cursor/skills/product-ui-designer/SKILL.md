@@ -13,7 +13,7 @@ Read `docs/design-direction.md` first. In short:
 
 - Two modes from `useTheme()`: Beatset night (navy page, cards filled with the activity's deep colour, mint primary) and Clinic white (grey page, white cards with an activity-colour rail, navy primary). Never hard-code one palette.
 - Each activity owns a colour in both modes (`deckCardPalettes`). Brand colour (mint by night, navy by day) means done.
-- The deck card is the signature shape: radius 30, action pinned to its foot, next card peeking.
+- The deck card is the signature shape: radius 30, action pinned to its foot, the next cards stacked behind it.
 - Titles are system sans, semibold, tight. Archivo Black (`displayFontFamily`) only for the wordmark and at most one hero numeral on an exported image.
 - No leaf watermark (`hero-banner` is retired), glow, gradient wash, stock photos, pill clusters, or multi-layer shadows.
 - Lists/rows: hairline dividers. Cards only when they hold interaction.

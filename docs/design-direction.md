@@ -123,9 +123,12 @@ The end goal is one deck, in its final order, on first paint.
 ## Shapes
 
 - **Deck card:** radius 30, padding 24, a soft lift shadow on the top card, and
-  the next card's edge peeking on the right. Cards slide together like a pager;
-  the top card does not tilt. The action is pinned to the card's foot. A line
-  under the deck names the next card and deals it on a tap.
+  the next cards stacked behind it, their edges showing above (two edges when
+  three or more are left). The top card tilts as it is dragged off. Until a
+  member has swiped once, the top card now and then slides aside to show the
+  one behind (a few times per visit, never with Reduce Motion). The action is
+  pinned to the card's foot. A line under the deck names the next card and
+  deals it on a tap.
 - **Lists are divider lists:** rows on the page, separated by hairlines; avatar
   or tinted disc on the left, value on the right.
 - **Discs:** a soft circle holding a glyph, tinted in the activity colour.

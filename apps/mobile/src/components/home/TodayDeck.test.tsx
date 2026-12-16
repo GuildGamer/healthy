@@ -28,6 +28,7 @@ function renderDeck(focusChallengeId: string | null) {
   const onHandled = jest.fn();
   render(
     <TodayDeck
+      doneCount={0}
       focus={focusChallengeId ? { challengeId: focusChallengeId, onHandled } : null}
       items={items}
       renderItem={(item) => <Text>{item.key}</Text>}

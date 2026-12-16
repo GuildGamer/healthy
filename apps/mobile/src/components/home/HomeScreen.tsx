@@ -215,6 +215,7 @@ function DeckSection({
         winLineAfter={deck.winLineAfter}
       />
       <TodayDeck
+        doneCount={deck.isDayDone ? 0 : deck.done.length}
         focus={focus}
         items={items}
         key={items[0]?.type === 'finished' ? items[0].key : 'deck'}

@@ -1,11 +1,13 @@
 import * as SecureStore from 'expo-secure-store';
 import { useEffect, useState } from 'react';
 
-const SWIPE_HINT_SEEN_KEY = 'today_swipe_hint_seen';
+/** Not the old text hint's key: that was shown once, and this one waits for a real swipe. */
+const SWIPE_HINT_SEEN_KEY = 'today_swiped_once';
 
 /**
- * The deck's swipe is taught once, by a nudge. Starts unseen-as-seen so a
- * returning member never sees the card move while the flag loads.
+ * Whether the member still has the swipe to learn. It starts as learned, so a
+ * returning member never sees the card move while the flag loads, and it
+ * ends the first time they swipe.
  */
 export function useSwipeHint(): { isHintPending: boolean; markHintSeen: () => void } {
   const [isHintPending, setIsHintPending] = useState(false);

@@ -749,7 +749,7 @@ describe('HomeScreen', () => {
 
     expect(await screen.findByText('Beta')).toBeOnTheScreen();
     expect(screen.queryByText('Alpha')).toBeNull();
-    expect(SecureStore.setItemAsync).toHaveBeenCalledWith('today_swipe_hint_seen', 'true');
+    expect(SecureStore.setItemAsync).toHaveBeenCalledWith('today_swiped_once', 'true');
 
     await cleanup();
   });

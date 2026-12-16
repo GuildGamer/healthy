@@ -16,14 +16,21 @@ const DRAG_START_OFFSET = 10;
 const SCROLL_TAKEOVER_OFFSET = 14;
 /** Settles in about a third of a second with no bounce, carrying the finger's speed. */
 const DEAL_SPRING: WithSpringConfig = { duration: 350, dampingRatio: 0.95 };
-/** How far the one-time nudge slides the card to show what is behind it. */
-export const NUDGE_DISTANCE = 30;
+/** A dealt card leaves past the screen edge, tilt and all. */
+const OFFSCREEN_RATIO = 1.2;
+/**
+ * A right swipe brings the last card back from the left, so the card under the
+ * finger only follows part of the way instead of being swapped for it.
+ */
+const BACK_DRAG_FOLLOW = 0.4;
+/** How far the nudge slides the top card to show the one behind it. */
+export const NUDGE_DISTANCE = 64;
 
 type DealDirection = 'forward' | 'back';
 
 interface DeckSwipeOptions {
   count: number;
-  /** How far apart cards sit, which is the card's width. */
+  /** The card's width, which sets how far a swipe has to travel. */
   cardWidth: number;
   isReduceMotionEnabled: boolean;
   /** Called whenever the top card changes, by gesture or by an assistive action. */
@@ -34,18 +41,18 @@ interface DeckSwipeOptions {
 
 export interface DeckSwipe {
   activeIndex: number;
-  /** The pager's offset from the top card: negative as the next card comes in. */
+  /** The top card's offset from rest: negative as it slides off to show the next. */
   translateX: SharedValue<number>;
   gesture: ReturnType<typeof Gesture.Pan>;
   dealNext: () => void;
   dealPrevious: () => void;
-  /** Slides the top card aside and back, once, to teach the swipe. */
+  /** Slides the top card aside and back, to show there is a card behind it. */
   nudge: () => void;
 }
 
 /**
- * Sideways through the deck like a pager: the cards move together with the
- * finger, and a release deals the next one or brings the last one back.
+ * Sideways through the deck without reordering it: the top card slides aside
+ * to show the next, or a right swipe brings the last one back.
  */
 export function useDeckSwipe({
   count,
@@ -59,14 +66,25 @@ export function useDeckSwipe({
   const width = useSharedValue(cardWidth);
   const bounds = useSharedValue({ canGoBack: false, canGoForward: count > 1 });
   const wasPastCommit = useSharedValue(false);
+  const pendingEntry = useRef<DealDirection | null>(null);
   const activeIndex = Math.min(index, Math.max(count - 1, 0));
+  const offscreen = Math.max(cardWidth, 1) * OFFSCREEN_RATIO;
 
   // Before paint, so a dealt card never shows a frame at the old offset.
   useLayoutEffect(() => {
-    translateX.value = 0;
+    const entry = pendingEntry.current;
+    pendingEntry.current = null;
     width.value = cardWidth;
     bounds.value = { canGoBack: activeIndex > 0, canGoForward: activeIndex < count - 1 };
-  }, [activeIndex, bounds, cardWidth, count, translateX, width]);
+
+    if (entry === 'back' && !isReduceMotionEnabled) {
+      translateX.value = -offscreen;
+      translateX.value = withSpring(0, DEAL_SPRING);
+      return;
+    }
+
+    translateX.value = 0;
+  }, [activeIndex, bounds, cardWidth, count, isReduceMotionEnabled, offscreen, translateX, width]);
 
   useEffect(() => {
     if (focusIndex === null) {
@@ -77,36 +95,27 @@ export function useDeckSwipe({
     setIndex(focusIndex);
   }, [focusIndex, translateX]);
 
-  const latest = useRef({ activeIndex, count, cardWidth, isReduceMotionEnabled, onDeal });
-  latest.current = { activeIndex, count, cardWidth, isReduceMotionEnabled, onDeal };
-
-  function settleAt(offset: number, velocity: number) {
-    if (latest.current.isReduceMotionEnabled) {
-      translateX.value = offset;
-      return;
-    }
-
-    translateX.value = withSpring(offset, { ...DEAL_SPRING, velocity });
-  }
+  const latest = useRef({ activeIndex, count, offscreen, isReduceMotionEnabled, onDeal });
+  latest.current = { activeIndex, count, offscreen, isReduceMotionEnabled, onDeal };
 
   function deal(direction: DealDirection, velocity = 0) {
-    const { activeIndex: current, count: total, cardWidth: stride } = latest.current;
+    const { activeIndex: current, count: total, offscreen: exitDistance } = latest.current;
     const nextIndex = direction === 'forward' ? current + 1 : current - 1;
     if (nextIndex < 0 || nextIndex >= total) {
-      settleAt(0, velocity);
+      translateX.value = withSpring(0, { ...DEAL_SPRING, velocity });
       return;
     }
 
     latest.current.onDeal();
     void playTapHaptic();
 
-    if (latest.current.isReduceMotionEnabled) {
+    if (latest.current.isReduceMotionEnabled || direction === 'back') {
+      pendingEntry.current = direction;
       setIndex(nextIndex);
       return;
     }
 
-    const target = direction === 'forward' ? -stride : stride;
-    translateX.value = withSpring(target, { ...DEAL_SPRING, velocity }, (finished) => {
+    translateX.value = withSpring(-exitDistance, { ...DEAL_SPRING, velocity }, (finished) => {
       if (finished) {
         runOnJS(setIndex)(nextIndex);
       }
@@ -114,7 +123,8 @@ export function useDeckSwipe({
   }
 
   function nudge() {
-    if (latest.current.isReduceMotionEnabled || latest.current.count < 2) {
+    const { activeIndex: current, count: total, isReduceMotionEnabled: isReduced } = latest.current;
+    if (isReduced || current >= total - 1) {
       return;
     }
 
@@ -134,7 +144,8 @@ export function useDeckSwipe({
     })
     .onUpdate((event) => {
       const { canGoBack, canGoForward } = bounds.value;
-      translateX.value = resistedDrag(event.translationX, width.value, canGoBack, canGoForward);
+      const followed = resistedDrag(event.translationX, width.value, canGoBack, canGoForward);
+      translateX.value = followed > 0 ? followed * BACK_DRAG_FOLLOW : followed;
 
       const pastCommit =
         (canGoForward && isPastCommit(event.translationX, width.value) && event.translationX < 0) ||

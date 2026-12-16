@@ -3,7 +3,8 @@ import { StyleSheet, Text, View } from 'react-native';
 import {
   DECK_CARD_HEIGHT,
   DECK_CARD_RADIUS,
-  DECK_SIDE_PEEK,
+  DECK_PEEK_INSET,
+  DECK_PEEK_OFFSET,
   DeckButton,
   DeckCardFrame,
 } from '@/components/deck';
@@ -59,12 +60,14 @@ export function DeckErrorCard({ onRetry }: { onRetry: () => void }) {
 
 const createStyles = (theme: Theme) =>
   StyleSheet.create({
-    stack: {},
+    stack: {
+      marginTop: DECK_PEEK_OFFSET,
+    },
     behind: {
       position: 'absolute',
-      top: 0,
-      right: 0,
-      width: DECK_SIDE_PEEK + DECK_CARD_RADIUS,
+      top: -DECK_PEEK_OFFSET,
+      left: DECK_PEEK_INSET,
+      right: DECK_PEEK_INSET,
       height: DECK_CARD_HEIGHT,
       borderRadius: DECK_CARD_RADIUS,
       backgroundColor: theme.colors.surfaceRaised,
