@@ -110,7 +110,6 @@ export async function signInWithGoogle(): Promise<AuthActionResult> {
     await client.signIn.social({
       provider: 'google',
       callbackURL: '/',
-      errorCallbackURL: '/',
     }),
   );
 }

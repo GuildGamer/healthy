@@ -5,13 +5,6 @@ import { emailOTP } from 'better-auth/plugins';
 import { getPrisma } from '@product/db';
 import { readEnvironment } from '../config/environment.js';
 import { createMailer } from '../mail/index.js';
-import {
-  consumeReleasedOAuthState,
-  currentOAuthCallbackHold,
-  MOBILE_OAUTH_ERROR_URL,
-  oauthCallbackStatePlugin,
-  shouldHoldOAuthStateDelete,
-} from './oauth-callback-state.js';
 import { localDevOtp } from './password-reset-otp.js';
 import { sendInBackground } from './send-in-background.js';
 
@@ -25,7 +18,6 @@ const pinnedOtp = localDevOtp(environment.isLocal);
 
 const SESSION_EXPIRES_IN_SECONDS = 60 * 60 * 24 * 30;
 const SESSION_UPDATE_AGE_SECONDS = 60 * 60 * 24;
-const SESSION_COOKIE_CACHE_MAX_AGE_SECONDS = 5 * 60;
 
 /** Empty / `0` placeholders keep boot working until OAuth credentials are set. */
 function readOptionalCredential(value: string | undefined): string {
@@ -60,13 +52,11 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
   },
+  // Leave cookie cache off. It copies the whole user row into a signed cookie,
+  // and a large user.image value can push that cookie past proxy header limits.
   session: {
     expiresIn: SESSION_EXPIRES_IN_SECONDS,
     updateAge: SESSION_UPDATE_AGE_SECONDS,
-    cookieCache: {
-      enabled: true,
-      maxAge: SESSION_COOKIE_CACHE_MAX_AGE_SECONDS,
-    },
   },
   socialProviders: {
     google: {
@@ -105,41 +95,8 @@ export const auth = betterAuth({
         },
       },
     },
-    session: {
-      create: {
-        after: async (_session, context) => {
-          if (!context) {
-            return;
-          }
-
-          await consumeReleasedOAuthState((identifier) =>
-            context.context.internalAdapter.deleteVerificationByIdentifier(
-              identifier,
-            ),
-          );
-        },
-      },
-    },
-    verification: {
-      delete: {
-        before: async (verification) => {
-          if (
-            shouldHoldOAuthStateDelete(
-              verification.identifier,
-              currentOAuthCallbackHold(),
-            )
-          ) {
-            return false;
-          }
-        },
-      },
-    },
-  },
-  onAPIError: {
-    errorURL: MOBILE_OAUTH_ERROR_URL,
   },
   plugins: [
-    oauthCallbackStatePlugin(),
     expo(),
     emailOTP({
       otpLength: 6,
