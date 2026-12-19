@@ -5,6 +5,13 @@ import { emailOTP } from 'better-auth/plugins';
 import { getPrisma } from '@product/db';
 import { readEnvironment } from '../config/environment.js';
 import { createMailer } from '../mail/index.js';
+import {
+  consumeReleasedOAuthState,
+  currentOAuthCallbackHold,
+  MOBILE_OAUTH_ERROR_URL,
+  oauthCallbackStatePlugin,
+  shouldHoldOAuthStateDelete,
+} from './oauth-callback-state.js';
 import { localDevOtp } from './password-reset-otp.js';
 import { sendInBackground } from './send-in-background.js';
 
@@ -98,8 +105,41 @@ export const auth = betterAuth({
         },
       },
     },
+    session: {
+      create: {
+        after: async (_session, context) => {
+          if (!context) {
+            return;
+          }
+
+          await consumeReleasedOAuthState((identifier) =>
+            context.context.internalAdapter.deleteVerificationByIdentifier(
+              identifier,
+            ),
+          );
+        },
+      },
+    },
+    verification: {
+      delete: {
+        before: async (verification) => {
+          if (
+            shouldHoldOAuthStateDelete(
+              verification.identifier,
+              currentOAuthCallbackHold(),
+            )
+          ) {
+            return false;
+          }
+        },
+      },
+    },
+  },
+  onAPIError: {
+    errorURL: MOBILE_OAUTH_ERROR_URL,
   },
   plugins: [
+    oauthCallbackStatePlugin(),
     expo(),
     emailOTP({
       otpLength: 6,
