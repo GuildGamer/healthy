@@ -8,13 +8,36 @@ declare global {
   var __productPrisma: PrismaClient | undefined;
 }
 
+const DEFAULT_POOL_MAX = 10;
+const CONNECTION_TIMEOUT_MS = 5_000;
+const STATEMENT_TIMEOUT_MS = 15_000;
+
+function poolMax(): number {
+  const raw = process.env.DATABASE_POOL_MAX?.trim();
+  if (!raw) {
+    return DEFAULT_POOL_MAX;
+  }
+
+  const parsed = Number(raw);
+  if (!Number.isInteger(parsed) || parsed < 1) {
+    throw new Error(`DATABASE_POOL_MAX must be a positive integer, got '${raw}'`);
+  }
+
+  return parsed;
+}
+
 export function createPrismaClient(databaseUrl?: string): PrismaClient {
   const connectionString = databaseUrl ?? process.env.DATABASE_URL;
   if (!connectionString) {
     throw new Error('DATABASE_URL is required to create a Prisma client');
   }
 
-  const adapter = new PrismaPg({ connectionString });
+  const adapter = new PrismaPg({
+    connectionString,
+    max: poolMax(),
+    connectionTimeoutMillis: CONNECTION_TIMEOUT_MS,
+    statement_timeout: STATEMENT_TIMEOUT_MS,
+  });
   return new PrismaClient({ adapter });
 }
 

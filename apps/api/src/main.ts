@@ -3,14 +3,26 @@ import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from './app.module.js';
+import { readEnvironment } from './modules/shared-modules/config/environment.js';
+import { corsAllowedOrigins, isCorsOriginAllowed } from './shared/http/cors-origins.js';
+
+process.on('unhandledRejection', (reason: unknown) => {
+  const message = reason instanceof Error ? reason.message : 'unknown rejection';
+  // eslint-disable-next-line no-console
+  console.error(`[unhandledRejection] ${message}`);
+});
 
 async function bootstrap(): Promise<void> {
+  const environment = readEnvironment();
+  const allowedOrigins = corsAllowedOrigins(environment);
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     bodyParser: false,
   });
 
   app.enableCors({
-    origin: true,
+    origin: (origin, callback) => {
+      callback(null, isCorsOriginAllowed(origin, allowedOrigins));
+    },
     credentials: true,
   });
 

@@ -91,6 +91,7 @@ afterAll(async () => {
 
 beforeEach(async () => {
   await resetDatabase(prisma);
+  leaderboard.clearCachedTopTotals();
 });
 
 describe('LeaderboardService against Postgres', () => {

@@ -80,6 +80,7 @@ model Session {
   userId    String
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  @@index([userId])
   @@map("session")
 }
 
@@ -102,6 +103,7 @@ model Account {
   updatedAt             DateTime  @updatedAt
 
   @@unique([issuer, accountId])
+  @@index([userId])
   @@map("account")
 }
 
@@ -113,6 +115,7 @@ model Verification {
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
+  @@index([identifier])
   @@map("verification")
 }
 
@@ -171,6 +174,7 @@ model UserProfile {
   createdAt                   DateTime         @default(now())
   updatedAt                   DateTime         @updatedAt
 
+  @@index([reminderEnabled, timeZone])
   @@map("user_profiles")
 }
 
@@ -419,6 +423,7 @@ model UserChallenge {
   /// member finished any daily occurrence inside a contest window.
   @@index([userId, frequency, status, completedAt])
   @@index([photoExpiresAt])
+  @@index([status, startedAt])
   @@map("user_challenges")
 }
 

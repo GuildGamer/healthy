@@ -22,6 +22,29 @@ import { EntitlementService } from '../../shared-modules/subscriptions/entitleme
 import { publicNameFor } from '../leaderboard/pseudonym.js';
 import { streakStatusFor } from '../../../shared/utils/streak-days.js';
 import type { MeDto } from './dto/index.js';
+import type { HomeBootstrapSnapshot, MeProfileRow } from './types/home-bootstrap-snapshot.js';
+
+const ME_PROFILE_SELECT = {
+  healthCategories: true,
+  pointsBalance: true,
+  currentStreakDays: true,
+  bestStreakDays: true,
+  lastActiveDayKey: true,
+  timeZone: true,
+  countryCode: true,
+  displayName: true,
+  reminderEnabled: true,
+  reminderMinute: true,
+  evidenceRemindersEnabled: true,
+  promotionalMessagesEnabled: true,
+  showOnLeaderboard: true,
+  groupNotificationsEnabled: true,
+  inProgressNudgeEnabled: true,
+  inProgressNudgeDelayMinutes: true,
+  healthLinkStatus: true,
+  membershipActive: true,
+  proofClipAudience: true,
+} as const;
 
 @Injectable()
 export class MeService {
@@ -31,44 +54,41 @@ export class MeService {
     private readonly entitlements: EntitlementService,
   ) {}
 
-  async getMe(currentUser: AuthenticatedUser | null | undefined): Promise<MeDto> {
+  async loadHomeBootstrapSnapshot(
+    currentUser: AuthenticatedUser | null | undefined,
+  ): Promise<HomeBootstrapSnapshot> {
+    const user = requireUser(currentUser);
+    if (isReviewerMembershipEmail(user.email)) {
+      await this.entitlements.ensureReviewerGrant(user.id, user.email);
+    }
+
+    const [profile, membershipActive] = await Promise.all([
+      this.readMeProfile(user.id),
+      resolveMembershipActive(this.prisma, user.id, user.email),
+    ]);
+
+    return {
+      profile,
+      membershipActive,
+      timeZone: profile?.timeZone ?? DEFAULT_TIME_ZONE,
+    };
+  }
+
+  async getMe(
+    currentUser: AuthenticatedUser | null | undefined,
+    known?: HomeBootstrapSnapshot,
+  ): Promise<MeDto> {
     const user = requireUser(currentUser);
 
     if (isReviewerMembershipEmail(user.email)) {
       await this.entitlements.ensureReviewerGrant(user.id, user.email);
     }
 
-    const profile = await this.prisma.userProfile.findUnique({
-      where: { userId: user.id },
-      select: {
-        healthCategories: true,
-        pointsBalance: true,
-        currentStreakDays: true,
-        bestStreakDays: true,
-        lastActiveDayKey: true,
-        timeZone: true,
-        countryCode: true,
-        displayName: true,
-        reminderEnabled: true,
-        reminderMinute: true,
-        evidenceRemindersEnabled: true,
-        promotionalMessagesEnabled: true,
-        showOnLeaderboard: true,
-        groupNotificationsEnabled: true,
-        inProgressNudgeEnabled: true,
-        inProgressNudgeDelayMinutes: true,
-        healthLinkStatus: true,
-        membershipActive: true,
-        proofClipAudience: true,
-      },
-    });
-
-    const timeZone = profile?.timeZone ?? DEFAULT_TIME_ZONE;
-    const membershipActive = await resolveMembershipActive(
-      this.prisma,
-      user.id,
-      user.email,
-    );
+    const profile = known?.profile ?? (await this.readMeProfile(user.id));
+    const timeZone = known?.timeZone ?? profile?.timeZone ?? DEFAULT_TIME_ZONE;
+    const membershipActive =
+      known?.membershipActive ??
+      (await resolveMembershipActive(this.prisma, user.id, user.email));
     const cameraStartsUsed = membershipActive
       ? 0
       : await this.prisma.cameraCountingStart.count({ where: { userId: user.id } });
@@ -321,6 +341,13 @@ export class MeService {
     });
 
     return this.getMe(user);
+  }
+
+  private async readMeProfile(userId: string): Promise<MeProfileRow | null> {
+    return this.prisma.userProfile.findUnique({
+      where: { userId },
+      select: ME_PROFILE_SELECT,
+    });
   }
 
   /**

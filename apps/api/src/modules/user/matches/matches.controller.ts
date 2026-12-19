@@ -6,7 +6,6 @@ import type { RequestWithAuth } from '../../../shared/types/request-with-auth.js
 import { MatchesService } from './matches.service.js';
 
 @Controller()
-@Public()
 export class MatchesController {
   constructor(private readonly matchesService: MatchesService) {}
 
@@ -34,6 +33,7 @@ export class MatchesController {
     });
   }
 
+  @Public()
   @Implement(appContract.publicPreviewMatch)
   publicPreviewMatch() {
     return implement(appContract.publicPreviewMatch).handler(async ({ input }) => {

@@ -159,7 +159,7 @@ services:
     plan: starter
     dockerfilePath: ./Dockerfile
     dockerContext: .
-    healthCheckPath: /readyz
+    healthCheckPath: /livez
     preDeployCommand: pnpm --filter @product/db migrate:deploy
     envVars:
       - key: NODE_ENV

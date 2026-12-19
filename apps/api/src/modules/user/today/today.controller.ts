@@ -1,6 +1,5 @@
 import { Controller, Req } from '@nestjs/common';
 import { Implement, implement } from '@orpc/nest';
-import { Public } from '@thallesp/nestjs-better-auth';
 import { appContract } from '@product/contract';
 import type { AuthenticatedUser } from '../../../shared/types/authenticated-user.js';
 import type { RequestWithAuth } from '../../../shared/types/request-with-auth.js';
@@ -11,7 +10,6 @@ import { MeService } from '../me/me.service.js';
 import { TodayService } from './today.service.js';
 
 @Controller()
-@Public()
 export class TodayController {
   constructor(
     private readonly todayService: TodayService,
@@ -38,20 +36,30 @@ export class TodayController {
   getHomeBootstrap(@Req() request: RequestWithAuth) {
     const user = request.user ?? null;
     return implement(appContract.getHomeBootstrap).handler(async () => {
-      const [me, { today, details }, liveGroups, poseGate] = await Promise.all([
-        this.meService.getMe(user),
-        this.listTodayThenDetails(user),
+      const [snapshot, liveGroups, poseGate] = await Promise.all([
+        this.meService.loadHomeBootstrapSnapshot(user),
         this.matchesService.listLive(user),
         this.poseGate.getPublicMap(),
+      ]);
+      const [me, { today, details }] = await Promise.all([
+        this.meService.getMe(user, snapshot),
+        this.listTodayThenDetails(user, snapshot.timeZone, snapshot.membershipActive),
       ]);
       return { me, today, details, liveGroups, poseGate };
     });
   }
 
   /** Details read the occurrences `listToday` materialises, so they wait for it. */
-  private async listTodayThenDetails(user: AuthenticatedUser | null) {
-    const today = await this.challengesService.listToday(user);
-    const details = await this.todayService.details(user);
+  private async listTodayThenDetails(
+    user: AuthenticatedUser | null,
+    timeZone: string,
+    membershipActive: boolean,
+  ) {
+    const today = await this.challengesService.listToday(user, {
+      timeZone,
+      membershipActive,
+    });
+    const details = await this.todayService.details(user, new Date(), timeZone);
     return { today, details };
   }
 }

@@ -155,6 +155,10 @@ export type Environment = {
   appleIap: AppleIapConfig;
   googlePlay: GooglePlayConfig;
   storage: StorageConfig;
+  /** Better Auth signing secret. Required outside local development. */
+  betterAuthSecret: string;
+  /** Public origin Better Auth uses for callbacks. Required outside local. */
+  betterAuthUrl: string;
   /** Origin of the Next.js admin console. */
   adminAppUrl: string;
   /**
@@ -650,6 +654,32 @@ function isLocalNodeEnv(nodeEnv: string | null): boolean {
   return nodeEnv === null || nodeEnv === 'development' || nodeEnv === 'test';
 }
 
+const LOCAL_BETTER_AUTH_SECRET = 'dev-only-change-me-before-production';
+const LOCAL_BETTER_AUTH_URL = 'http://localhost:3000';
+
+function readBetterAuth(
+  source: NodeJS.ProcessEnv,
+  isLocal: boolean,
+): { betterAuthSecret: string; betterAuthUrl: string } {
+  const secret = readConfigured(source.BETTER_AUTH_SECRET);
+  const url = readConfigured(source.BETTER_AUTH_URL);
+
+  if (!isLocal) {
+    if (!secret) {
+      throw new Error('BETTER_AUTH_SECRET is required outside local development');
+    }
+    if (!url) {
+      throw new Error('BETTER_AUTH_URL is required outside local development');
+    }
+    return { betterAuthSecret: secret, betterAuthUrl: url };
+  }
+
+  return {
+    betterAuthSecret: secret ?? LOCAL_BETTER_AUTH_SECRET,
+    betterAuthUrl: url ?? LOCAL_BETTER_AUTH_URL,
+  };
+}
+
 export function readEnvironment(source: NodeJS.ProcessEnv = process.env): Environment {
   const nodeEnv = readOptional(source.NODE_ENV);
   const isProd = nodeEnv === 'production';
@@ -667,6 +697,11 @@ export function readEnvironment(source: NodeJS.ProcessEnv = process.env): Enviro
     );
   }
 
+  const mail = readMail(source, mailPolicy);
+  const evidenceVision = readEvidenceVision(source, isProd);
+  const storage = readStorage(source, !isLocal);
+  const betterAuth = readBetterAuth(source, isLocal);
+
   return {
     isProd,
     isLocal,
@@ -674,11 +709,13 @@ export function readEnvironment(source: NodeJS.ProcessEnv = process.env): Enviro
     schedulerMode,
     reminderDispatchSecret,
     expoAccessToken: readOptional(source.EXPO_ACCESS_TOKEN),
-    mail: readMail(source, mailPolicy),
-    evidenceVision: readEvidenceVision(source, isProd),
+    mail,
+    evidenceVision,
     appleIap: readAppleIap(source),
     googlePlay: readGooglePlay(source),
-    storage: readStorage(source, !isLocal),
+    storage,
+    betterAuthSecret: betterAuth.betterAuthSecret,
+    betterAuthUrl: betterAuth.betterAuthUrl,
     adminAppUrl: readOptional(source.ADMIN_APP_URL) ?? 'http://localhost:3001',
     // Not localhost by default: an invite is shared with someone else, so a
     // link only this machine can open is worse than one pointing at the

@@ -268,6 +268,7 @@ afterAll(async () => {
 });
 
 beforeEach(async () => {
+  leaderboard.clearCachedTopTotals();
   await resetDatabase(prisma);
   await prisma.waitlistEntry.deleteMany({});
   await prisma.verification.deleteMany({});

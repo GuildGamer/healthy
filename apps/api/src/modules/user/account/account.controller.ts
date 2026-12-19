@@ -1,14 +1,12 @@
 import { Controller, Req } from '@nestjs/common';
 import { Implement, implement } from '@orpc/nest';
 import { ORPCError } from '@orpc/server';
-import { Public } from '@thallesp/nestjs-better-auth';
 import { appContract } from '@product/contract';
 import type { RequestWithAuth } from '../../../shared/types/request-with-auth.js';
 import { AccountDeletionService } from './account-deletion.service.js';
 import { ACCOUNT_DELETION_REFUSED_MESSAGE } from './constants/account-deletion.js';
 
 @Controller()
-@Public()
 export class AccountController {
   constructor(private readonly accountDeletion: AccountDeletionService) {}
 

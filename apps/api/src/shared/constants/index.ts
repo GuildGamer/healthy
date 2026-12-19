@@ -1,5 +1,9 @@
 export { ACTIVITY_PROOF_CLIP_ARGS } from './activity-proof-clip.js';
 export { LOCAL_DAY_LAG_MS, LOCAL_DAY_LEAD_MS } from './local-day.js';
+export {
+  OUTBOUND_REQUEST_TIMEOUT_MS,
+  outboundAbortSignal,
+} from './outbound-request.js';
 export { CONDITION_FEATURES_ENABLED } from './product-scope.js';
 export {
   DEFAULT_REMINDER_MINUTE,

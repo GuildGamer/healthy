@@ -1,4 +1,5 @@
 import { JWT, OAuth2Client } from 'google-auth-library';
+import { outboundAbortSignal } from '../../../shared/constants/outbound-request.js';
 import type { GooglePlayConfig } from '../config/environment.js';
 import type {
   GooglePlayClient,
@@ -39,6 +40,7 @@ export function createGooglePlayClient(
         `${encodeURIComponent(purchaseToken)}`;
       const response = await fetch(url, {
         headers: { Authorization: `Bearer ${accessToken}` },
+        signal: outboundAbortSignal(),
       });
       if (!response.ok) {
         throw new Error(`Play subscription lookup failed (${response.status})`);
@@ -61,6 +63,7 @@ export function createGooglePlayClient(
           'Content-Type': 'application/json',
         },
         body: '{}',
+        signal: outboundAbortSignal(),
       });
       if (!response.ok && response.status !== 400) {
         throw new Error(`Play acknowledge failed (${response.status})`);

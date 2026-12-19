@@ -18,6 +18,11 @@ import { MatchReactionsService } from './match-reactions.service.js';
 import { MatchesService, resolvePerformedAt } from './matches.service.js';
 
 const host = { id: 'host', email: 'host@a.co', name: 'Ada' };
+
+async function flushDetachedNotices(): Promise<void> {
+  await Promise.resolve();
+  await Promise.resolve();
+}
 const guest = { id: 'guest', email: 'guest@a.co', name: 'Bee' };
 
 function profile(userId: string, displayName: string) {
@@ -841,6 +846,7 @@ describe('MatchesService', () => {
     expect(board.yourBestCount).toBe(18);
     expect(prisma.matchAttempt.create).toHaveBeenCalled();
     expect(prisma.proofClip.updateMany).not.toHaveBeenCalled();
+    await flushDetachedNotices();
     expect(boardMove.notifyParticipants).toHaveBeenCalledWith({
       matchId: 'm1',
       attemptOrEventId: 'a1',
@@ -1095,6 +1101,7 @@ describe('MatchesService', () => {
     expect(first.yourBestCount).toBe(35);
     expect(second.yourBestCount).toBe(35);
     expect(prisma.matchAttempt.create).toHaveBeenCalledTimes(1);
+    await flushDetachedNotices();
     expect(boardMove.notifyParticipants).toHaveBeenCalledTimes(1);
     expect(prisma.current.match.attempts).toHaveLength(1);
   });
@@ -1572,6 +1579,7 @@ describe('MatchesService', () => {
         data: [expect.objectContaining({ fromUserId: host.id, toUserId: guest.id, kind: 'cheer' })],
         skipDuplicates: true,
       });
+      await flushDetachedNotices();
       expect(reactionNotifier.notify).toHaveBeenCalledTimes(1);
       expect(reactionNotifier.notify).toHaveBeenCalledWith(
         expect.objectContaining({ senderName: 'Ada', kind: 'cheer', toUserId: guest.id }),
@@ -1670,6 +1678,7 @@ describe('MatchesService', () => {
         data: [expect.objectContaining({ kind: 'cheer' })],
         skipDuplicates: true,
       });
+      await flushDetachedNotices();
       expect(reactionNotifier.notify).toHaveBeenCalledWith(
         expect.objectContaining({ kind: 'cheer' }),
       );

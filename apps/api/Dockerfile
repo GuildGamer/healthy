@@ -13,7 +13,7 @@ COPY packages/brand/package.json packages/brand/
 COPY packages/client/package.json packages/client/
 COPY tooling/typescript/package.json tooling/typescript/
 COPY tooling/eslint/package.json tooling/eslint/
-RUN pnpm install --frozen-lockfile || pnpm install
+RUN pnpm install --frozen-lockfile
 
 FROM deps AS build
 COPY . .
@@ -33,4 +33,4 @@ COPY --from=build /app /app
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
   CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||3000)+'/livez').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
-CMD ["pnpm", "--filter", "@product/api", "start:prod"]
+CMD ["node", "apps/api/dist/main.js"]

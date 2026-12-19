@@ -1,4 +1,5 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
+import { outboundAbortSignal } from '../../../shared/constants/outbound-request.js';
 import { ENVIRONMENT } from '../config/config.tokens.js';
 import type { Environment } from '../config/environment.js';
 import type {
@@ -71,6 +72,7 @@ export class ExpoPushSender implements PushSender {
     const response = await fetch(EXPO_PUSH_ENDPOINT, {
       method: 'POST',
       headers: this.requestHeaders(),
+      signal: outboundAbortSignal(),
       body: JSON.stringify(
         messages.map((message) => ({
           to: message.expoPushToken,

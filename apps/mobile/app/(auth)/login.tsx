@@ -20,11 +20,17 @@ export default function Login() {
     }
 
     let cancelled = false;
-    void resolvePostAuthHref().then((href) => {
-      if (!cancelled) {
-        setSessionHref(href);
-      }
-    });
+    void resolvePostAuthHref()
+      .then((href) => {
+        if (!cancelled) {
+          setSessionHref(href);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setSessionHref('/(tabs)');
+        }
+      });
 
     return () => {
       cancelled = true;

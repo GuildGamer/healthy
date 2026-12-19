@@ -1,12 +1,10 @@
 import { Controller, Req } from '@nestjs/common';
 import { Implement, implement } from '@orpc/nest';
-import { Public } from '@thallesp/nestjs-better-auth';
 import { appContract } from '@product/contract';
 import type { RequestWithAuth } from '../../../shared/types/request-with-auth.js';
 import { MeService } from './me.service.js';
 
 @Controller()
-@Public()
 export class MeController {
   constructor(private readonly meService: MeService) {}
 

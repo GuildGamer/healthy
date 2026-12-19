@@ -33,9 +33,11 @@ export class TodayService {
   async details(
     currentUser: AuthenticatedUser | null | undefined,
     now: Date = new Date(),
+    knownTimeZone?: string,
   ): Promise<TodayDetailsDto> {
     const user = requireUser(currentUser);
-    const clock = this.localClock(await this.timeZoneFor(user.id), now);
+    const timeZone = knownTimeZone ?? (await this.timeZoneFor(user.id));
+    const clock = this.localClock(timeZone, now);
     const occurrences = await this.dueOccurrences(user.id, clock);
     const empty = { dayKey: clock.dayKey, weekStartKey: clock.weekStartKey, occurrences: [] };
     if (occurrences.length === 0) {

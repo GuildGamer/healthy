@@ -1,3 +1,4 @@
+export { corsAllowedOrigins, isCorsOriginAllowed } from './cors-origins.js';
 export {
   requestLogger,
   requestPath,

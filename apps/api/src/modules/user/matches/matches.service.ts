@@ -959,7 +959,11 @@ export class MatchesService {
 
     const fresh = await this.loadById(match.id);
     const board = await this.buildBoard(fresh, user.id);
-    await this.notifyBoardMove(fresh, board, user.id, attempt.id, scoreBefore);
+    void this.notifyBoardMove(fresh, board, user.id, attempt.id, scoreBefore).catch(
+      (error: unknown) => {
+        this.logger.error(`Could not notify a board move for match ${match.id}`, error);
+      },
+    );
     return board;
   }
 
@@ -1136,7 +1140,9 @@ export class MatchesService {
     const isFirstTapToday = await this.matchReactions.record(reaction);
 
     if (isFirstTapToday) {
-      await this.notifyReaction(match, reaction);
+      void this.notifyReaction(match, reaction).catch((error: unknown) => {
+        this.logger.error(`Could not notify a match reaction for match ${match.id}`, error);
+      });
     }
 
     return await this.buildBoard(match, user.id);

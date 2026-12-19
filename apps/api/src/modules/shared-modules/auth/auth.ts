@@ -6,14 +6,19 @@ import { getPrisma } from '@product/db';
 import { readEnvironment } from '../config/environment.js';
 import { createMailer } from '../mail/index.js';
 import { localDevOtp } from './password-reset-otp.js';
+import { sendInBackground } from './send-in-background.js';
 
 const prisma = getPrisma();
 
-const baseURL = process.env.BETTER_AUTH_URL ?? 'http://localhost:3000';
-const secret = process.env.BETTER_AUTH_SECRET ?? 'dev-only-change-me-before-production';
 const environment = readEnvironment();
+const baseURL = environment.betterAuthUrl;
+const secret = environment.betterAuthSecret;
 const mailer = createMailer(environment.mail);
 const pinnedOtp = localDevOtp(environment.isLocal);
+
+const SESSION_EXPIRES_IN_SECONDS = 60 * 60 * 24 * 30;
+const SESSION_UPDATE_AGE_SECONDS = 60 * 60 * 24;
+const SESSION_COOKIE_CACHE_MAX_AGE_SECONDS = 5 * 60;
 
 /** Empty / `0` placeholders keep boot working until OAuth credentials are set. */
 function readOptionalCredential(value: string | undefined): string {
@@ -47,6 +52,14 @@ export const auth = betterAuth({
   },
   emailAndPassword: {
     enabled: true,
+  },
+  session: {
+    expiresIn: SESSION_EXPIRES_IN_SECONDS,
+    updateAge: SESSION_UPDATE_AGE_SECONDS,
+    cookieCache: {
+      enabled: true,
+      maxAge: SESSION_COOKIE_CACHE_MAX_AGE_SECONDS,
+    },
   },
   socialProviders: {
     google: {
@@ -99,17 +112,20 @@ export const auth = betterAuth({
         // Fire-and-forget so the response time does not leak whether the
         // address is registered. Delivery errors stay on the server.
         if (type === 'forget-password') {
-          void mailer.sendPasswordResetOtp({ to: email, otp });
+          sendInBackground('otp-mail', mailer.sendPasswordResetOtp({ to: email, otp }));
           return;
         }
 
         if (type === 'email-verification') {
-          void mailer.sendEmailVerificationOtp({ to: email, otp });
+          sendInBackground(
+            'otp-mail',
+            mailer.sendEmailVerificationOtp({ to: email, otp }),
+          );
           return;
         }
 
         if (type === 'change-email') {
-          void mailer.sendChangeEmailOtp({ to: email, otp });
+          sendInBackground('otp-mail', mailer.sendChangeEmailOtp({ to: email, otp }));
         }
       },
     }),

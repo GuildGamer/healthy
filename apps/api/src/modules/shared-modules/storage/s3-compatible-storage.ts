@@ -1,4 +1,5 @@
 import { createHash, createHmac } from 'node:crypto';
+import { outboundAbortSignal } from '../../../shared/constants/outbound-request.js';
 import type { S3StorageConfig } from '../config/environment.js';
 import type { ObjectHead, ObjectStorage, PresignedPut } from './object-storage.js';
 
@@ -45,6 +46,7 @@ export function createS3CompatibleObjectStorage(config: S3StorageConfig): Object
         method: 'PUT',
         headers: signed.headers,
         body: new Uint8Array(input.body),
+        signal: outboundAbortSignal(),
       });
       if (!response.ok) {
         throw new Error(`Object put failed with status ${response.status}`);
@@ -72,7 +74,7 @@ export function createS3CompatibleObjectStorage(config: S3StorageConfig): Object
         unsignedPayload: true,
       });
 
-      const response = await fetch(url, { method: 'HEAD' });
+      const response = await fetch(url, { method: 'HEAD', signal: outboundAbortSignal() });
       if (response.status === 404) {
         return null;
       }
@@ -98,7 +100,7 @@ export function createS3CompatibleObjectStorage(config: S3StorageConfig): Object
         unsignedPayload: true,
       });
 
-      const response = await fetch(url, { method: 'DELETE' });
+      const response = await fetch(url, { method: 'DELETE', signal: outboundAbortSignal() });
       if (response.status === 404 || response.ok || response.status === 204) {
         return;
       }

@@ -17,6 +17,8 @@ describe('readEnvironment', () => {
     expect(environment.storage).toEqual({ mode: 'disabled' });
     expect(environment.adminAppUrl).toBe('http://localhost:3001');
     expect(environment.websiteUrl).toBe('https://beatset.tech');
+    expect(environment.betterAuthSecret).toBe('dev-only-change-me-before-production');
+    expect(environment.betterAuthUrl).toBe('http://localhost:3000');
     expect(environment.adminBootstrapEmail).toBeNull();
     expect(environment.proofClipEncoding).toEqual({
       bitRate: 3_000_000,
@@ -71,6 +73,11 @@ describe('readEnvironment', () => {
     STORAGE_SECRET_ACCESS_KEY: 'secret',
   } as const;
 
+  const deployedAuth = {
+    BETTER_AUTH_SECRET: 'test-better-auth-secret',
+    BETTER_AUTH_URL: 'https://api.example.com',
+  } as const;
+
   it('treats only production as production', () => {
     const production = readEnvironment({
       NODE_ENV: 'production',
@@ -81,9 +88,12 @@ describe('readEnvironment', () => {
       SMTP_FROM: 'noreply@example.com',
       EVIDENCE_VISION_API_KEY: 'sk-test',
       ...deployedStorage,
+      ...deployedAuth,
     });
 
     expect(production.isProd).toBe(true);
+    expect(production.betterAuthSecret).toBe('test-better-auth-secret');
+    expect(production.betterAuthUrl).toBe('https://api.example.com');
     expect(production.isLocal).toBe(false);
     expect(production.isStaging).toBe(false);
     expect(production.storage.mode).toBe('s3');
@@ -99,6 +109,7 @@ describe('readEnvironment', () => {
       EMAIL_PROVIDER: 'sendbyte',
       SEND_BYTE_LIVE_KEY: 'sk_live_test',
       ...deployedStorage,
+      ...deployedAuth,
     });
 
     expect(staging.isProd).toBe(false);
@@ -449,6 +460,7 @@ describe('readEnvironment', () => {
       SEND_BYTE_LIVE_KEY: 'sk_live_test',
       EVIDENCE_VISION_API_KEY: 'sk-test',
       ...deployedStorage,
+      ...deployedAuth,
     });
 
     expect(environment.mail).toEqual({
@@ -478,6 +490,31 @@ describe('readEnvironment', () => {
         ...deployedStorage,
       }),
     ).toThrow(/EMAIL_PROVIDER=log is not allowed/);
+  });
+
+  it('refuses a deployed environment without a Better Auth secret', () => {
+    expect(() =>
+      readEnvironment({
+        NODE_ENV: 'production',
+        EMAIL_PROVIDER: 'sendbyte',
+        SEND_BYTE_LIVE_KEY: 'sk_live_test',
+        EVIDENCE_VISION_API_KEY: 'sk-test',
+        BETTER_AUTH_URL: 'https://api.example.com',
+        ...deployedStorage,
+      }),
+    ).toThrow(/BETTER_AUTH_SECRET is required/);
+  });
+
+  it('refuses a deployed environment without a Better Auth URL', () => {
+    expect(() =>
+      readEnvironment({
+        NODE_ENV: 'staging',
+        EMAIL_PROVIDER: 'sendbyte',
+        SEND_BYTE_LIVE_KEY: 'sk_live_test',
+        BETTER_AUTH_SECRET: 'test-better-auth-secret',
+        ...deployedStorage,
+      }),
+    ).toThrow(/BETTER_AUTH_URL is required/);
   });
 
   it('rejects an unknown email provider', () => {

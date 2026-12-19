@@ -6,7 +6,6 @@ import type { RequestWithAuth } from '../../../shared/types/request-with-auth.js
 import { EnrollmentsService } from './enrollments.service.js';
 
 @Controller()
-@Public()
 export class EnrollmentsController {
   constructor(private readonly enrollmentsService: EnrollmentsService) {}
 
@@ -19,6 +18,7 @@ export class EnrollmentsController {
   }
 
   /** Deliberately anonymous: the first screen previews a day before sign-up. */
+  @Public()
   @Implement(appContract.listStarterChallenges)
   listStarterChallenges() {
     return implement(appContract.listStarterChallenges).handler(async () => {

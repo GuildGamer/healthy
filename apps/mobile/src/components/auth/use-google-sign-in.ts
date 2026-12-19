@@ -32,6 +32,12 @@ export function useGoogleSignIn(onSignedIn: () => Promise<void> | void) {
       await saveLastSignInMethod('google');
       await onSignedIn();
     } catch {
+      if (await waitForSession().catch(() => false)) {
+        await saveLastSignInMethod('google');
+        await onSignedIn();
+        return;
+      }
+
       setErrorMessage(CONNECTION_FAILED_MESSAGE);
     } finally {
       setIsPending(false);

@@ -5,9 +5,9 @@ import { readEnvironment } from '../config/environment.js';
 
 const prisma = getPrisma();
 
-const baseURL = process.env.BETTER_AUTH_URL ?? 'http://localhost:3000';
-const secret = process.env.BETTER_AUTH_SECRET ?? 'dev-only-change-me-before-production';
 const environment = readEnvironment();
+const baseURL = environment.betterAuthUrl;
+const secret = environment.betterAuthSecret;
 const adminAppUrl = environment.adminAppUrl;
 
 /**

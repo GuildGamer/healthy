@@ -11,6 +11,9 @@ export type ResolvePostAuthOptions = {
   onMe?: (me: MeOutput) => void;
 };
 
+let inFlight: Promise<PostAuthHref | null> | null = null;
+const onMeListeners = new Set<(me: MeOutput) => void>();
+
 /**
  * Load session + `/me` and pick the next onboarding / app route.
  * Call after email login, Google OAuth, or cold launch with a cookie.
@@ -20,10 +23,34 @@ export type ResolvePostAuthOptions = {
  *
  * Records the fitness category once when the profile has none yet. Workouts
  * stay empty until the person adds one.
+ *
+ * Concurrent callers share one `/me` and one category write so Google sign-in
+ * cannot race the login screen against `onSignedIn`.
  */
 export async function resolvePostAuthHref(
   options: ResolvePostAuthOptions = {},
 ): Promise<PostAuthHref | null> {
+  if (options.onMe) {
+    onMeListeners.add(options.onMe);
+  }
+
+  if (!inFlight) {
+    inFlight = resolvePostAuthHrefOnce().finally(() => {
+      inFlight = null;
+      onMeListeners.clear();
+    });
+  }
+
+  return inFlight;
+}
+
+/** Test helper so cases do not share a leftover in-flight promise. */
+export function resetPostAuthResolveForTests(): void {
+  inFlight = null;
+  onMeListeners.clear();
+}
+
+async function resolvePostAuthHrefOnce(): Promise<PostAuthHref | null> {
   await claimDeferredInviteToken();
 
   const hasSession = await waitForSession();
@@ -33,13 +60,13 @@ export async function resolvePostAuthHref(
 
   const session = await getSessionData();
   let me = await apiClient.me();
-  options.onMe?.(me);
+  notifyMe(me);
   const name = me.name ?? session?.user.name;
 
   if (me.categories.length === 0 && Boolean(name?.trim())) {
     try {
       me = await apiClient.updateCategories({ categories: ['general'] });
-      options.onMe?.(me);
+      notifyMe(me);
     } catch {
       // Fail soft: Today can still show FirstRunCard until the next launch.
     }
@@ -69,4 +96,10 @@ export async function resolvePostAuthHref(
   }
 
   return route;
+}
+
+function notifyMe(me: MeOutput): void {
+  for (const listener of onMeListeners) {
+    listener(me);
+  }
 }

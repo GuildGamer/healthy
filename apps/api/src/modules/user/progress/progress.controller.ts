@@ -1,12 +1,10 @@
 import { Controller, Req } from '@nestjs/common';
 import { Implement, implement } from '@orpc/nest';
-import { Public } from '@thallesp/nestjs-better-auth';
 import { appContract } from '@product/contract';
 import type { RequestWithAuth } from '../../../shared/types/request-with-auth.js';
 import { ProgressService } from './progress.service.js';
 
 @Controller()
-@Public()
 export class ProgressController {
   constructor(private readonly progressService: ProgressService) {}
 

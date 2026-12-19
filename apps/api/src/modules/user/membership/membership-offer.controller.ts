@@ -1,6 +1,5 @@
 import { Controller, Req } from '@nestjs/common';
 import { Implement, implement } from '@orpc/nest';
-import { Public } from '@thallesp/nestjs-better-auth';
 import { ORPCError } from '@orpc/server';
 import { appContract } from '@product/contract';
 import type { RequestWithAuth } from '../../../shared/types/request-with-auth.js';
@@ -12,7 +11,6 @@ import type { GooglePurchaseError } from '../../shared-modules/google/errors/goo
 import { MembershipOfferService } from './membership-offer.service.js';
 
 @Controller()
-@Public()
 export class MembershipOfferController {
   constructor(
     private readonly offers: MembershipOfferService,

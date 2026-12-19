@@ -3,16 +3,32 @@ import type { Prisma, PrismaClient } from '@product/db';
 import { type AuthenticatedUser, requireUser } from '../../../shared/types/authenticated-user.js';
 import { rankingWindow, startOfUtcDay, weekStartKey } from '../../../shared/utils/week.js';
 import { PRISMA } from '../../shared-modules/database/prisma.tokens.js';
-import { LEADERBOARD_SIZE, NEIGHBOURS_EACH_SIDE, NO_STANDING } from './constants/leaderboard.js';
+import {
+  LEADERBOARD_SIZE,
+  LEADERBOARD_TOP_TOTALS_TTL_MS,
+  NEIGHBOURS_EACH_SIDE,
+  NO_STANDING,
+} from './constants/leaderboard.js';
 import type { LeaderboardEntryDto, ListLeaderboardDto, ListLeaderboardQuery } from './dto/index.js';
 import { countStrictlyAhead, neighbourhoodAround } from './leaderboard-ranking.js';
 import type { CurrentUserStanding, UserTotal } from './types/standing.js';
 import type { LedgerWindow } from './types/ledger-window.js';
 import { publicNameFor } from './pseudonym.js';
 
+type CachedTopTotals = {
+  expiresAtMs: number;
+  totals: UserTotal[];
+};
+
 @Injectable()
 export class LeaderboardService {
+  private readonly topTotalsCache = new Map<string, CachedTopTotals>();
+
   constructor(@Inject(PRISMA) private readonly prisma: PrismaClient) {}
+
+  clearCachedTopTotals(): void {
+    this.topTotalsCache.clear();
+  }
 
   async listWeekly(currentUser: AuthenticatedUser | null | undefined): Promise<ListLeaderboardDto> {
     return this.list(currentUser, { period: 'week' });
@@ -29,7 +45,12 @@ export class LeaderboardService {
     const window: LedgerWindow = { start, end: null, category: query.category };
     const where = this.ledgerWhere(window);
 
-    const topTotals = await this.totals(where, LEADERBOARD_SIZE);
+    const topTotals = await this.cachedTopTotals(
+      where,
+      period,
+      query.category,
+      start,
+    );
     const entries = await this.toEntries(topTotals, 0, user.id);
 
     const currentUserPoints = await this.pointsFor(user.id, window);
@@ -166,6 +187,27 @@ export class LeaderboardService {
           }
         : {}),
     };
+  }
+
+  private async cachedTopTotals(
+    where: Prisma.PointLedgerEntryWhereInput,
+    period: ListLeaderboardQuery['period'] | 'week',
+    category: ListLeaderboardQuery['category'],
+    start: Date | null,
+  ): Promise<UserTotal[]> {
+    const cacheKey = `${period ?? 'week'}:${category ?? ''}:${start?.toISOString() ?? 'all'}`;
+    const cached = this.topTotalsCache.get(cacheKey);
+    const nowMs = Date.now();
+    if (cached && cached.expiresAtMs > nowMs) {
+      return cached.totals;
+    }
+
+    const totals = await this.totals(where, LEADERBOARD_SIZE);
+    this.topTotalsCache.set(cacheKey, {
+      expiresAtMs: nowMs + LEADERBOARD_TOP_TOTALS_TTL_MS,
+      totals,
+    });
+    return totals;
   }
 
   /** Top of the board only — capped so the page stays a small payload. */

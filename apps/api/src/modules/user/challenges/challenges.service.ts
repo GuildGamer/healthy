@@ -300,9 +300,11 @@ export class ChallengesService {
    */
   async listToday(
     currentUser: AuthenticatedUser | null | undefined,
+    knownAccess?: { timeZone: string; membershipActive: boolean },
   ): Promise<ListTodayChallengesDto> {
     const user = requireUser(currentUser);
-    const { timeZone, membershipActive } = await this.profileAccessFor(user.id);
+    const { timeZone, membershipActive } =
+      knownAccess ?? (await this.profileAccessFor(user.id));
     const window = this.dueWindow(timeZone);
 
     await Promise.all([

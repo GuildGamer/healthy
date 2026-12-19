@@ -7,3 +7,6 @@ export const LEADERBOARD_SIZE = 50;
 export const NEIGHBOURS_EACH_SIDE = 2;
 
 export const NO_STANDING: CurrentUserStanding = { rank: null, around: [] };
+
+/** Top-N totals change slowly; a short cache keeps the board off the hot path. */
+export const LEADERBOARD_TOP_TOTALS_TTL_MS = 30_000;

@@ -1,4 +1,5 @@
 import { Logger } from '@nestjs/common';
+import { outboundAbortSignal } from '../../../shared/constants/outbound-request.js';
 import type { EvidenceVisionConfig } from '../config/environment.js';
 import {
   REJECT_UNAVAILABLE,
@@ -53,6 +54,7 @@ export function createGeminiEvidenceValidator(
           'Content-Type': 'application/json',
         },
         body: geminiBody(config.model, photo, expectation),
+        signal: outboundAbortSignal(),
       });
 
       const rawBody = await response.text();

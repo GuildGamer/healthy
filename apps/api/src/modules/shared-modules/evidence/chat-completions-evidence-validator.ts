@@ -1,3 +1,4 @@
+import { outboundAbortSignal } from '../../../shared/constants/outbound-request.js';
 import type { EvidenceVisionConfig } from '../config/environment.js';
 import {
   REJECT_UNAVAILABLE,
@@ -65,6 +66,7 @@ function createChatCompletionsEvidenceValidator(
           'Content-Type': 'application/json',
         },
         body: chatCompletionBody(config, photo, expectation),
+        signal: outboundAbortSignal(),
       });
 
       if (!response.ok) {

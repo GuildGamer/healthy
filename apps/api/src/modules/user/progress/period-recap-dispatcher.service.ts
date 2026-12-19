@@ -45,22 +45,53 @@ export class PeriodRecapDispatcherService {
       },
     });
 
-    let sentCount = 0;
+    const candidates: RecapCandidate[] = [];
     for (const profile of profiles) {
       for (const item of this.dueRecaps(profile.timeZone, now)) {
-        const sent = await this.sendIfNew({
+        candidates.push({
           userId: profile.userId,
           email: profile.user.email,
           period: item.period,
           periodKey: item.periodKey,
         });
-        if (sent) {
-          sentCount += 1;
-        }
+      }
+    }
+
+    const alreadySent = await this.existingDeliveryKeys(candidates);
+    let sentCount = 0;
+    for (const candidate of candidates) {
+      if (alreadySent.has(deliveryKey(candidate))) {
+        continue;
+      }
+
+      const sent = await this.sendIfNew(candidate);
+      if (sent) {
+        sentCount += 1;
       }
     }
 
     return { sentCount };
+  }
+
+  private async existingDeliveryKeys(
+    candidates: readonly RecapCandidate[],
+  ): Promise<Set<string>> {
+    if (candidates.length === 0) {
+      return new Set();
+    }
+
+    const existing = await this.prisma.periodRecapDelivery.findMany({
+      where: {
+        OR: candidates.map((candidate) => ({
+          userId: candidate.userId,
+          period: candidate.period,
+          periodKey: candidate.periodKey,
+        })),
+      },
+      select: { userId: true, period: true, periodKey: true },
+    });
+
+    return new Set(existing.map((row) => deliveryKey(row)));
   }
 
   /** Local Mondays get last week; the 1st gets last month; Jan 1 gets last year. */
@@ -95,20 +126,6 @@ export class PeriodRecapDispatcherService {
   }
 
   private async sendIfNew(candidate: RecapCandidate): Promise<boolean> {
-    const existing = await this.prisma.periodRecapDelivery.findUnique({
-      where: {
-        userId_period_periodKey: {
-          userId: candidate.userId,
-          period: candidate.period,
-          periodKey: candidate.periodKey,
-        },
-      },
-      select: { id: true },
-    });
-    if (existing) {
-      return false;
-    }
-
     const asOf = new Date(`${this.windowEnd(candidate)}T12:00:00.000Z`);
     const report = await this.progress.periodReport(
       { id: candidate.userId, email: candidate.email, name: '' },
@@ -171,4 +188,12 @@ export class PeriodRecapDispatcherService {
     }
     return `${candidate.periodKey.slice(0, 4)}-12-31`;
   }
+}
+
+function deliveryKey(candidate: {
+  userId: string;
+  period: string;
+  periodKey: string;
+}): string {
+  return `${candidate.userId}:${candidate.period}:${candidate.periodKey}`;
 }
