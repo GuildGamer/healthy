@@ -1,11 +1,17 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
-import { updateUser } from '@/lib/auth-client';
+import { apiClient } from '@/lib/api';
+import { getSessionData } from '@/lib/auth-client';
 import {
   PHOTO_SAVE_FAILED_MESSAGE,
   pickProfilePhoto,
+  type ProfilePhotoMimeType,
   type ProfilePhotoSource,
 } from '@/lib/pick-profile-photo';
+
+type ProfilePhotoSave =
+  | { imageBase64: string; mimeType: ProfilePhotoMimeType }
+  | null;
 
 export function useUpdateProfilePhoto() {
   const queryClient = useQueryClient();
@@ -14,11 +20,13 @@ export function useUpdateProfilePhoto() {
   const pendingSource = useRef<ProfilePhotoSource | null>(null);
 
   const save = useMutation({
-    mutationFn: async (image: string | null) => {
-      const { error } = await updateUser({ image });
-      if (error) {
-        throw new Error(PHOTO_SAVE_FAILED_MESSAGE);
+    mutationFn: async (photo: ProfilePhotoSave) => {
+      if (photo) {
+        await apiClient.uploadProfilePhoto(photo);
+      } else {
+        await apiClient.removeProfilePhoto();
       }
+      await getSessionData();
     },
     onSuccess: async () => {
       setErrorMessage(null);
@@ -52,7 +60,7 @@ export function useUpdateProfilePhoto() {
       return;
     }
 
-    save.mutate(picked.image);
+    save.mutate({ imageBase64: picked.imageBase64, mimeType: picked.mimeType });
   }
 
   return {

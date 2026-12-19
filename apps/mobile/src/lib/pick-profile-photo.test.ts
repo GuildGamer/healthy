@@ -28,7 +28,8 @@ describe('profilePhotoFromAsset', () => {
       }),
     ).toEqual({
       status: 'picked',
-      image: 'data:image/jpeg;base64,abcd',
+      imageBase64: 'abcd',
+      mimeType: 'image/jpeg',
     });
   });
 
@@ -40,7 +41,8 @@ describe('profilePhotoFromAsset', () => {
       }),
     ).toEqual({
       status: 'picked',
-      image: 'data:image/png;base64,abcd',
+      imageBase64: 'abcd',
+      mimeType: 'image/png',
     });
   });
 
@@ -76,7 +78,8 @@ describe('profilePhotoFromCapture', () => {
       profilePhotoFromCapture({ uri, width: 4000, height: 3000 }, render),
     ).resolves.toEqual({
       status: 'picked',
-      image: 'data:image/jpeg;base64,abcd',
+      imageBase64: 'abcd',
+      mimeType: 'image/jpeg',
     });
     expect(render).toHaveBeenCalledTimes(1);
     expect(render).toHaveBeenCalledWith({
@@ -100,7 +103,8 @@ describe('profilePhotoFromCapture', () => {
       profilePhotoFromCapture({ uri, width: 800, height: 1200 }, render),
     ).resolves.toEqual({
       status: 'picked',
-      image: 'data:image/jpeg;base64,small',
+      imageBase64: 'small',
+      mimeType: 'image/jpeg',
     });
     expect(render).toHaveBeenLastCalledWith({
       uri,
@@ -180,7 +184,8 @@ describe('pickProfilePhoto', () => {
 
     await expect(pickProfilePhoto('library')).resolves.toEqual({
       status: 'picked',
-      image: 'data:image/jpeg;base64,avatar',
+      imageBase64: 'avatar',
+      mimeType: 'image/jpeg',
     });
     expect(launchLibrary).toHaveBeenCalledWith(expect.not.objectContaining({ base64: true }));
     expect(mockedRender).toHaveBeenCalledWith(

@@ -13,10 +13,12 @@ export const PHOTO_PICK_FAILED_MESSAGE =
 export const PHOTO_SAVE_FAILED_MESSAGE = 'We could not save that photo. Try again.';
 
 /**
- * Backstop after the avatar resize. The saved JPEG is a data URL on the user
- * row, and that row is returned with the session.
+ * Backstop after the avatar resize. The API stores the bytes in object storage
+ * and keeps only a short URL on the user row.
  */
 export const MAX_PROFILE_PHOTO_BASE64_LENGTH = 120_000;
+
+export type ProfilePhotoMimeType = 'image/jpeg' | 'image/png';
 
 /**
  * First pass is the display size. The second is only for a photo that is
@@ -30,7 +32,7 @@ const PROFILE_PHOTO_RENDER_PASSES = [
 export type ProfilePhotoSource = 'library' | 'camera';
 
 export type ProfilePhotoPick =
-  | { status: 'picked'; image: string }
+  | { status: 'picked'; imageBase64: string; mimeType: ProfilePhotoMimeType }
   | { status: 'canceled' }
   | { status: 'failed'; message: string };
 
@@ -54,11 +56,14 @@ export function profilePhotoFromAsset(asset: {
     return { status: 'failed', message: PHOTO_TOO_LARGE_MESSAGE };
   }
 
-  const mimeType = asset.mimeType?.includes('png') ? 'image/png' : 'image/jpeg';
+  const mimeType: ProfilePhotoMimeType = asset.mimeType?.includes('png')
+    ? 'image/png'
+    : 'image/jpeg';
 
   return {
     status: 'picked',
-    image: `data:${mimeType};base64,${asset.base64}`,
+    imageBase64: asset.base64,
+    mimeType,
   };
 }
 
@@ -72,7 +77,7 @@ export type ProfilePhotoRenderer = (input: {
 
 /**
  * Shrink a picked file to an avatar JPEG, then give up only if that still
- * will not fit on the user row.
+ * will not fit the upload cap.
  */
 export async function profilePhotoFromCapture(
   asset: { uri?: string | null; width?: number; height?: number },

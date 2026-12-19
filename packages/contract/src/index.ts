@@ -501,6 +501,24 @@ export const updateDisplayNameInputSchema = z.object({
   displayName: displayNameSchema,
 });
 
+/** Same cap the phone uses after the avatar resize. */
+export const PROFILE_PHOTO_MAX_BASE64_LENGTH = 120_000;
+
+export const profilePhotoMimeTypeSchema = z.enum(['image/jpeg', 'image/png']);
+
+export const uploadProfilePhotoInputSchema = z.object({
+  imageBase64: z.string().min(32).max(PROFILE_PHOTO_MAX_BASE64_LENGTH),
+  mimeType: profilePhotoMimeTypeSchema,
+});
+
+export const uploadProfilePhotoOutputSchema = z.object({
+  image: z.string().min(1),
+});
+
+export const removeProfilePhotoOutputSchema = z.object({
+  image: z.null(),
+});
+
 export const updateReminderInputSchema = z.object({
   enabled: z.boolean(),
   reminderMinute: z.number().int().min(0).max(1439),
@@ -934,6 +952,15 @@ export const updateDisplayNameContract = oc
   .input(updateDisplayNameInputSchema)
   .output(meOutputSchema);
 
+export const uploadProfilePhotoContract = oc
+  .route({ method: 'POST', path: '/me/profile-photo' })
+  .input(uploadProfilePhotoInputSchema)
+  .output(uploadProfilePhotoOutputSchema);
+
+export const removeProfilePhotoContract = oc
+  .route({ method: 'DELETE', path: '/me/profile-photo' })
+  .output(removeProfilePhotoOutputSchema);
+
 export const updateReminderContract = oc
   .route({ method: 'PUT', path: '/me/reminder' })
   .input(updateReminderInputSchema)
@@ -1084,6 +1111,8 @@ export const appContract = {
   updateProofClipAudience: updateProofClipAudienceContract,
   deleteAccount: deleteAccountContract,
   updateDisplayName: updateDisplayNameContract,
+  uploadProfilePhoto: uploadProfilePhotoContract,
+  removeProfilePhoto: removeProfilePhotoContract,
   listNotifications: listNotificationsContract,
   markNotificationsRead: markNotificationsReadContract,
   listLeaderboard: listLeaderboardContract,
@@ -1167,6 +1196,10 @@ export type InboxNotification = z.infer<typeof inboxNotificationSchema>;
 export type ListNotificationsOutput = z.infer<typeof listNotificationsOutputSchema>;
 export type MarkNotificationsReadOutput = z.infer<typeof markNotificationsReadOutputSchema>;
 export type UpdateDisplayNameInput = z.infer<typeof updateDisplayNameInputSchema>;
+export type UploadProfilePhotoInput = z.infer<typeof uploadProfilePhotoInputSchema>;
+export type UploadProfilePhotoOutput = z.infer<typeof uploadProfilePhotoOutputSchema>;
+export type RemoveProfilePhotoOutput = z.infer<typeof removeProfilePhotoOutputSchema>;
+export type ProfilePhotoMimeType = z.infer<typeof profilePhotoMimeTypeSchema>;
 export type LeaderboardEntry = z.infer<typeof leaderboardEntrySchema>;
 export type LeaderboardPeriod = z.infer<typeof leaderboardPeriodSchema>;
 export type ListLeaderboardInput = z.input<typeof listLeaderboardInputSchema>;

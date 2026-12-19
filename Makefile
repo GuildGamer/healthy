@@ -1,6 +1,6 @@
 SHELL := /bin/bash
 
-.PHONY: help install up down logs migrate migrate-deploy seed api mobile ios android website admin e2e-website build typecheck test test-integration openapi openapi-check split-repos sync-brand-tokens sync-deploy-api sync-deploy-mobile push-sync push-sync-staging push-sync-prod lane-b lane-b-stop lane-b-restart lane-b-status lane-b-logs
+.PHONY: help install up down logs migrate migrate-deploy seed api mobile ios android website admin e2e-website build typecheck test test-integration openapi openapi-check backfill-profile-photos split-repos sync-brand-tokens sync-deploy-api sync-deploy-mobile push-sync push-sync-staging push-sync-prod lane-b lane-b-stop lane-b-restart lane-b-status lane-b-logs
 
 help:
 	@echo "Available targets:"; grep -E '^[a-zA-Z0-9_-]+:' Makefile | cut -d: -f1 | sort
@@ -106,6 +106,10 @@ openapi:
 openapi-check:
 	@echo "+ pnpm openapi:check"
 	@pnpm openapi:check
+
+backfill-profile-photos:
+	@echo "+ pnpm --filter @product/api exec tsx scripts/backfill-profile-photos.ts $(ARGS)"
+	@pnpm --filter @product/api exec tsx scripts/backfill-profile-photos.ts $(ARGS)
 
 split-repos:
 	@echo "+ bash scripts/split-repos.sh"

@@ -1,10 +1,12 @@
 import { expo } from '@better-auth/expo';
 import { betterAuth } from 'better-auth';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
+import { APIError } from 'better-auth/api';
 import { emailOTP } from 'better-auth/plugins';
 import { getPrisma } from '@product/db';
 import { readEnvironment } from '../config/environment.js';
 import { createMailer } from '../mail/index.js';
+import { isInlineProfilePhoto } from './inline-profile-photo.js';
 import { localDevOtp } from './password-reset-otp.js';
 import { sendInBackground } from './send-in-background.js';
 
@@ -92,6 +94,17 @@ export const auth = betterAuth({
               },
             })
             .catch(() => undefined);
+        },
+      },
+      update: {
+        before: async (user) => {
+          if (isInlineProfilePhoto(user.image)) {
+            // Returning false still lets Better Auth report the update as saved.
+            throw APIError.from('BAD_REQUEST', {
+              code: 'INLINE_PROFILE_PHOTO',
+              message: 'Profile photos must be uploaded through the API.',
+            });
+          }
         },
       },
     },

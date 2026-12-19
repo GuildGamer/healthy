@@ -4,8 +4,15 @@ import { createElement, type ReactNode } from 'react';
 import * as pickProfilePhotoModule from '@/lib/pick-profile-photo';
 import { useUpdateProfilePhoto } from './useUpdateProfilePhoto';
 
+jest.mock('@/lib/api', () => ({
+  apiClient: {
+    uploadProfilePhoto: jest.fn(async () => ({ image: 'https://api.example.test/photo' })),
+    removeProfilePhoto: jest.fn(async () => ({ image: null })),
+  },
+}));
+
 jest.mock('@/lib/auth-client', () => ({
-  updateUser: jest.fn(async () => ({ error: null })),
+  getSessionData: jest.fn(async () => null),
 }));
 
 jest.mock('@/lib/pick-profile-photo', () => {

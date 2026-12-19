@@ -1,8 +1,9 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import { Prisma, type PrismaClient } from '@product/db';
 import { type AuthenticatedUser, requireUser } from '../../../shared/types/authenticated-user.js';
 import type { Result } from '../../../shared/types/result.js';
 import { PRISMA } from '../../shared-modules/database/prisma.tokens.js';
+import { ProfilePhotoService } from '../profile-photo/profile-photo.service.js';
 import { FORMER_MEMBER_NAME, tombstoneEmailFor } from './constants/account-deletion.js';
 import type { AccountDeletionError } from './errors/account-deletion.error.js';
 import { renewingSubscriptionRefusal } from './renewing-subscription.js';
@@ -21,7 +22,10 @@ const DELETION_TRANSACTION_TIMEOUT_MS = 30_000;
  */
 @Injectable()
 export class AccountDeletionService {
-  constructor(@Inject(PRISMA) private readonly prisma: PrismaClient) {}
+  constructor(
+    @Inject(PRISMA) private readonly prisma: PrismaClient,
+    @Optional() private readonly profilePhotos?: ProfilePhotoService,
+  ) {}
 
   async deleteAccount(
     currentUser: AuthenticatedUser | null | undefined,
@@ -29,7 +33,8 @@ export class AccountDeletionService {
     const user = requireUser(currentUser);
     const now = new Date();
 
-    return this.prisma.$transaction(
+    let previousImage: string | null = null;
+    const result: Result<DeletedAccount, AccountDeletionError> = await this.prisma.$transaction(
       async (transaction) => {
         if (await this.isAlreadyDeleted(transaction, user.id)) {
           return { success: true, data: { deleted: true } };
@@ -40,6 +45,12 @@ export class AccountDeletionService {
           return { success: false, error: refusal };
         }
 
+        const current = await transaction.user.findUnique({
+          where: { id: user.id },
+          select: { image: true },
+        });
+        previousImage = current?.image ?? null;
+
         await this.eraseIdentity(transaction, user.id, now);
         await this.erasePersonalData(transaction, user.id);
         await this.markProofClipsRemoved(transaction, user.id, now);
@@ -49,6 +60,12 @@ export class AccountDeletionService {
       },
       { timeout: DELETION_TRANSACTION_TIMEOUT_MS },
     );
+
+    if (result.success) {
+      await this.profilePhotos?.deleteStoredPhoto(previousImage, user.id);
+    }
+
+    return result;
   }
 
   private async isAlreadyDeleted(

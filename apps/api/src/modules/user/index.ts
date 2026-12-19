@@ -12,6 +12,7 @@ import { MeModule } from './me/index.js';
 import { MembershipModule } from './membership/index.js';
 import { NotificationsModule } from './notifications/index.js';
 import { PracticeModule } from './practice/index.js';
+import { ProfilePhotoModule } from './profile-photo/index.js';
 import { ProgressModule } from './progress/index.js';
 import { ProofClipsModule } from './proof-clips/index.js';
 import { PushDevicesModule } from './push/index.js';
@@ -38,6 +39,7 @@ export default [
   FriendMilestonesModule,
   StreakModule,
   PracticeModule,
+  ProfilePhotoModule,
   ProofClipsModule,
   NotificationsModule,
   LeaderboardModule,
