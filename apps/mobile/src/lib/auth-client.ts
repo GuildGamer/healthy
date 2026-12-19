@@ -39,17 +39,23 @@ export const authClient = {
 
 /** `code` is Better Auth's stable error code, such as `OTP_EXPIRED`. */
 export type AuthActionResult = {
-  error: { message?: string; code?: string } | null;
+  error: { message?: string; code?: string; status?: number } | null;
 };
 
 function asActionResult(result: {
-  error?: { message?: string; code?: string } | null;
+  error?: { message?: string; code?: string; status?: number } | null;
 }): AuthActionResult {
   if (!result.error) {
     return { error: null };
   }
 
-  return { error: { message: result.error.message, code: result.error.code } };
+  return {
+    error: {
+      message: result.error.message,
+      code: result.error.code,
+      status: result.error.status,
+    },
+  };
 }
 
 export async function updateUser(input: {

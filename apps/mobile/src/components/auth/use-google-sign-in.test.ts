@@ -36,6 +36,22 @@ describe('useGoogleSignIn', () => {
     expect(result.current.errorMessage).toBeNull();
   });
 
+  it('does not call a later screen failure a Google failure', async () => {
+    mockedSignIn.mockResolvedValue({ error: null });
+    mockedWaitForSession.mockResolvedValue(true);
+    const onSignedIn = jest.fn(async () => {
+      throw new Error('profile');
+    });
+
+    const { result } = renderHook(() => useGoogleSignIn(onSignedIn));
+
+    await act(async () => {
+      await result.current.start();
+    });
+
+    expect(result.current.errorMessage).toBeNull();
+  });
+
   it('shows the connection error when sign-in fails and no session exists', async () => {
     mockedSignIn.mockRejectedValue(new Error('network'));
     mockedWaitForSession.mockResolvedValue(false);

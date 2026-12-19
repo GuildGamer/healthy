@@ -2,7 +2,11 @@ import { fontWeight } from '@product/brand';
 import { StyleSheet, Text } from 'react-native';
 import { InlineNotice } from '@/components/forms';
 import { type Theme, useThemedStyles } from '@/theme';
-import { CONNECTION_FAILED_MESSAGE } from './constants/auth-messages';
+import {
+  CONNECTION_FAILED_MESSAGE,
+  SOMETHING_WENT_WRONG_MESSAGE,
+  TOO_MANY_TRIES_MESSAGE,
+} from './constants/auth-messages';
 import type { EmailCode } from './email-code';
 import { FieldError, FieldNote } from './FrontDoorText';
 
@@ -31,6 +35,12 @@ export function EmailCodeStatus({ emailCode }: { emailCode: EmailCode }) {
       ) : null}
       {emailCode.failure === 'connection' ? (
         <InlineNotice icon="offline" message={CONNECTION_FAILED_MESSAGE} tone="error" />
+      ) : null}
+      {emailCode.failure === 'rate-limited' ? (
+        <InlineNotice icon="clock" message={TOO_MANY_TRIES_MESSAGE} tone="warning" />
+      ) : null}
+      {emailCode.failure === 'failed' ? (
+        <InlineNotice icon="offline" message={SOMETHING_WENT_WRONG_MESSAGE} tone="error" />
       ) : null}
       <ResendCodeNote emailCode={emailCode} />
     </>

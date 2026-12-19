@@ -20,6 +20,12 @@ export default function ResetPassword() {
         const href = await resolvePostAuthHref();
         router.replace(href ?? '/(tabs)');
       }}
+      onPasswordSaved={() => {
+        router.replace({
+          pathname: '/login-email',
+          params: { email, notice: 'password-saved' },
+        });
+      }}
     />
   );
 }

@@ -6,13 +6,32 @@ export const EMAIL_CODE_LENGTH = 6;
 const RESEND_WAIT_SECONDS = 60;
 
 /** `expired` covers a code that ran out of time and one locked after three tries. */
-export type EmailCodeFailure = 'wrong' | 'expired' | 'connection';
+export type EmailCodeFailure =
+  | 'wrong'
+  | 'expired'
+  | 'connection'
+  | 'rate-limited'
+  | 'failed';
+
+export function resendFailureFor(
+  error: NonNullable<AuthActionResult['error']>,
+): Extract<EmailCodeFailure, 'connection' | 'rate-limited' | 'failed'> {
+  if (error.status == null) {
+    return 'connection';
+  }
+
+  if (error.status === 429) {
+    return 'rate-limited';
+  }
+
+  return 'failed';
+}
 
 const DEAD_CODE_ERRORS = new Set(['OTP_EXPIRED', 'TOO_MANY_ATTEMPTS']);
 
 export function emailCodeFailureFor(
   error: NonNullable<AuthActionResult['error']>,
-): Exclude<EmailCodeFailure, 'connection'> {
+): 'wrong' | 'expired' {
   return error.code && DEAD_CODE_ERRORS.has(error.code) ? 'expired' : 'wrong';
 }
 
@@ -63,7 +82,7 @@ export function useEmailCode(sendCode: () => Promise<AuthActionResult>) {
     setIsResending(true);
     try {
       const { error } = await sendCode();
-      setFailure(error ? 'connection' : null);
+      setFailure(error ? resendFailureFor(error) : null);
       if (!error) {
         setCode('');
         countdown.restart();

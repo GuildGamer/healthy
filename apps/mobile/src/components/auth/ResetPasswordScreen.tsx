@@ -21,9 +21,16 @@ interface ResetPasswordScreenProps {
   onBackPress: () => void;
   /** Called once signed in with the new password: no success page, no second log in. */
   onSignedIn: () => Promise<void> | void;
+  /** The password is saved, but this phone could not finish signing in. */
+  onPasswordSaved: () => void;
 }
 
-export function ResetPasswordScreen({ email, onBackPress, onSignedIn }: ResetPasswordScreenProps) {
+export function ResetPasswordScreen({
+  email,
+  onBackPress,
+  onSignedIn,
+  onPasswordSaved,
+}: ResetPasswordScreenProps) {
   const styles = useThemedStyles(createStyles);
   const emailCode = useEmailCode(() => requestPasswordResetEmail(email));
   const [password, setPassword] = useState('');
@@ -38,6 +45,7 @@ export function ResetPasswordScreen({ email, onBackPress, onSignedIn }: ResetPas
     }
 
     setIsSaving(true);
+    let passwordSaved = false;
     try {
       const reset = await resetPasswordWithOtp({ email, otp: emailCode.code, password });
       if (reset.error) {
@@ -45,15 +53,21 @@ export function ResetPasswordScreen({ email, onBackPress, onSignedIn }: ResetPas
         return;
       }
 
+      passwordSaved = true;
       const signedIn = await signIn.email({ email, password });
       if (signedIn.error || !(await waitForSession())) {
-        emailCode.failConnection();
+        onPasswordSaved();
         return;
       }
 
       await saveLastSignInMethod('email');
       await onSignedIn();
     } catch {
+      if (passwordSaved) {
+        onPasswordSaved();
+        return;
+      }
+
       emailCode.failConnection();
     } finally {
       setIsSaving(false);

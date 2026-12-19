@@ -9,7 +9,7 @@ import { CONNECTION_FAILED_MESSAGE } from './constants/auth-messages';
 import { isPlausibleEmail } from '@/lib/credentials';
 import { createFieldStackStyles } from './field-stack-styles';
 import { FrontDoorLayout, FrontDoorTitle } from './FrontDoorLayout';
-import { FieldError } from './FrontDoorText';
+import { FieldError, FieldNote } from './FrontDoorText';
 
 /** One message for both cases, so it never says which emails have accounts. */
 const WRONG_DETAILS_MESSAGE =
@@ -18,19 +18,23 @@ const WRONG_DETAILS_MESSAGE =
 type LoginFailure = 'wrong-details' | 'connection';
 
 interface LoginEmailScreenProps {
+  initialEmail?: string;
+  notice?: string;
   onBackPress: () => void;
   onForgotPasswordPress: (email: string) => void;
   onSignedIn: () => Promise<void> | void;
 }
 
 export function LoginEmailScreen({
+  initialEmail = '',
+  notice,
   onBackPress,
   onForgotPasswordPress,
   onSignedIn,
 }: LoginEmailScreenProps) {
   const fieldStyles = useThemedStyles(createFieldStackStyles);
   const styles = useThemedStyles(createStyles);
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(initialEmail);
   const [password, setPassword] = useState('');
   const [failure, setFailure] = useState<LoginFailure | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -81,6 +85,7 @@ export function LoginEmailScreen({
       testID="login-email"
     >
       <FrontDoorTitle title="Log in" />
+      {notice ? <FieldNote>{notice}</FieldNote> : null}
       {failure === 'connection' ? (
         <InlineNotice icon="offline" message={CONNECTION_FAILED_MESSAGE} tone="error" />
       ) : null}

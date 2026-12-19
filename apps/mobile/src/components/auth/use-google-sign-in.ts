@@ -30,11 +30,11 @@ export function useGoogleSignIn(onSignedIn: () => Promise<void> | void) {
       }
 
       await saveLastSignInMethod('google');
-      await onSignedIn();
+      await finishSignIn(onSignedIn);
     } catch {
       if (await waitForSession().catch(() => false)) {
         await saveLastSignInMethod('google');
-        await onSignedIn();
+        await finishSignIn(onSignedIn);
         return;
       }
 
@@ -45,4 +45,13 @@ export function useGoogleSignIn(onSignedIn: () => Promise<void> | void) {
   }
 
   return { start, isPending, errorMessage };
+}
+
+/** A session that exists is a successful Google sign-in, even if the next screen fails to load. */
+async function finishSignIn(onSignedIn: () => Promise<void> | void): Promise<void> {
+  try {
+    await onSignedIn();
+  } catch {
+    // The login route resolves the session again and sends the person onward.
+  }
 }
