@@ -1,5 +1,5 @@
 import type { TodayChallenge } from '@product/client';
-import { fontWeight, radii, spacing } from '@product/brand';
+import { fontSize, fontWeight, radii, spacing } from '@product/brand';
 import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { DeckEyebrow, deckCardKindFor } from '@/components/deck';
@@ -56,7 +56,7 @@ const createStyles = (theme: Theme) =>
     },
     title: {
       color: theme.deckCards.text,
-      fontSize: 17,
+      fontSize: fontSize.callout,
       fontWeight: fontWeight.semibold,
       marginTop: spacing.sm,
     },
@@ -73,7 +73,7 @@ const createStyles = (theme: Theme) =>
     },
     buttonLabel: {
       color: theme.colors.background,
-      fontSize: 14.5,
+      fontSize: fontSize.row,
       fontWeight: fontWeight.semibold,
     },
   });

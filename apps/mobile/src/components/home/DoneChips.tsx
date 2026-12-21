@@ -84,7 +84,7 @@ const createStyles = (theme: Theme) =>
     chipLabel: {
       flexShrink: 1,
       color: theme.colors.muted,
-      fontSize: 13,
+      fontSize: fontSize.meta,
       fontWeight: fontWeight.medium,
     },
     points: {

@@ -100,7 +100,7 @@ const createStyles = (theme: Theme) =>
       fontWeight: fontWeight.medium,
     },
     compactLabel: {
-      fontSize: 13,
+      fontSize: fontSize.meta,
     },
     selectedLabel: {
       color: theme.colors.text,

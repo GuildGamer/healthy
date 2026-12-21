@@ -1,8 +1,8 @@
-import Feather from '@expo/vector-icons/Feather';
 import { spacing } from '@product/brand';
 import { Image, Modal, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { type Theme, useTheme, useThemedStyles } from '@/theme';
+import { Glyph } from '@/components/icons';
 
 /** A photo is viewed on black in either scheme; the chrome uses camera tokens. */
 const VIEWER_BACKDROP = 'rgba(0, 0, 0, 0.92)';
@@ -41,7 +41,7 @@ export function ProfilePhotoPreviewModal({
             style={styles.closeButton}
             testID="profile-photo-preview-close"
           >
-            <Feather color={camera.text} name="x" size={22} />
+            <Glyph color={camera.text} name="close" size={22} />
           </Pressable>
         </View>
         <View pointerEvents="none" style={styles.imageHost}>

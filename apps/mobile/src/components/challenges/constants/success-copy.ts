@@ -6,9 +6,9 @@ export const SUCCESS_COPY = {
   share: 'Share',
   shareResult: 'Share result',
   shareDialog: 'Share your Beatset win',
-  prepareFailed: 'Could not prepare that image. Try again.',
+  prepareFailed: 'Couldn’t prepare that image. Try again.',
   sharingUnavailable: 'Sharing is not available on this device.',
-  shareFailed: 'Could not share that image. Try again.',
+  shareFailed: 'Couldn’t share that image. Try again.',
   /** Saved on the phone; waiting for the server. */
   savedSyncing: 'Saved on your phone · syncing',
   /** Confirmed on the server (or never needed a sync). */

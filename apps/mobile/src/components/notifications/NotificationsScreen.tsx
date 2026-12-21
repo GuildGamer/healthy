@@ -159,7 +159,7 @@ const createStyles = (theme: Theme) =>
     },
     emptyTitle: {
       color: theme.colors.text,
-      fontSize: 15,
+      fontSize: fontSize.row,
       fontWeight: fontWeight.medium,
       marginTop: 14,
     },

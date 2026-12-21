@@ -115,7 +115,7 @@ const createStyles = (_theme: Theme) =>
       lineHeight: 76,
     },
     unit: {
-      fontSize: 17,
+      fontSize: fontSize.callout,
       fontWeight: fontWeight.medium,
     },
     shareFoot: {

@@ -1,8 +1,9 @@
 import { spacing } from '@product/brand';
-import type { ReactNode } from 'react';
+import { type ReactNode, useRef } from 'react';
 import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { DeckPageNav } from '@/components/deck';
+import { NoticeRevealProvider } from '@/components/forms/notice-reveal';
 import { KEYBOARD_AVOIDING_BEHAVIOR } from '@/lib/keyboard-avoiding';
 import { type Theme, useThemedStyles } from '@/theme';
 
@@ -27,6 +28,7 @@ export function SettingsPage({
   testID,
 }: SettingsPageProps) {
   const styles = useThemedStyles(createStyles);
+  const scrollRef = useRef<ScrollView>(null);
 
   return (
     <SafeAreaView edges={['top', 'bottom']} style={styles.screen} testID={testID}>
@@ -38,8 +40,9 @@ export function SettingsPage({
           automaticallyAdjustKeyboardInsets
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
+          ref={scrollRef}
         >
-          {children}
+          <NoticeRevealProvider scrollRef={scrollRef}>{children}</NoticeRevealProvider>
         </ScrollView>
         {dock ? <View style={styles.dock}>{dock}</View> : null}
       </KeyboardAvoidingView>

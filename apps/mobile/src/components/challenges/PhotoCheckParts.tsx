@@ -167,7 +167,7 @@ const createStyles = (theme: Theme) =>
     },
     time: {
       color: theme.colors.muted,
-      fontSize: 13,
+      fontSize: fontSize.meta,
       textAlign: 'center',
       marginTop: spacing.sm,
     },
@@ -193,7 +193,7 @@ const createStyles = (theme: Theme) =>
     },
     factValue: {
       color: theme.colors.text,
-      fontSize: 26,
+      fontSize: fontSize.sheetTitle,
       fontWeight: fontWeight.semibold,
       letterSpacing: -0.5,
     },

@@ -1,8 +1,8 @@
-import Feather from '@expo/vector-icons/Feather';
 import { fontSize, fontWeight, radii, spacing } from '@product/brand';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { type Theme, useTheme, useThemedStyles } from '@/theme';
+import { Glyph } from '@/components/icons';
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, Math.round(value)));
@@ -48,7 +48,7 @@ export function NumberStepper({
         style={[styles.step, canDecrease ? null : styles.stepDisabled]}
         testID={`${testID}-dec`}
       >
-        <Feather color={canDecrease ? colors.text : colors.muted} name="minus" size={18} />
+        <Glyph color={canDecrease ? colors.text : colors.muted} name="minus" size={18} />
       </Pressable>
 
       <View style={styles.readout}>
@@ -76,7 +76,7 @@ export function NumberStepper({
         style={[styles.step, canIncrease ? null : styles.stepDisabled]}
         testID={`${testID}-inc`}
       >
-        <Feather color={canIncrease ? colors.text : colors.muted} name="plus" size={18} />
+        <Glyph color={canIncrease ? colors.text : colors.muted} name="plus" size={18} />
       </Pressable>
     </View>
   );

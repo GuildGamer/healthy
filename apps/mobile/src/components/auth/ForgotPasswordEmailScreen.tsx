@@ -67,7 +67,7 @@ export function ForgotPasswordEmailScreen({
     >
       <FrontDoorTitle subtitle="We’ll email you a code." title="Reset your password" />
       {hasFailed ? (
-        <InlineNotice icon="offline" message={CONNECTION_FAILED_MESSAGE} tone="error" />
+        <InlineNotice icon="offline" message={CONNECTION_FAILED_MESSAGE} tone="quiet" />
       ) : null}
       <InsetField
         autoCapitalize="none"

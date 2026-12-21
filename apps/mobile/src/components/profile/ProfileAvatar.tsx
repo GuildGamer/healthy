@@ -1,6 +1,6 @@
+import { fontWeight } from '@product/brand';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Glyph } from '@/components/icons';
-import { tipQuoteFontFamily } from '@/lib/fonts';
 import { type Theme, useTheme, useThemedStyles } from '@/theme';
 
 const DEFAULT_SIZE = 88;
@@ -124,7 +124,7 @@ const createStyles = (theme: Theme) =>
     },
     initials: {
       color: theme.colors.accent,
-      fontFamily: tipQuoteFontFamily,
+      fontWeight: fontWeight.semibold,
     },
     badge: {
       position: 'absolute',

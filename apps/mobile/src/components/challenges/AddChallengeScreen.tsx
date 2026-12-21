@@ -200,6 +200,7 @@ function CatalogSectionRows({
           key={challenge.challengeId}
           meta={catalogRowMeta(challengeProof(challenge).short, challenge.frequency)}
           onPress={() => onOpen(challenge.challengeId)}
+          showGoat
           tag={isMembersOnly(challenge) ? CATALOG_COPY.membersTag : null}
           testID={`catalog-challenge-${challenge.challengeId}`}
         />

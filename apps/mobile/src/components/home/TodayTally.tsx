@@ -37,11 +37,7 @@ export function TodayTally({
             {winLineAfter === index ? <View style={styles.winLine} testID="home-win-line" /> : null}
             <View style={styles.segment}>
               <BuildUpFill
-                color={
-                  segment.isDone
-                    ? theme.colors.primary
-                    : theme.deckCards.tones[segment.kind]
-                }
+                color={segment.isDone ? theme.colors.primary : theme.deckCards.tones[segment.kind]}
                 doneColor={theme.colors.primary}
                 fill={segment.fill}
                 withDoneHaptic={segment.isDone && segment.fill >= 1}
@@ -99,7 +95,7 @@ const createStyles = (theme: Theme) =>
     },
     label: {
       color: theme.colors.muted,
-      fontSize: 13,
+      fontSize: fontSize.meta,
     },
     labelStrong: {
       color: theme.colors.text,

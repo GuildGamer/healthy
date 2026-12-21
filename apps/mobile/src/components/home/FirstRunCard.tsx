@@ -1,12 +1,7 @@
 import type { CatalogChallenge } from '@product/client';
 import { fontSize, fontWeight, spacing } from '@product/brand';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
-import {
-  DECK_KIND_GLYPH,
-  DeckButton,
-  DeckCardFrame,
-  deckCardKindFor,
-} from '@/components/deck';
+import { DECK_KIND_GLYPH, DeckButton, DeckCardFrame, deckCardKindFor } from '@/components/deck';
 import { Glyph } from '@/components/icons';
 import { type Theme, useTheme, useThemedStyles } from '@/theme';
 import { TODAY_COPY } from './constants/today-copy';
@@ -130,7 +125,7 @@ const createStyles = (theme: Theme) =>
     },
     body: {
       color: theme.colors.muted,
-      fontSize: 15,
+      fontSize: fontSize.row,
       lineHeight: 22,
       marginTop: 12,
     },
@@ -161,7 +156,7 @@ const createStyles = (theme: Theme) =>
     rowTitle: {
       flex: 1,
       color: theme.colors.text,
-      fontSize: 15,
+      fontSize: fontSize.row,
       fontWeight: fontWeight.medium,
     },
   });

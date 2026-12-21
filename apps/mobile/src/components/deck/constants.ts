@@ -1,3 +1,5 @@
+import { duration } from '@product/brand';
+
 /** A dealt card: tall enough for a title, a numeral, a proof line and its action. */
 export const DECK_CARD_HEIGHT = 430;
 /** The deck's own corner, rounder than any control on it. */
@@ -18,5 +20,5 @@ export const DECK_SESSION_NUMERAL_SIZE = 120;
 /** A rep count, readable from the floor. */
 export const DECK_REP_COUNT_SIZE = 170;
 /** How long a done side stays before the deck moves on, when there is nothing to share. */
-export const DECK_DONE_FACE_MS = 1_400;
-export const DECK_FLIP_MS = 420;
+export const DECK_DONE_FACE_MS = duration.doneFace;
+export const DECK_FLIP_MS = duration.fill;

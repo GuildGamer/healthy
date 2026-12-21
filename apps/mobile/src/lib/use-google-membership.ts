@@ -33,7 +33,7 @@ export function useGoogleMembership({ onSynced }: UseGoogleMembershipOptions) {
   const syncPurchase = useCallback(async (purchase: Purchase) => {
     const purchaseToken = purchaseTokenFromPurchase(purchase);
     if (!purchaseToken) {
-      setError('We could not confirm this Google Play purchase');
+      setError('Couldn’t confirm this Google Play purchase');
       return;
     }
 
@@ -46,7 +46,7 @@ export function useGoogleMembership({ onSynced }: UseGoogleMembershipOptions) {
       setError(
         messageFromPurchaseError(
           caught,
-          'We could not confirm this Google Play purchase. Try Restore purchases.',
+          'Couldn’t confirm this Google Play purchase. Try Restore purchases.',
         ),
       );
     }
@@ -72,7 +72,7 @@ export function useGoogleMembership({ onSynced }: UseGoogleMembershipOptions) {
       setError(
         messageFromPurchaseError(
           purchaseError,
-          'We could not complete this Google Play purchase. Try Restore purchases.',
+          'Couldn’t complete this Google Play purchase. Try Restore purchases.',
         ),
       );
     },
@@ -125,7 +125,7 @@ export function useGoogleMembership({ onSynced }: UseGoogleMembershipOptions) {
         setError(
           messageFromPurchaseError(
             caught,
-            'We could not start this Google Play purchase. Try Restore purchases.',
+            'Couldn’t start this Google Play purchase. Try Restore purchases.',
           ),
         );
       } finally {
@@ -148,9 +148,7 @@ export function useGoogleMembership({ onSynced }: UseGoogleMembershipOptions) {
 
       await syncPurchase(latest);
     } catch (caught) {
-      setError(
-        messageFromPurchaseError(caught, 'We could not restore this Google Play purchase'),
-      );
+      setError(messageFromPurchaseError(caught, 'Couldn’t restore this Google Play purchase'));
     } finally {
       setBusy(false);
     }

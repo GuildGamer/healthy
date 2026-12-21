@@ -43,7 +43,7 @@ export function ConditionsScreen() {
     >
       <SettingsNote>We suggest challenges for what you tick. Only you see this.</SettingsNote>
       {updateCategories.isError ? (
-        <InlineNotice icon="offline" message={SETTINGS_SAVE_FAILED_MESSAGE} tone="error" />
+        <InlineNotice icon="offline" message={SETTINGS_SAVE_FAILED_MESSAGE} tone="quiet" />
       ) : null}
       <ConditionPickList hasLines onToggle={toggle} picked={picked} />
       <SettingsNote>Challenges you’ve already added stay in your routine.</SettingsNote>

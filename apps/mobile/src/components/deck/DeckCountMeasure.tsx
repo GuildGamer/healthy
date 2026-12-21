@@ -1,4 +1,4 @@
-import { fontWeight, spacing } from '@product/brand';
+import { fontSize, fontWeight, spacing } from '@product/brand';
 import { StyleSheet, Text, View } from 'react-native';
 import { BuildUpFill } from '@/components/celebration';
 import { type Theme, useTheme, useThemedStyles } from '@/theme';
@@ -67,7 +67,7 @@ const createStyles = (theme: Theme) =>
     of: {
       flexShrink: 1,
       color: theme.deckCards.subtext,
-      fontSize: 17,
+      fontSize: fontSize.callout,
       fontWeight: fontWeight.medium,
     },
     track: {

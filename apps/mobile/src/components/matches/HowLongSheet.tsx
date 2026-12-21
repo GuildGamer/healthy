@@ -1,5 +1,5 @@
 import type { MatchScoringMode, MatchWindow } from '@product/client';
-import { fontWeight, spacing } from '@product/brand';
+import { fontSize, fontWeight, spacing } from '@product/brand';
 import {
   MATCH_LENGTH_MAX_DAYS,
   isWindowAllowedForScoringMode,
@@ -155,7 +155,7 @@ const createStyles = (theme: Theme) =>
     },
     unit: {
       color: theme.colors.muted,
-      fontSize: 16,
+      fontSize: fontSize.md,
       fontWeight: fontWeight.medium,
       letterSpacing: 0,
     },

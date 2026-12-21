@@ -1,8 +1,8 @@
-import Feather from '@expo/vector-icons/Feather';
 import { fontSize, spacing } from '@product/brand';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { displayFontFamily } from '@/lib/fonts';
 import { type Theme, useTheme, useThemedStyles } from '@/theme';
+import { Glyph } from '@/components/icons';
 
 interface AuthScreenHeaderProps {
   title: string;
@@ -24,7 +24,7 @@ export function AuthScreenHeader({ title, subtitle, onBackPress }: AuthScreenHea
         style={styles.backButton}
         testID="auth-back"
       >
-        <Feather color={colors.muted} name="arrow-left" size={24} />
+        <Glyph color={colors.muted} name="back" size={24} />
       </Pressable>
 
       <Text style={styles.title}>{title}</Text>

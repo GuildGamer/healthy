@@ -16,7 +16,9 @@ type GroupRosterProps = Pick<MatchListItem, 'roster' | 'standings' | 'scoringMod
 type GroupScoreRules = Pick<MatchListItem, 'scoringMode' | 'metric'>;
 
 /** The person above you, you, and the person below. Falls back to the short roster. */
-export function rosterAroundYou(match: Pick<MatchListItem, 'roster' | 'standings'>): MatchStanding[] {
+export function rosterAroundYou(
+  match: Pick<MatchListItem, 'roster' | 'standings'>,
+): MatchStanding[] {
   const standings = standingsFor(match);
   const youIndex = standings.findIndex((standing) => standing.isYou);
   if (youIndex < 0) {
@@ -98,7 +100,7 @@ const createStyles = (theme: Theme) =>
     name: {
       flex: 1,
       color: theme.deckCards.text,
-      fontSize: 15,
+      fontSize: fontSize.row,
       fontWeight: fontWeight.medium,
     },
     score: {

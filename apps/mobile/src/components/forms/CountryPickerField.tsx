@@ -1,4 +1,3 @@
-import Feather from '@expo/vector-icons/Feather';
 import { fontSize, fontWeight, radii, spacing } from '@product/brand';
 import type { CountryCode } from '@product/contract/country-code';
 import { useMemo, useState } from 'react';
@@ -11,6 +10,7 @@ import {
 } from '@/lib/country';
 import { SelectSheet } from './SelectField';
 import { type Theme, useThemedStyles, useTheme } from '@/theme';
+import { Glyph } from '@/components/icons';
 
 export function CountryPickerField({
   onChange,
@@ -33,11 +33,11 @@ export function CountryPickerField({
         style={styles.trigger}
         testID={testID}
       >
-        <Feather color={colors.muted} name="globe" size={18} />
+        <Glyph color={colors.muted} name="globe" size={18} />
         <Text style={value ? styles.triggerValue : styles.triggerPlaceholder}>
           {value ? countryName(value) : 'Select country / region'}
         </Text>
-        <Feather color={colors.muted} name="chevron-down" size={18} />
+        <Glyph color={colors.muted} name="chevronDown" size={18} />
       </Pressable>
 
       <CountrySheet
@@ -132,7 +132,7 @@ export function CountrySheet({
                 <Text style={styles.rowCode}>{item.code}</Text>
               </View>
               {selected ? (
-                <Feather color={colors.accent} name="check" size={18} />
+                <Glyph color={colors.accent} name="check" size={18} />
               ) : (
                 <View style={styles.checkSpacer} />
               )}

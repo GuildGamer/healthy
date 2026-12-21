@@ -107,7 +107,7 @@ const createStyles = (theme: Theme) =>
     },
     title: {
       color: theme.colors.text,
-      fontSize: 15,
+      fontSize: fontSize.row,
       fontWeight: fontWeight.medium,
     },
     today: {
@@ -119,15 +119,15 @@ const createStyles = (theme: Theme) =>
     todayMeta: {
       flexShrink: 1,
       color: theme.colors.muted,
-      fontSize: 13,
+      fontSize: fontSize.meta,
     },
     meta: {
       color: theme.colors.muted,
-      fontSize: 13,
+      fontSize: fontSize.meta,
     },
     metaLine: {
       color: theme.colors.muted,
-      fontSize: 13,
+      fontSize: fontSize.meta,
       marginTop: 2,
     },
     side: {

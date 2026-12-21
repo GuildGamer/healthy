@@ -230,12 +230,12 @@ const createStyles = (theme: Theme) =>
     name: {
       flexShrink: 1,
       color: theme.colors.text,
-      fontSize: 15,
+      fontSize: fontSize.row,
       fontWeight: fontWeight.medium,
     },
     note: {
       color: theme.colors.muted,
-      fontSize: 12.5,
+      fontSize: fontSize.meta,
       fontWeight: fontWeight.regular,
     },
     scoreBlock: {
@@ -244,7 +244,7 @@ const createStyles = (theme: Theme) =>
     },
     score: {
       color: theme.colors.text,
-      fontSize: 15,
+      fontSize: fontSize.row,
       fontWeight: fontWeight.medium,
     },
     track: {

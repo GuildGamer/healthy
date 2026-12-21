@@ -1,4 +1,4 @@
-import { fontWeight } from '@product/brand';
+import { fontSize, fontWeight } from '@product/brand';
 import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text } from 'react-native';
 import { FormButton, InlineNotice, PasswordInsetField } from '@/components/forms';
@@ -98,7 +98,7 @@ const createStyles = (theme: Theme) =>
       marginTop: 14,
       marginHorizontal: 6,
       color: theme.colors.text,
-      fontSize: 13,
+      fontSize: fontSize.meta,
       fontWeight: fontWeight.medium,
     },
   });

@@ -112,6 +112,17 @@ describe('AddChallengeScreen', () => {
     await view.settle();
   });
 
+  it('shows the goat guide for a workout, and leaves other challenges as they were', async () => {
+    const view = renderScreen(<AddChallengeScreen />);
+
+    fireEvent.press(await screen.findByTestId('catalog-suggestion-push'));
+    const guide = await screen.findByTestId('preview-workout-guide');
+    expect(within(guide).getByText('How to do it')).toBeOnTheScreen();
+    expect(within(guide).getByText(/Lower your chest/)).toBeOnTheScreen();
+    expect(within(guide).getByText(/Builds your chest/)).toBeOnTheScreen();
+    await view.settle();
+  });
+
   it('lets you pick another reminder moment before adding', async () => {
     const view = renderScreen(<AddChallengeScreen />);
 

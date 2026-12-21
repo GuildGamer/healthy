@@ -75,7 +75,7 @@ const createStyles = (theme: Theme) =>
     },
     title: {
       color: theme.deckCards.text,
-      fontSize: 23,
+      fontSize: fontSize.xl,
       fontWeight: fontWeight.semibold,
       letterSpacing: -0.5,
       lineHeight: 26,
@@ -84,7 +84,7 @@ const createStyles = (theme: Theme) =>
     meta: {
       marginTop: 'auto',
       color: theme.deckCards.subtext,
-      fontSize: 13,
+      fontSize: fontSize.meta,
     },
     add: {
       height: 36,

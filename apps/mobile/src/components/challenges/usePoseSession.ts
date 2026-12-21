@@ -6,19 +6,16 @@ import { type ComponentType, useCallback, useEffect, useMemo, useRef, useState }
 import { playSound } from '@/lib/sound';
 import { Platform } from 'react-native';
 import { isPoseCameraAvailable, type ProofRecordingConfig } from 'quickpose-camera';
-import { useOptionalToastHost } from '@/components/forms/ToastProvider';
 import { MATCH_DEFAULT_METRIC, MATCH_METRIC_LABEL } from '@/components/matches/match-metric';
 import { isMembershipRequiredError } from '@/components/profile/membership-required';
 import { apiClient } from '@/lib/api';
 import { announceChallengeFinish } from '@/lib/challenge-finish-session';
-import { getPendingCompletion } from '@/lib/completion-outbox';
 import { QUICKPOSE_SDK_KEY } from '@/lib/config';
 import { goBackOrHome } from '@/lib/go-back';
 import { usePushupGateConfig } from '@/lib/pose/pose-gate-remote';
 import type { NativePoseCountUpdate } from 'quickpose-camera';
 import { submitQueuedCompletion } from '@/lib/submit-queued-completion';
 import { trackEvent } from '@/lib/track-event';
-import { SAVE_QUEUED_OFFLINE_MESSAGE } from './constants/doing-copy';
 import { finishAndLeave } from './finish-challenge';
 import { matchAttemptClientId, partialSetSession, setSessionId } from './partial-session';
 import { scoreToBeat } from './score-to-beat';
@@ -35,7 +32,7 @@ import { useProofClipRecording } from './useProofClipRecording';
 import { useSavePartialSession } from './useSavePartialSession';
 import { useTodayOccurrence } from './useTodayOccurrence';
 
-const CAMERA_START_FAILED = 'Could not start counting. Check your connection and try again.';
+const CAMERA_START_FAILED = 'Couldn’t start counting. Check your connection and try again.';
 
 export type { PoseSessionProps } from './types/pose-session';
 export type PoseSessionPhase = 'setup' | 'counting' | 'review';
@@ -148,7 +145,6 @@ function useSubmitSet(
   proofClipIdRef: { current: string | null },
   proofFailedRef: { current: boolean },
   proofAudienceRef: { current: string | null },
-  lastOutboxIdRef: { current: string | null },
 ) {
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -170,7 +166,6 @@ function useSubmitSet(
             ...(proofClipIdRef.current ? { proofClipId: proofClipIdRef.current } : {}),
           },
         });
-        lastOutboxIdRef.current = queued.outcome === 'saved' ? null : queued.pending.id;
         if (queued.outcome === 'failed') {
           throw queued.error instanceof Error ? queued.error : new Error('That didn’t save.');
         }
@@ -199,7 +194,6 @@ function useSubmitSet(
             ...(proofClipIdRef.current ? { proofClipId: proofClipIdRef.current } : {}),
           },
         });
-        lastOutboxIdRef.current = queued.outcome === 'saved' ? null : queued.pending.id;
         if (queued.outcome === 'failed') {
           throw queued.error instanceof Error ? queued.error : new Error('That didn’t save.');
         }
@@ -244,7 +238,6 @@ function useSubmitSet(
           },
         },
       });
-      lastOutboxIdRef.current = queued.outcome === 'saved' ? null : queued.pending.id;
       if (queued.outcome === 'failed') {
         throw queued.error instanceof Error ? queued.error : new Error('That didn’t save.');
       }
@@ -280,11 +273,7 @@ function useSubmitSet(
       trackEvent('activity_session_ended', {
         metric,
         context:
-          props.mode === 'match'
-            ? 'contest'
-            : props.mode === 'practice'
-              ? 'practice'
-              : 'challenge',
+          props.mode === 'match' ? 'contest' : props.mode === 'practice' ? 'practice' : 'challenge',
         outcome: 'failed',
         count: 0,
         durationSeconds: 0,
@@ -440,17 +429,10 @@ export function usePoseSession(props: PoseSessionProps) {
   const queryClient = useQueryClient();
   const router = useRouter();
   const camera = useQuickPoseCamera();
-  const {
-    snapshot,
-    elapsedSeconds,
-    start,
-    stop,
-    applyNativeUpdate,
-    resetCountToken,
-    isHold,
-  } = usePoseSessionCounter({
-    metric,
-  });
+  const { snapshot, elapsedSeconds, start, stop, applyNativeUpdate, resetCountToken, isHold } =
+    usePoseSessionCounter({
+      metric,
+    });
   const [phase, setPhase] = useState<PoseSessionPhase>('setup');
   const [sessionError, setSessionError] = useState<string | null>(null);
   const [cameraSessionKey, setCameraSessionKey] = useState(0);
@@ -490,8 +472,6 @@ export function usePoseSession(props: PoseSessionProps) {
   proofFailedRef.current = proof.proofFailed;
   const proofAudienceRef = useRef<string | null>(null);
   proofAudienceRef.current = proof.audience;
-  const lastOutboxIdRef = useRef<string | null>(null);
-  const toast = useOptionalToastHost();
 
   const submitSet = useSubmitSet(
     props,
@@ -500,7 +480,6 @@ export function usePoseSession(props: PoseSessionProps) {
     proof.clipIdRef,
     proofFailedRef,
     proofAudienceRef,
-    lastOutboxIdRef,
   );
   const { savePartial } = useSavePartialSession();
   const target = isUnscored ? 0 : (occurrence?.capture.target.count ?? 0);
@@ -677,17 +656,7 @@ export function usePoseSession(props: PoseSessionProps) {
       void playSound('go');
       openCounting();
     },
-    [
-      camera.isReady,
-      metric,
-      occurrence,
-      proof,
-      props,
-      queryClient,
-      router,
-      start,
-      startOccurrence,
-    ],
+    [camera.isReady, metric, occurrence, proof, props, queryClient, router, start, startOccurrence],
   );
 
   useEffect(() => {
@@ -898,14 +867,8 @@ export function usePoseSession(props: PoseSessionProps) {
         });
       }
       stop();
-      const queuedId = lastOutboxIdRef.current;
+      // A set still queued offline shows as "1 set syncing" in Today's header.
       void (async () => {
-        if (queuedId) {
-          const stillQueued = await getPendingCompletion(queuedId);
-          if (stillQueued) {
-            toast?.show({ message: SAVE_QUEUED_OFFLINE_MESSAGE });
-          }
-        }
         await proof.discardReservation();
         goBackOrHome(props.mode === 'match' ? `/matches/${props.matchId}` : '/(tabs)');
       })();

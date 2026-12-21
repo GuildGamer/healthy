@@ -18,11 +18,14 @@ export function isAppleIapPlatform(os: string): boolean {
   return os === 'ios';
 }
 
-export const APPLE_IAP_REBUILD_MESSAGE =
-  'This iOS install cannot take Apple payments yet. Rebuild the app and open it again.';
+/** Store setup problems: developers see the fix, members see plain words. */
+export const APPLE_IAP_REBUILD_MESSAGE = __DEV__
+  ? 'This iOS install cannot take Apple payments yet. Rebuild the app and open it again.'
+  : 'Payments aren’t available in this version of Beatset. Update the app and try again.';
 
-export const APPLE_PRODUCT_MISSING_MESSAGE =
-  'This Apple membership is not on the App Store yet. Add the product in App Store Connect, then try again.';
+export const APPLE_PRODUCT_MISSING_MESSAGE = __DEV__
+  ? 'This Apple membership is not on the App Store yet. Add the product in App Store Connect, then try again.'
+  : 'Membership isn’t available yet. Try again soon.';
 
 const MISSING_STORE_PRODUCT_CODES = new Set(['sku-not-found', 'item-unavailable', 'query-product']);
 

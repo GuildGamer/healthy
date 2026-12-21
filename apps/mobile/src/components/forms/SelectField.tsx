@@ -1,9 +1,9 @@
-import Feather from '@expo/vector-icons/Feather';
 import { fontSize, fontWeight, spacing } from '@product/brand';
 import type { ReactNode } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { type Theme, useThemedStyles, useTheme } from '@/theme';
+import { Glyph } from '@/components/icons';
 
 /**
  * Full-bleed select band — hairlines edge to edge so a dropdown sits in its
@@ -52,7 +52,7 @@ export function SelectTrigger({
         <Text numberOfLines={1} style={styles.value}>
           {value}
         </Text>
-        <Feather color={colors.muted} name="chevron-down" size={18} />
+        <Glyph color={colors.muted} name="chevronDown" size={18} />
       </View>
     </Pressable>
   );
@@ -139,7 +139,7 @@ export function SelectOptionRow({
       <Text style={styles.optionTitle}>{title}</Text>
       {meta ? <Text style={styles.optionMeta}>{meta}</Text> : null}
       {selected ? (
-        <Feather color={colors.accent} name="check" size={18} />
+        <Glyph color={colors.accent} name="check" size={18} />
       ) : (
         <View style={styles.checkSpacer} />
       )}

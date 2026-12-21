@@ -1,12 +1,7 @@
-import { fontWeight, spacing } from '@product/brand';
+import { fontSize, fontWeight, spacing } from '@product/brand';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import {
-  DeckButton,
-  DeckSheetFooter,
-  DeckSheetMessage,
-  DeckSheetSub,
-} from '@/components/deck';
+import { DeckButton, DeckSheetFooter, DeckSheetMessage, DeckSheetSub } from '@/components/deck';
 import { Glyph } from '@/components/icons';
 import { formatClockTime } from '@/lib/clock-time';
 import { type Theme, useTheme, useThemedStyles } from '@/theme';
@@ -144,11 +139,11 @@ const createStyles = (theme: Theme) =>
     },
     tileLabelText: {
       color: theme.colors.muted,
-      fontSize: 12.5,
+      fontSize: fontSize.meta,
     },
     tileTime: {
       color: theme.colors.text,
-      fontSize: 22,
+      fontSize: fontSize.xl,
       fontWeight: fontWeight.semibold,
       letterSpacing: -0.4,
       marginTop: 2,

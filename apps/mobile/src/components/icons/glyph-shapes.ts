@@ -82,6 +82,9 @@ export type GlyphName =
   | 'link'
   | 'more'
   | 'alert'
+  | 'checkCircle'
+  | 'chevronDown'
+  | 'globe'
   /**
    * Destination-row brand marks. Paths from Simple Icons (CC0), scaled to the
    * 24 grid — do not freehand replacements for these.
@@ -372,6 +375,15 @@ export const GLYPH_SHAPES: Record<GlyphName, readonly GlyphShape[]> = {
   alert: [
     { kind: 'circle', cx: 12, cy: 12, r: 9 },
     { kind: 'path', d: 'M12 8v4.5M12 16h.01' },
+  ],
+  checkCircle: [
+    { kind: 'circle', cx: 12, cy: 12, r: 9 },
+    { kind: 'path', d: 'm8.5 12.3 2.4 2.4 4.6-5' },
+  ],
+  chevronDown: [{ kind: 'path', d: 'm6 9 6 6 6-6' }],
+  globe: [
+    { kind: 'circle', cx: 12, cy: 12, r: 9 },
+    { kind: 'path', d: 'M3 12h18M12 3a13.5 13.5 0 0 1 0 18M12 3a13.5 13.5 0 0 0 0 18' },
   ],
   // Simple Icons: https://simpleicons.org/icons/whatsapp
   brandWhatsapp: [

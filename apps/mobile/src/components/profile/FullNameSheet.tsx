@@ -55,7 +55,7 @@ export function FullNameSheet({
     >
       <DeckSheetSub>Contests show your first name to friends. The rest stays private.</DeckSheetSub>
       {save.isError ? (
-        <InlineNotice icon="offline" message={SETTINGS_SAVE_FAILED_MESSAGE} tone="error" />
+        <InlineNotice icon="offline" message={SETTINGS_SAVE_FAILED_MESSAGE} tone="quiet" />
       ) : null}
       <InsetField
         autoCapitalize="words"

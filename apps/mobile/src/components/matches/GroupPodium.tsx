@@ -92,7 +92,7 @@ const createStyles = (theme: Theme) =>
     },
     score: {
       color: theme.colors.text,
-      fontSize: 26,
+      fontSize: fontSize.sheetTitle,
       fontWeight: fontWeight.semibold,
     },
     name: {

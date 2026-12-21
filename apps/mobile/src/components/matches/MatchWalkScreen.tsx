@@ -1,10 +1,9 @@
-import Feather from '@expo/vector-icons/Feather';
 import { fontSize, fontWeight, radii, spacing } from '@product/brand';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { FormButton, FormErrorBanner } from '@/components/forms';
+import { FormButton, InlineNotice } from '@/components/forms';
 import { WalkRouteMap } from '@/components/challenges/WalkRouteMap';
 import { useWalkRecorder, type WalkRecording } from '@/components/challenges/useWalkRecorder';
 import { refreshAfterCompletion } from '@/components/challenges/useCompleteChallenge';
@@ -26,6 +25,7 @@ import {
   MATCH_WALK_TITLE,
   matchWalkStatus,
 } from './match-copy';
+import { Glyph } from '@/components/icons';
 
 /**
  * A contest walk, which is deliberately thinner than the challenge one: there
@@ -133,7 +133,7 @@ export function MatchWalkScreen({ matchId }: { matchId: string }) {
             style={styles.backButton}
             testID="match-walk-back"
           >
-            <Feather color={camera.text} name="arrow-left" size={22} />
+            <Glyph color={camera.text} name="back" size={22} />
           </Pressable>
           <Text style={styles.title}>{MATCH_WALK_TITLE}</Text>
         </View>
@@ -157,9 +157,13 @@ export function MatchWalkScreen({ matchId }: { matchId: string }) {
 
       <View style={[styles.controls, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
         {/* A short walk is not an error, and the status card over the map has
-            already said so. Only a real failure gets a banner. */}
-        {recorder.error ? <FormErrorBanner message={recorder.error} /> : null}
-        {submit.isError ? <FormErrorBanner message={MATCH_WALK_FAILED} /> : null}
+            already said so. Only a real failure gets a notice. */}
+        {recorder.error ? (
+          <InlineNotice icon="alert" message={recorder.error} placement="action" tone="error" />
+        ) : null}
+        {submit.isError ? (
+          <InlineNotice icon="alert" message={MATCH_WALK_FAILED} placement="action" tone="error" />
+        ) : null}
 
         {phase === 'idle' ? (
           <FormButton

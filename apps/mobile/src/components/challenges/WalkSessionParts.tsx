@@ -170,7 +170,7 @@ const createStyles = (theme: Theme) =>
     },
     of: {
       color: theme.deckCards.subtext,
-      fontSize: 17,
+      fontSize: fontSize.callout,
       fontWeight: fontWeight.medium,
       marginTop: spacing.sm,
     },
@@ -200,7 +200,7 @@ const createStyles = (theme: Theme) =>
     },
     statLabel: {
       color: theme.deckCards.subtext,
-      fontSize: 13,
+      fontSize: fontSize.meta,
       marginTop: 2,
     },
     found: {
@@ -217,7 +217,7 @@ const createStyles = (theme: Theme) =>
     },
     foundTitle: {
       color: theme.deckCards.text,
-      fontSize: 15,
+      fontSize: fontSize.row,
       fontWeight: fontWeight.semibold,
     },
     foundSub: {

@@ -18,14 +18,20 @@ export function isGoogleIapPlatform(os: string): boolean {
   return os === 'android';
 }
 
-export const GOOGLE_IAP_REBUILD_MESSAGE =
-  'This Android install cannot take Google Play payments yet. Rebuild the app and open it again.';
+/** Store setup problems: developers see the fix, members see plain words. */
+const MEMBERSHIP_UNAVAILABLE_MESSAGE = 'Membership isn’t available yet. Try again soon.';
 
-export const GOOGLE_PRODUCT_MISSING_MESSAGE =
-  'This Google Play membership is not on the store yet. Add the product in Play Console, then try again.';
+export const GOOGLE_IAP_REBUILD_MESSAGE = __DEV__
+  ? 'This Android install cannot take Google Play payments yet. Rebuild the app and open it again.'
+  : 'Payments aren’t available in this version of Beatset. Update the app and try again.';
 
-export const GOOGLE_OFFER_MISSING_MESSAGE =
-  'This Google Play membership has no active offer yet. Activate the base plan in Play Console, then try again.';
+export const GOOGLE_PRODUCT_MISSING_MESSAGE = __DEV__
+  ? 'This Google Play membership is not on the store yet. Add the product in Play Console, then try again.'
+  : MEMBERSHIP_UNAVAILABLE_MESSAGE;
+
+export const GOOGLE_OFFER_MISSING_MESSAGE = __DEV__
+  ? 'This Google Play membership has no active offer yet. Activate the base plan in Play Console, then try again.'
+  : MEMBERSHIP_UNAVAILABLE_MESSAGE;
 
 export function isGoogleIapNativeAvailable(): boolean {
   return requireOptionalNativeModule('ExpoIap') != null;

@@ -93,7 +93,7 @@ describe('VerifyProofScreen', () => {
     fireEvent.press(screen.getByTestId('verify-submit'));
 
     expect(await screen.findByTestId('verify-error')).toHaveTextContent(
-      'Could not check the code. Try again.',
+      'Couldn’t check the code. Try again.',
     );
   });
 });

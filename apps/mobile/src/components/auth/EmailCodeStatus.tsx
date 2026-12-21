@@ -34,13 +34,13 @@ export function EmailCodeStatus({ emailCode }: { emailCode: EmailCode }) {
         </FieldError>
       ) : null}
       {emailCode.failure === 'connection' ? (
-        <InlineNotice icon="offline" message={CONNECTION_FAILED_MESSAGE} tone="error" />
+        <InlineNotice icon="offline" message={CONNECTION_FAILED_MESSAGE} tone="quiet" />
       ) : null}
       {emailCode.failure === 'rate-limited' ? (
         <InlineNotice icon="clock" message={TOO_MANY_TRIES_MESSAGE} tone="warning" />
       ) : null}
       {emailCode.failure === 'failed' ? (
-        <InlineNotice icon="offline" message={SOMETHING_WENT_WRONG_MESSAGE} tone="error" />
+        <InlineNotice icon="alert" message={SOMETHING_WENT_WRONG_MESSAGE} tone="error" />
       ) : null}
       <ResendCodeNote emailCode={emailCode} />
     </>

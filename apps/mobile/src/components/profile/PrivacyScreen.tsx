@@ -22,7 +22,7 @@ export function PrivacyScreen() {
       title="Privacy"
     >
       {notifications.hasFailed ? (
-        <InlineNotice icon="offline" message={SETTINGS_SAVE_FAILED_MESSAGE} tone="error" />
+        <InlineNotice icon="offline" message={SETTINGS_SAVE_FAILED_MESSAGE} tone="quiet" />
       ) : null}
       <SettingsGroup>
         <SettingsSwitchRow

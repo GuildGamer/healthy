@@ -272,12 +272,12 @@ const createStyles = (theme: Theme) =>
     },
     label: {
       color: theme.colors.text,
-      fontSize: 15,
+      fontSize: fontSize.row,
       fontWeight: fontWeight.medium,
     },
     meta: {
       color: theme.colors.muted,
-      fontSize: 13,
+      fontSize: fontSize.meta,
       lineHeight: 17,
       marginTop: 2,
     },
@@ -297,7 +297,7 @@ const createStyles = (theme: Theme) =>
       paddingVertical: 3,
       backgroundColor: theme.colors.surfaceRaised,
       color: theme.colors.muted,
-      fontSize: 11,
+      fontSize: fontSize.xxs,
       fontWeight: fontWeight.semibold,
     },
     sectionTitle: {
@@ -314,7 +314,7 @@ const createStyles = (theme: Theme) =>
       marginTop: spacing.sm,
       marginHorizontal: 6,
       color: theme.colors.muted,
-      fontSize: 13,
+      fontSize: fontSize.meta,
       lineHeight: 19,
     },
     centered: {

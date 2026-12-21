@@ -1,12 +1,7 @@
 import type { MatchBoard } from '@product/client';
-import { spacing } from '@product/brand';
+import { fontSize, spacing } from '@product/brand';
 import { StyleSheet, Text, View } from 'react-native';
-import {
-  DeckButton,
-  DeckSheetMessage,
-  DeckSheetModal,
-  DeckSheetSub,
-} from '@/components/deck';
+import { DeckButton, DeckSheetMessage, DeckSheetModal, DeckSheetSub } from '@/components/deck';
 import { type Theme, useThemedStyles } from '@/theme';
 import { GroupCard } from './GroupCard';
 import { GroupFaceStack, stackFacesFrom } from './GroupFaceStack';
@@ -100,7 +95,7 @@ const createStyles = (theme: Theme) =>
     names: {
       flex: 1,
       color: theme.deckCards.subtext,
-      fontSize: 14,
+      fontSize: fontSize.sm,
     },
     actions: {
       marginTop: 18,

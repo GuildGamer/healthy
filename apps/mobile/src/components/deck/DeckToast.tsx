@@ -1,4 +1,4 @@
-import { fontWeight, palettes, radii, spacing } from '@product/brand';
+import { fontSize, fontWeight, palettes, radii, spacing } from '@product/brand';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '@/theme';
 
@@ -56,10 +56,10 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   text: {
-    fontSize: 14.5,
+    fontSize: fontSize.row,
   },
   action: {
-    fontSize: 14.5,
+    fontSize: fontSize.row,
     fontWeight: fontWeight.semibold,
   },
 });

@@ -1,3 +1,4 @@
+import { fontSize } from '@product/brand';
 import { StyleSheet, Text, View } from 'react-native';
 import { type Theme, useThemedStyles } from '@/theme';
 
@@ -47,7 +48,7 @@ const createStyles = (theme: Theme) =>
     },
     at: {
       color: theme.colors.accent,
-      fontSize: 17,
+      fontSize: fontSize.callout,
       fontWeight: '600',
       lineHeight: 18,
       includeFontPadding: false,
@@ -75,7 +76,7 @@ const createStyles = (theme: Theme) =>
     },
     initials: {
       color: theme.colors.accent,
-      fontSize: 13,
+      fontSize: fontSize.meta,
       fontWeight: '700',
       letterSpacing: -0.5,
       lineHeight: 18,

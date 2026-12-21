@@ -189,7 +189,9 @@ function useChallengeBenefitTip(challenge: CatalogChallenge) {
   });
 }
 
-function EnrolledSettings(props: SettingsBodyProps & { benefit: ReturnType<typeof findBenefitTip> }) {
+function EnrolledSettings(
+  props: SettingsBodyProps & { benefit: ReturnType<typeof findBenefitTip> },
+) {
   const router = useRouter();
   const { challenge, catalog, occurrence, detail, benefit, acts } = props;
   const [sheet, setSheet] = useState<SettingsSheet | null>(null);
@@ -459,7 +461,7 @@ const createStyles = (theme: Theme) =>
     },
     removeLabel: {
       color: theme.colors.danger,
-      fontSize: 15.5,
+      fontSize: fontSize.row,
       fontWeight: fontWeight.medium,
     },
   });

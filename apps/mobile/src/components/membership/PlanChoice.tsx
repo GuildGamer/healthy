@@ -1,4 +1,4 @@
-import { fontWeight } from '@product/brand';
+import { fontSize, fontWeight } from '@product/brand';
 import type { MembershipOfferedPlan } from '@product/contract';
 import { formatMembershipAmount } from '@product/contract';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -70,13 +70,13 @@ const createStyles = (theme: Theme) =>
     amount: {
       marginTop: 4,
       color: theme.colors.text,
-      fontSize: 21,
+      fontSize: fontSize.lg,
       fontWeight: fontWeight.semibold,
       letterSpacing: -0.4,
     },
     meta: {
       color: theme.colors.muted,
-      fontSize: 12.5,
+      fontSize: fontSize.meta,
     },
     saving: {
       position: 'absolute',
@@ -88,7 +88,7 @@ const createStyles = (theme: Theme) =>
       paddingVertical: 3,
       backgroundColor: theme.colors.accent,
       color: theme.colors.onAccent,
-      fontSize: 11,
+      fontSize: fontSize.xxs,
       fontWeight: fontWeight.semibold,
     },
   });

@@ -1,5 +1,5 @@
 import { fontSize, fontWeight, radii, spacing } from '@product/brand';
-import type { ReactNode } from 'react';
+import { type ReactNode, useRef } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Glyph } from '@/components/icons';
+import { NoticeRevealProvider } from '@/components/forms/notice-reveal';
 import { type Theme, useTheme, useThemedStyles } from '@/theme';
 
 const NAV_BUTTON_SIZE = 40;
@@ -37,6 +38,7 @@ export function FrontDoorLayout({
   testID,
 }: FrontDoorLayoutProps) {
   const styles = useThemedStyles(createStyles);
+  const scrollRef = useRef<ScrollView>(null);
 
   return (
     <SafeAreaView edges={['top', 'bottom']} style={styles.screen} testID={testID}>
@@ -44,9 +46,13 @@ export function FrontDoorLayout({
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={styles.flex}
       >
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+          ref={scrollRef}
+        >
           {onBackPress ? <NavButton icon={backIcon} onPress={onBackPress} /> : null}
-          {children}
+          <NoticeRevealProvider scrollRef={scrollRef}>{children}</NoticeRevealProvider>
         </ScrollView>
         {dock ? <View style={styles.dock}>{dock}</View> : null}
       </KeyboardAvoidingView>

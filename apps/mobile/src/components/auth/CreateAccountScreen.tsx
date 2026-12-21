@@ -79,7 +79,7 @@ export function CreateAccountScreen({
           <WelcomeDeck />
         </>
       )}
-      {socialError ? <InlineNotice icon="offline" message={socialError} tone="error" /> : null}
+      {socialError ? <InlineNotice icon="alert" message={socialError} tone="error" /> : null}
     </FrontDoorLayout>
   );
 }

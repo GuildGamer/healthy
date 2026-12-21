@@ -1,13 +1,8 @@
 import type { Acquaintance, Crew } from '@product/client';
-import { fontWeight, spacing } from '@product/brand';
+import { fontSize, fontWeight, spacing } from '@product/brand';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text } from 'react-native';
-import {
-  DeckSectionTitle,
-  DeckSelectRow,
-  DeckSheetModal,
-  DeckSheetSub,
-} from '@/components/deck';
+import { DeckSectionTitle, DeckSelectRow, DeckSheetModal, DeckSheetSub } from '@/components/deck';
 import { type Theme, useThemedStyles } from '@/theme';
 import { SheetDone } from './CreateRuleSheets';
 import { GroupFaceStack, litFacesFromNames } from './GroupFaceStack';
@@ -66,8 +61,7 @@ export function WhosInSheet({
   const [areCrewsExpanded, setCrewsExpanded] = useState(false);
   const [arePeopleExpanded, setPeopleExpanded] = useState(false);
   const selectedPeople = new Set(selection.participantUserIds);
-  const isLinkOnly =
-    selection.crewId === null && selection.participantUserIds.length === 0;
+  const isLinkOnly = selection.crewId === null && selection.participantUserIds.length === 0;
 
   const shownCrews = visibleRows(
     crews,
@@ -75,11 +69,8 @@ export function WhosInSheet({
     COLLAPSED_CREWS,
     (crew) => crew.id === selection.crewId,
   );
-  const shownPeople = visibleRows(
-    people,
-    arePeopleExpanded,
-    COLLAPSED_PEOPLE,
-    (person) => selectedPeople.has(person.userId),
+  const shownPeople = visibleRows(people, arePeopleExpanded, COLLAPSED_PEOPLE, (person) =>
+    selectedPeople.has(person.userId),
   );
 
   function togglePerson(userId: string) {
@@ -238,7 +229,7 @@ const createStyles = (theme: Theme) =>
     },
     toggleLabel: {
       color: theme.colors.text,
-      fontSize: 15,
+      fontSize: fontSize.row,
       fontWeight: fontWeight.semibold,
     },
   });

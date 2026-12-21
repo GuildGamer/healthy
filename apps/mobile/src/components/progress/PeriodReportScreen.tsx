@@ -49,9 +49,7 @@ export function PeriodReportScreen() {
       title={PROGRESS_COPY.reportTitle}
     >
       <DeckSegmented
-        onSelect={(id) =>
-          router.setParams({ period: id, ...(onDay ? { on: onDay } : {}) })
-        }
+        onSelect={(id) => router.setParams({ period: id, ...(onDay ? { on: onDay } : {}) })}
         options={PERIODS}
         selected={period}
         testID="period-report-segments"
@@ -102,7 +100,7 @@ const createStyles = (_theme: Theme) =>
       lineHeight: 76,
     },
     unit: {
-      fontSize: 17,
+      fontSize: fontSize.callout,
       fontWeight: fontWeight.medium,
     },
     shareFoot: {

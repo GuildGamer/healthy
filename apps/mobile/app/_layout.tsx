@@ -7,7 +7,6 @@ import { hideAsync, preventAutoHideAsync, setOptions } from 'expo-splash-screen'
 import { useCallback, useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 import { NATIVE_SPLASH_FADE_MS, SplashScreen } from '@/components/auth';
-import { ToastProvider } from '@/components/forms';
 import {
   DECK_SHEET_SCREEN_OPTIONS,
   FULL_PHONE_SCREEN_OPTIONS,
@@ -124,9 +123,7 @@ export default function RootLayout() {
     <ThemeProvider>
       {isDisplayFontReady ? (
         <PersistQueryClientProvider client={queryClient} persistOptions={queryCachePersistOptions}>
-          <ToastProvider>
-            <RootStack />
-          </ToastProvider>
+          <RootStack />
         </PersistQueryClientProvider>
       ) : null}
       {hasSplashExited ? null : (

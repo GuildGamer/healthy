@@ -49,13 +49,14 @@ export function ProofClipHero({
   const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
   const clip = proof.clip;
+  // Before the early return: hooks run in the same order whether or not a clip is ready.
+  const verifiedPop = usePop(proof.hasUploaded ? 1 : 0);
 
   if (!clip) {
     return null;
   }
 
   const posterStyle = [styles.poster, fill ? styles.posterFill : styles.posterCompact];
-  const verifiedPop = usePop(proof.hasUploaded ? 1 : 0);
 
   return (
     <View style={[styles.hero, fill ? styles.heroFill : null]} testID="proof-clip-hero">

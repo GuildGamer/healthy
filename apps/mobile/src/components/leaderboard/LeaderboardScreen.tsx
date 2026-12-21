@@ -159,7 +159,7 @@ const createStyles = (theme: Theme) =>
     },
     eyebrow: {
       color: theme.colors.muted,
-      fontSize: 13,
+      fontSize: fontSize.meta,
     },
     headline: {
       color: theme.colors.text,

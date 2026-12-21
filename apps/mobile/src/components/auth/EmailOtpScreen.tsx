@@ -1,5 +1,5 @@
 import { fontSize, spacing } from '@product/brand';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -10,16 +10,16 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { FormButton, FormErrorBanner, OtpInput } from '@/components/forms';
+import { FormButton, InlineNotice, NoticeRevealProvider, OtpInput } from '@/components/forms';
 import type { AuthActionResult } from '@/lib/auth-client';
 import { type Theme, useThemedStyles } from '@/theme';
 import { AuthScreenHeader } from './AuthScreenHeader';
+import { CONNECTION_FAILED_MESSAGE } from './constants/auth-messages';
+import { FieldError } from './FrontDoorText';
 
 const OTP_LENGTH = 6;
 const RESEND_SECONDS = 60;
 const INVALID_CODE_MESSAGE = 'That code is not valid. Try again.';
-const NETWORK_FAILED_MESSAGE =
-  'We could not reach the server. Check your connection and try again.';
 
 export function EmailOtpScreen({
   email,
@@ -44,6 +44,7 @@ export function EmailOtpScreen({
   const [otp, setOtp] = useState('');
   const [secondsLeft, setSecondsLeft] = useState(RESEND_SECONDS);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const scrollRef = useRef<ScrollView>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isResending, setIsResending] = useState(false);
   const [isLeavingAccount, setIsLeavingAccount] = useState(false);
@@ -78,7 +79,7 @@ export function EmailOtpScreen({
 
       onSuccess(code);
     } catch {
-      setErrorMessage(NETWORK_FAILED_MESSAGE);
+      setErrorMessage(CONNECTION_FAILED_MESSAGE);
     } finally {
       setIsSubmitting(false);
     }
@@ -95,11 +96,11 @@ export function EmailOtpScreen({
     try {
       const { error } = await onUseAnotherAccount();
       if (error) {
-        setErrorMessage(NETWORK_FAILED_MESSAGE);
+        setErrorMessage(CONNECTION_FAILED_MESSAGE);
         setIsLeavingAccount(false);
       }
     } catch {
-      setErrorMessage(NETWORK_FAILED_MESSAGE);
+      setErrorMessage(CONNECTION_FAILED_MESSAGE);
       setIsLeavingAccount(false);
     }
   }
@@ -116,14 +117,14 @@ export function EmailOtpScreen({
       const { error } = await onResend();
 
       if (error) {
-        setErrorMessage(NETWORK_FAILED_MESSAGE);
+        setErrorMessage(CONNECTION_FAILED_MESSAGE);
         return;
       }
 
       setOtp('');
       setSecondsLeft(RESEND_SECONDS);
     } catch {
-      setErrorMessage(NETWORK_FAILED_MESSAGE);
+      setErrorMessage(CONNECTION_FAILED_MESSAGE);
     } finally {
       setIsResending(false);
     }
@@ -135,69 +136,83 @@ export function EmailOtpScreen({
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={styles.flex}
       >
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <AuthScreenHeader
-            onBackPress={onBackPress}
-            subtitle={`We sent a 6-digit code to ${email}`}
-            title={title}
-          />
+        <ScrollView
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+          ref={scrollRef}
+        >
+          <NoticeRevealProvider scrollRef={scrollRef}>
+            <AuthScreenHeader
+              onBackPress={onBackPress}
+              subtitle={`We sent a 6-digit code to ${email}`}
+              title={title}
+            />
 
-          {errorMessage ? <FormErrorBanner message={errorMessage} /> : null}
+            {errorMessage === CONNECTION_FAILED_MESSAGE ? (
+              <InlineNotice icon="offline" message={errorMessage} tone="quiet" />
+            ) : null}
 
-          <OtpInput
-            onChange={(next) => {
-              setOtp(next);
-              if (next.length === OTP_LENGTH) {
-                void verify(next);
-              }
-            }}
-            testID={`${testIDPrefix}-otp`}
-            value={otp}
-          />
+            <OtpInput
+              onChange={(next) => {
+                setOtp(next);
+                if (next.length === OTP_LENGTH) {
+                  void verify(next);
+                }
+              }}
+              testID={`${testIDPrefix}-otp`}
+              tone={errorMessage === INVALID_CODE_MESSAGE ? 'invalid' : 'default'}
+              value={otp}
+            />
+            {errorMessage === INVALID_CODE_MESSAGE ? (
+              <FieldError centered>{errorMessage}</FieldError>
+            ) : null}
 
-          <View style={styles.resendRow}>
-            {secondsLeft > 0 ? (
-              <Text style={styles.resendWait}>
-                Resend code in <Text style={styles.resendAccent}>{secondsLeft}s</Text>
-              </Text>
-            ) : (
+            <View style={styles.resendRow}>
+              {secondsLeft > 0 ? (
+                <Text style={styles.resendWait}>
+                  Resend code in <Text style={styles.resendAccent}>{secondsLeft}s</Text>
+                </Text>
+              ) : (
+                <Pressable
+                  accessibilityRole="button"
+                  disabled={isResending}
+                  onPress={() => {
+                    void handleResend();
+                  }}
+                  testID={`${testIDPrefix}-resend`}
+                >
+                  <Text style={styles.resendAction}>
+                    {isResending ? 'Sending…' : 'Resend Code'}
+                  </Text>
+                </Pressable>
+              )}
+            </View>
+
+            <FormButton
+              disabled={otp.length !== OTP_LENGTH}
+              label="Verify Code"
+              loading={isSubmitting}
+              onPress={() => {
+                void verify(otp);
+              }}
+              testID={`${testIDPrefix}-verify`}
+            />
+
+            {onUseAnotherAccount ? (
               <Pressable
                 accessibilityRole="button"
-                disabled={isResending}
+                accessibilityState={{ disabled: isLeavingAccount }}
+                disabled={isLeavingAccount}
                 onPress={() => {
-                  void handleResend();
+                  void handleUseAnotherAccount();
                 }}
-                testID={`${testIDPrefix}-resend`}
+                style={styles.alternateAccount}
+                testID={`${testIDPrefix}-use-another-account`}
               >
-                <Text style={styles.resendAction}>{isResending ? 'Sending…' : 'Resend Code'}</Text>
+                <Text style={styles.alternateAccountLabel}>Use another account</Text>
               </Pressable>
-            )}
-          </View>
-
-          <FormButton
-            disabled={otp.length !== OTP_LENGTH}
-            label="Verify Code"
-            loading={isSubmitting}
-            onPress={() => {
-              void verify(otp);
-            }}
-            testID={`${testIDPrefix}-verify`}
-          />
-
-          {onUseAnotherAccount ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ disabled: isLeavingAccount }}
-              disabled={isLeavingAccount}
-              onPress={() => {
-                void handleUseAnotherAccount();
-              }}
-              style={styles.alternateAccount}
-              testID={`${testIDPrefix}-use-another-account`}
-            >
-              <Text style={styles.alternateAccountLabel}>Use another account</Text>
-            </Pressable>
-          ) : null}
+            ) : null}
+          </NoticeRevealProvider>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>

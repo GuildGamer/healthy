@@ -15,10 +15,12 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "lint": "echo \"lint: brand skipped\""
+    "lint": "echo \"lint: brand skipped\"",
+    "tokens:css": "tsx scripts/generate-tokens-css.ts && prettier --write src/tokens.css"
   },
   "devDependencies": {
     "@product/tsconfig": "workspace:*",
+    "tsx": "^4.19.3",
     "typescript": "^5.8.2"
   }
 }

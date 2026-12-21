@@ -1,4 +1,3 @@
-import Feather from '@expo/vector-icons/Feather';
 import { fontSize, fontWeight, spacing } from '@product/brand';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
@@ -6,6 +5,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { EmailOtpScreen } from '@/components/auth/EmailOtpScreen';
 import { confirmEmailChange, requestEmailChange } from '@/lib/auth-client';
 import { type Theme, useTheme, useThemedStyles } from '@/theme';
+import { Glyph } from '@/components/icons';
 
 type ChangeEmailOtpScreenProps = {
   newEmail: string;
@@ -41,7 +41,7 @@ export function ChangeEmailOtpScreen({
     return (
       <View style={styles.saved} testID="change-email-saved">
         <View style={styles.savedIcon}>
-          <Feather color={colors.accent} name="check-circle" size={48} />
+          <Glyph color={colors.accent} name="checkCircle" size={48} />
         </View>
         <Text style={styles.savedTitle}>Email Updated</Text>
         <Text style={styles.savedBody}>Sign in with {newEmail} from now on.</Text>

@@ -12,6 +12,7 @@ import {
   DeckSheetModal,
 } from '@/components/deck';
 import { Glyph } from '@/components/icons';
+import { isGoatActivity, WorkoutGuide } from '@/components/mascot';
 import { type Theme, useTheme, useThemedStyles } from '@/theme';
 import { membershipBoxBody, rewardCornerLabel } from './catalog-layout';
 import { challengeGoal, goalLabel } from './challenge-goal';
@@ -269,6 +270,9 @@ function PreviewCard({
         title={title}
       />
       <Text style={themed.description}>{challenge.description}</Text>
+      {isGoatActivity(challenge.capture.metric) ? (
+        <WorkoutGuide activity={challenge.capture.metric} testID="preview-workout-guide" />
+      ) : null}
       {children}
     </View>
   );
@@ -317,7 +321,7 @@ const createStyles = (theme: Theme) =>
   StyleSheet.create({
     description: {
       color: theme.colors.text,
-      fontSize: 15,
+      fontSize: fontSize.row,
       lineHeight: 22,
       marginTop: spacing.md,
     },
@@ -336,7 +340,7 @@ const createStyles = (theme: Theme) =>
     },
     memberTitle: {
       color: theme.colors.text,
-      fontSize: 15,
+      fontSize: fontSize.row,
       fontWeight: fontWeight.semibold,
     },
     memberBody: {

@@ -56,7 +56,7 @@ export function DeleteAccountScreen() {
         />
       ) : null}
       {deletion.failureMessage ? (
-        <InlineNotice icon="offline" message={deletion.failureMessage} tone="error" />
+        <InlineNotice icon="offline" message={deletion.failureMessage} tone="quiet" />
       ) : null}
       <View style={styles.list}>
         <WhatHappensRow
@@ -116,7 +116,7 @@ const createStyles = (theme: Theme) =>
       marginTop: 6,
       paddingHorizontal: spacing.xs,
       color: theme.colors.muted,
-      fontSize: 14.5,
+      fontSize: fontSize.row,
     },
     list: {
       marginTop: 14,
@@ -134,13 +134,13 @@ const createStyles = (theme: Theme) =>
     },
     rowTitle: {
       color: theme.colors.text,
-      fontSize: 14.5,
+      fontSize: fontSize.row,
       lineHeight: 20,
     },
     rowDetail: {
       marginTop: 2,
       color: theme.colors.muted,
-      fontSize: 13,
+      fontSize: fontSize.meta,
       lineHeight: 18,
     },
   });

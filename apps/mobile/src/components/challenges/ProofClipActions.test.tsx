@@ -131,7 +131,9 @@ describe('ProofClipActions', () => {
   });
 
   it('never shows a raw upload error', async () => {
-    uploadProofClip.mockRejectedValue(new Error('PUT https://bucket/abc 403 SignatureDoesNotMatch'));
+    uploadProofClip.mockRejectedValue(
+      new Error('PUT https://bucket/abc 403 SignatureDoesNotMatch'),
+    );
 
     renderActions(<ProofClipActions audience="only_me" clipId="clip-1" isGroup />, {
       clipId: 'clip-1',
@@ -141,7 +143,7 @@ describe('ProofClipActions', () => {
       fireEvent.press(screen.getByTestId('proof-primary'));
     });
 
-    expect(await screen.findByText('Could not upload the clip. Try again.')).toBeOnTheScreen();
+    expect(await screen.findByText('Couldn’t upload the clip. Try again.')).toBeOnTheScreen();
     expect(screen.queryByText(/SignatureDoesNotMatch/)).toBeNull();
   });
 

@@ -48,9 +48,7 @@ export async function uploadProofClip(input: UploadProofClipInput): Promise<void
       });
       await markLocalProofClipServerRecorded(local.clipId);
     } catch {
-      throw new Error(
-        'Could not register this clip with the server. It may have expired. Try recording again.',
-      );
+      throw new Error('Couldn’t save this clip. It may have expired. Record it again.');
     }
   }
 
@@ -72,7 +70,7 @@ export async function uploadProofClip(input: UploadProofClipInput): Promise<void
       body: poster,
     });
     if (!putPoster.ok) {
-      throw new Error('Could not upload the poster. Try again.');
+      throw new Error('Couldn’t upload the poster. Try again.');
     }
   }
 
@@ -140,7 +138,7 @@ async function putVideoFromDisk(
 
   const result = await task.uploadAsync();
   if (!result || result.status < 200 || result.status >= 300) {
-    throw new Error('Could not upload the clip. Try again.');
+    throw new Error('Couldn’t upload the clip. Try again.');
   }
   onProgress?.(1);
 }

@@ -1,4 +1,4 @@
-import { fontWeight, radii, spacing } from '@product/brand';
+import { fontSize, fontWeight, radii, spacing } from '@product/brand';
 import { StyleSheet, Text, View } from 'react-native';
 import { type Theme, useTheme, useThemedStyles } from '@/theme';
 import { dayKeyName, weekdayInitial } from './day-keys';
@@ -86,7 +86,7 @@ const createStyles = (theme: Theme) =>
     },
     letter: {
       color: theme.deckCards.subtext,
-      fontSize: 11,
+      fontSize: fontSize.xxs,
       fontWeight: fontWeight.medium,
       textAlign: 'center',
       marginTop: 5,

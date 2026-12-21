@@ -1,3 +1,4 @@
+import { fontSize } from '@product/brand';
 import type { MatchDayStrip } from '@product/client';
 import { StyleSheet, Text, View } from 'react-native';
 import { type Theme, useThemedStyles } from '@/theme';
@@ -62,6 +63,6 @@ const createStyles = (theme: Theme) =>
     },
     letter: {
       color: theme.deckCards.subtext,
-      fontSize: 11,
+      fontSize: fontSize.xxs,
     },
   });

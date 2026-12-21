@@ -1,5 +1,5 @@
 import type { InboxNotification } from '@product/client';
-import { fontWeight, radii, spacing } from '@product/brand';
+import { fontSize, fontWeight, radii, spacing } from '@product/brand';
 import { type Href, useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { DeckDisc, type DeckCardKind } from '@/components/deck';
@@ -73,9 +73,7 @@ export function NotificationRow({ notification, kind, isFirst, now }: Notificati
       accessibilityLabel={notification.title}
       accessibilityRole="button"
       onPress={() =>
-        isChallengeDetailHref(destination)
-          ? router.navigate(destination)
-          : router.push(destination)
+        isChallengeDetailHref(destination) ? router.navigate(destination) : router.push(destination)
       }
       style={({ pressed }) => [...rowStyle, pressed ? styles.pressed : null]}
       testID={`notification-open-${notification.id}`}
@@ -119,16 +117,16 @@ const createStyles = (theme: Theme) =>
     title: {
       flex: 1,
       color: theme.colors.text,
-      fontSize: 15,
+      fontSize: fontSize.row,
       fontWeight: fontWeight.medium,
     },
     time: {
       color: theme.colors.muted,
-      fontSize: 13,
+      fontSize: fontSize.meta,
     },
     body: {
       color: theme.colors.muted,
-      fontSize: 13,
+      fontSize: fontSize.meta,
       lineHeight: 18,
       marginTop: 2,
     },

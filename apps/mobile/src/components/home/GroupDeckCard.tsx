@@ -82,11 +82,7 @@ export function GroupDeckCard({
         fill={deckCards[kind]}
         footer={
           <View style={styles.action}>
-            <DeckButton
-              label={actionLabel}
-              onPress={act}
-              testID={`home-group-act-${match.id}`}
-            />
+            <DeckButton label={actionLabel} onPress={act} testID={`home-group-act-${match.id}`} />
           </View>
         }
         onPress={onOpen}
@@ -156,7 +152,7 @@ const createStyles = (theme: Theme) =>
     presenceText: {
       flex: 1,
       color: theme.deckCards.subtext,
-      fontSize: 13,
+      fontSize: fontSize.meta,
     },
     /** The roster gives way on a small phone; the title and the action do not. */
     roster: {

@@ -3,10 +3,7 @@ import { useState } from 'react';
 import { DeckButton } from '@/components/deck';
 import { InlineNotice } from '@/components/forms';
 import { APPLE_IAP_REBUILD_MESSAGE, isAppleIapNativeAvailable } from '@/lib/apple-membership';
-import {
-  GOOGLE_IAP_REBUILD_MESSAGE,
-  isGoogleIapNativeAvailable,
-} from '@/lib/google-membership';
+import { GOOGLE_IAP_REBUILD_MESSAGE, isGoogleIapNativeAvailable } from '@/lib/google-membership';
 import { useAppleMembership } from '@/lib/use-apple-membership';
 import { useGoogleMembership } from '@/lib/use-google-membership';
 
@@ -59,7 +56,9 @@ function UnavailableStoreCheckoutFooter({
 
   return (
     <>
-      {message ? <InlineNotice icon="offline" message={message} tone="error" /> : null}
+      {message ? (
+        <InlineNotice icon="alert" message={message} placement="action" tone="error" />
+      ) : null}
       <DeckButton
         label={ctaLabel}
         onPress={() => setMessage(rebuildMessage)}
@@ -94,7 +93,7 @@ function AppleStoreCheckoutFooter({
 
   return (
     <>
-      {error ? <InlineNotice icon="offline" message={error} tone="error" /> : null}
+      {error ? <InlineNotice icon="alert" message={error} placement="action" tone="error" /> : null}
       <DeckButton
         label={ctaLabel}
         loading={busy}
@@ -135,7 +134,7 @@ function GoogleStoreCheckoutFooter({
 
   return (
     <>
-      {error ? <InlineNotice icon="offline" message={error} tone="error" /> : null}
+      {error ? <InlineNotice icon="alert" message={error} placement="action" tone="error" /> : null}
       <DeckButton
         label={ctaLabel}
         loading={busy}

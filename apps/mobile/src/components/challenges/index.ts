@@ -4,7 +4,6 @@ export {
   historyLogCopy,
   mergeTodayIntoHistory,
 } from './challenge-history';
-export { ChallengeIcon } from './ChallengeIcon';
 export { challengeProgress } from './challenge-progress';
 export { completionRoute } from './completion-route';
 export { ChallengeConfirmScreen } from './ChallengeConfirmScreen';
@@ -25,7 +24,6 @@ export { poseCoachBanner, poseReviewTitle, poseTargetBadge } from './pose-sessio
 export { canPracticeAgain, practiceRoute, practiceTallyCopy } from './practice-entry';
 export { EvidenceRequestScreen } from './EvidenceRequestScreen';
 export { ChallengeSuccessScreen } from './ChallengeSuccessScreen';
-export { ChallengeShareCard, formatShareReps, streakShareLabel } from './ChallengeShareCard';
 export { ChallengesHeader } from './ChallengesHeader';
 export { ChallengesScreen } from './ChallengesScreen';
 export { buildTodayWin, sortOpenChallengesByFocus } from './challenge-list-layout';
@@ -40,11 +38,7 @@ export { frequencyBadge, frequencyLabel, frequencyOptions } from './constants/fr
 export { useAdvanceChallenge } from './useAdvanceChallenge';
 export { ChallengeShareScreen } from './ChallengeShareScreen';
 export { finishAndLeave, finishOnCard } from './finish-challenge';
-export {
-  parseSharePoster,
-  sharePosterParams,
-  shareRunLineParams,
-} from './share-poster';
+export { parseSharePoster, sharePosterParams, shareRunLineParams } from './share-poster';
 export type { SharePoster } from './types/share-poster';
 export {
   deckCardVerb,

@@ -45,7 +45,7 @@ export const CREATE_COPY = {
   note: `Up to ${MATCH_PARTICIPANT_CAP} people. Joining a group is free. Others only see your name and score.`,
   cta: 'Start and share link',
   ctaSeated: 'Start group',
-  failed: 'We couldn’t start the group. Check your connection and try again.',
+  failed: 'Couldn’t start the group. Check your connection and try again.',
   /** Create sent a crew the host cannot spend (gone or not theirs). */
   crewGone: 'That crew is gone. Start again without it, or pick another.',
   done: 'Done',
@@ -61,8 +61,7 @@ export const CREATE_COPY = {
   crewRenameHint: 'Hold to rename',
   showAll: (count: number) => `Show all ${count}`,
   showFewer: 'Show fewer',
-  peoplePicked: (count: number) =>
-    count === 1 ? '1 person' : `${count} people`,
+  peoplePicked: (count: number) => (count === 1 ? '1 person' : `${count} people`),
   peopleAndCrew: (people: number, crew: string) =>
     people > 0 ? `${crew} + ${people === 1 ? '1 person' : `${people} people`}` : crew,
   crewNote:
@@ -98,8 +97,8 @@ export const BOARD_COPY = {
   leaveConfirmTitle: 'Leave this group?',
   leaveConfirmBody: 'Your scores leave with you, and you can only come back by link.',
   keep: 'Keep it',
-  cancelFailed: 'We couldn’t cancel this group. Try again.',
-  leaveFailed: 'We couldn’t take you out of this group. Try again.',
+  cancelFailed: 'Couldn’t cancel this group. Try again.',
+  leaveFailed: 'Couldn’t take you out of this group. Try again.',
   loadFailedTitle: 'This group didn’t load.',
   waitingTitle: (groupNoun: string) => `Your ${groupNoun} group`,
   waitingBody: (rule: string) =>
@@ -139,7 +138,7 @@ export const JOIN_COPY = {
   joined: (count: number) => `${count} of ${MATCH_PARTICIPANT_CAP} joined`,
   join: (host: string) => `Join ${host}’s group`,
   notNow: 'Not now',
-  joinFailed: 'We couldn’t add you to this group. Try again.',
+  joinFailed: 'Couldn’t add you to this group. Try again.',
   endedTitle: 'This group has ended.',
   fullTitle: 'This group is full.',
   startOwn: (host: string) => `Start your own and send ${host} the link.`,
@@ -165,8 +164,8 @@ export const RESULT_COPY = {
   sameAgain: 'Same again?',
   startIt: 'Start it',
   changeSomething: 'Change something',
-  runItBackFailed: 'We couldn’t start it again. Try again.',
-  crewSaveFailed: 'We couldn’t save that crew. Try again.',
+  runItBackFailed: 'Couldn’t start it again. Try again.',
+  crewSaveFailed: 'Couldn’t save that crew. Try again.',
   shareDialog: 'Share your result',
   recapEyebrow: 'Group',
   recapFinished: 'Group finished.',
@@ -190,7 +189,7 @@ export const MATCH_WALK_LOG = 'Add to the board';
 export const MATCH_WALK_RESUME = 'Keep walking';
 export const MATCH_WALK_TOO_SHORT =
   'A walk has to run a minute before it counts. Keep going and stop again.';
-export const MATCH_WALK_FAILED = 'We could not add that walk. Try again.';
+export const MATCH_WALK_FAILED = 'Couldn’t add that walk. Try again.';
 
 /** The floor, said while there is still time to walk past it. */
 const MATCH_WALK_MIN_READOUT = formatDuration(MATCH_WALK_MIN_SECONDS);

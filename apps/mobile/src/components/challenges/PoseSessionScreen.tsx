@@ -283,8 +283,7 @@ function PoseSetupHint({ session }: { session: PoseSession }) {
   const fits = session.snapshot.bodyInFrame;
   const showCoach = !fits || Boolean(session.sessionError) || !session.camera.isReady;
   const coach =
-    session.sessionError ??
-    (session.camera.isReady ? placement : session.camera.detail);
+    session.sessionError ?? (session.camera.isReady ? placement : session.camera.detail);
 
   if (!session.canRecordProof) {
     return (
@@ -338,10 +337,7 @@ function RecordShutter({ onPress, loading }: { onPress: () => void; loading: boo
       accessibilityRole="button"
       disabled={loading}
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.shutter,
-        pressed || loading ? styles.shutterPressed : null,
-      ]}
+      style={({ pressed }) => [styles.shutter, pressed || loading ? styles.shutterPressed : null]}
       testID="record-pose"
     >
       <View style={styles.shutterCore} />
@@ -375,9 +371,7 @@ function PoseReview({ session, mode }: { session: PoseSession; mode: PoseSession
     return (
       <View style={styles.saving}>
         <ActivityIndicator color={camera.text} />
-        <Text style={styles.panelSub}>
-          {finalizing ? POSE_COPY.savingProof : POSE_COPY.saving}
-        </Text>
+        <Text style={styles.panelSub}>{finalizing ? POSE_COPY.savingProof : POSE_COPY.saving}</Text>
       </View>
     );
   }
@@ -390,8 +384,7 @@ function PoseReview({ session, mode }: { session: PoseSession; mode: PoseSession
       : session.target > 0
         ? poseShortLine({ count, target: session.target })
         : poseReviewTitle({ mode, count, meetsTarget: false });
-  const showProof =
-    !canSave && (Boolean(session.proofClipId) || session.proofFailed);
+  const showProof = !canSave && (Boolean(session.proofClipId) || session.proofFailed);
   const primaryAction = canSave || session.saveFailed ? session.save : session.retry;
 
   return (
@@ -541,7 +534,7 @@ const createStyles = (theme: Theme) =>
     },
     coach: {
       color: theme.camera.text,
-      fontSize: 14,
+      fontSize: fontSize.sm,
       fontWeight: fontWeight.medium,
       lineHeight: 19,
       textAlign: 'center',
@@ -586,7 +579,7 @@ const createStyles = (theme: Theme) =>
     },
     countOnlyLabel: {
       color: theme.camera.subtext,
-      fontSize: 15,
+      fontSize: fontSize.row,
       fontWeight: fontWeight.medium,
       letterSpacing: -0.2,
       textAlign: 'center',

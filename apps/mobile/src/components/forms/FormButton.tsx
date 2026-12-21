@@ -1,9 +1,8 @@
-import Feather from '@expo/vector-icons/Feather';
 import { type BrandColors, fontSize, fontWeight, radii, spacing } from '@product/brand';
 import type { ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { type Theme, useTheme, useThemedStyles } from '@/theme';
-import type { FormButtonVariant, IconName } from './types';
+import type { FormButtonVariant } from './types';
 
 interface FormButtonProps {
   label: string;
@@ -15,7 +14,6 @@ interface FormButtonProps {
   leading?: ReactNode;
   /** Something quiet after the label, such as a "Last used" tag. */
   trailing?: ReactNode;
-  trailingIcon?: IconName;
   testID?: string;
 }
 
@@ -73,7 +71,6 @@ export function FormButton({
   disabled = false,
   leading,
   trailing,
-  trailingIcon,
   testID,
 }: FormButtonProps) {
   const { colors } = useTheme();
@@ -103,10 +100,6 @@ export function FormButton({
         <Text style={[styles.label, { color: variantColors.label }]}>{label}</Text>
 
         {trailing}
-
-        {trailingIcon && !loading ? (
-          <Feather color={variantColors.label} name={trailingIcon} size={18} />
-        ) : null}
       </View>
     </Pressable>
   );

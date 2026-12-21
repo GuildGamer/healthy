@@ -69,7 +69,7 @@ export function ConditionPickerScreen({
     >
       <FrontDoorTitle title="What are you looking after?" />
       {hasFailed ? (
-        <InlineNotice icon="offline" message={SAVE_FAILED_MESSAGE} tone="error" />
+        <InlineNotice icon="offline" message={SAVE_FAILED_MESSAGE} tone="quiet" />
       ) : null}
       <ConditionPickList onToggle={toggle} picked={picked} />
       <Text style={styles.sectionLabel}>Your first day</Text>

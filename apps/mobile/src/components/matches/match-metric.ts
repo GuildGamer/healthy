@@ -6,8 +6,6 @@ import {
   isPoseMetric,
   isScoringModeAllowedForMetric,
 } from '@product/contract/match-board';
-import type { ChallengeIconName } from '@/components/challenges/challenge-icon';
-import { PUSHUP_ICON_NAME, WALK_ICON_NAME } from '@/components/challenges/challenge-icon';
 
 /**
  * Everything a screen needs to name, draw, and run the activity a group is
@@ -66,18 +64,6 @@ export function matchScoreUnitFor(
 
   return score === 1 ? METRIC_UNIT_SINGULAR[metric] : MATCH_METRIC_UNIT[metric];
 }
-
-export const MATCH_METRIC_ICON: Record<MatchMetric, ChallengeIconName> = {
-  pushups: PUSHUP_ICON_NAME,
-  walk: WALK_ICON_NAME,
-  squats: PUSHUP_ICON_NAME,
-  plank: PUSHUP_ICON_NAME,
-  jumping_jacks: PUSHUP_ICON_NAME,
-  burpees: PUSHUP_ICON_NAME,
-  sit_ups: PUSHUP_ICON_NAME,
-  mountain_climbers: PUSHUP_ICON_NAME,
-  lunges: PUSHUP_ICON_NAME,
-};
 
 /** The session route under `/matches/[matchId]/` that logs this activity. */
 export type MatchSessionRoute = 'pose' | 'walk';
@@ -139,8 +125,6 @@ export const MATCH_DEFAULT_METRIC: MatchMetric = 'pushups';
  * default; a host who wants a one-habit race narrows it to an activity.
  */
 export const MATCH_ANY_DAILY_LABEL = 'Any daily challenge';
-const ANY_DAILY_ICON: ChallengeIconName = 'calendar-check';
-
 /**
  * What the host picks under Activity. An open streak is a choice of its own
  * rather than a metric, because no metric describes it.
@@ -187,7 +171,6 @@ export function activityChoiceForMode(
 /** What a contest is actually about, which is not always its metric. */
 export interface MatchActivity {
   label: string;
-  icon: ChallengeIconName;
 }
 
 /**
@@ -212,10 +195,10 @@ export function matchActivity(
   dailyScope: MatchDailyScope,
 ): MatchActivity {
   if (scoringMode === 'days_completed' && dailyScope === 'any_challenge') {
-    return { label: MATCH_ANY_DAILY_LABEL, icon: ANY_DAILY_ICON };
+    return { label: MATCH_ANY_DAILY_LABEL };
   }
 
-  return { label: MATCH_METRIC_LABEL[metric], icon: MATCH_METRIC_ICON[metric] };
+  return { label: MATCH_METRIC_LABEL[metric] };
 }
 
 /** The board's one button: what it says, and where it goes. */

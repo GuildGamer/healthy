@@ -51,7 +51,7 @@ describe('classifySyncError', () => {
   it('retries a transient photo-check outage even when status is 400', () => {
     expect(
       classifySyncError(
-        Object.assign(new Error('We could not check that photo. Try again in a moment.'), {
+        Object.assign(new Error('Couldn’t check that photo. Try again in a moment.'), {
           status: 400,
         }),
       ),
