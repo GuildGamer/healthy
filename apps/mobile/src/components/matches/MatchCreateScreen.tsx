@@ -1,16 +1,11 @@
 import type { Crew } from '@product/client';
 import { MATCH_TITLE_MAX } from '@product/contract/match-board';
-import { spacing } from '@product/brand';
+import { fontSize, spacing } from '@product/brand';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import {
-  DeckButton,
-  DeckPageNav,
-  DeckSheetMessage,
-  DeckSheetModal,
-} from '@/components/deck';
-import { TextField } from '@/components/forms/TextField';
+import { DeckButton, DeckPageNav, DeckSheetMessage, DeckSheetModal } from '@/components/deck';
+import { InsetField } from '@/components/forms';
 import { goBackOrHome } from '@/lib/go-back';
 import { apiClient } from '@/lib/api';
 import { type Theme, useThemedStyles } from '@/theme';
@@ -137,16 +132,15 @@ export function MatchCreateScreen({ prefill }: { prefill: CreatePrefill }) {
         >
           <GroupCardLine>{groupRuleBody(group.rules)}</GroupCardLine>
         </GroupCard>
-        <View style={styles.titleField}>
-          <Text style={styles.titleLabel}>{CREATE_COPY.contestTitle}</Text>
-          <TextField
-            maxLength={MATCH_TITLE_MAX}
-            onChangeText={group.setTitle}
-            placeholder={CREATE_COPY.contestTitlePlaceholder}
-            testID="match-create-title"
-            value={group.title}
-          />
-        </View>
+        <InsetField
+          containerStyle={styles.titleField}
+          label={CREATE_COPY.contestTitle}
+          maxLength={MATCH_TITLE_MAX}
+          onChangeText={group.setTitle}
+          placeholder={CREATE_COPY.contestTitlePlaceholder}
+          testID="match-create-title"
+          value={group.title}
+        />
         <View style={styles.rows}>
           <CreateSettingRow
             isFirst
@@ -228,10 +222,10 @@ export function MatchCreateScreen({ prefill }: { prefill: CreatePrefill }) {
         title={CREATE_COPY.renameCrewTitle}
         visible={openSheet === 'rename' && renameCrew !== null}
       >
-        <TextField
+        <InsetField
+          label={CREATE_COPY.renameCrewPlaceholder}
           maxLength={40}
           onChangeText={setRenameValue}
-          placeholder={CREATE_COPY.renameCrewPlaceholder}
           testID="match-rename-crew-input"
           value={renameValue}
         />
@@ -244,20 +238,13 @@ const createStyles = (theme: Theme) =>
   StyleSheet.create({
     titleField: {
       marginTop: 14,
-      gap: 8,
-      paddingHorizontal: spacing.xs,
-    },
-    titleLabel: {
-      color: theme.colors.muted,
-      fontSize: 13.5,
-      fontWeight: '600',
     },
     rows: {
       marginTop: 12,
     },
     note: {
       color: theme.colors.muted,
-      fontSize: 14.5,
+      fontSize: fontSize.row,
       lineHeight: 21,
       marginTop: 14,
       paddingHorizontal: spacing.xs,

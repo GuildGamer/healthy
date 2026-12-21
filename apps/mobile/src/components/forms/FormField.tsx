@@ -1,8 +1,8 @@
-import Feather from '@expo/vector-icons/Feather';
 import { fontSize, spacing } from '@product/brand';
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { type Theme, useTheme, useThemedStyles } from '@/theme';
+import { Glyph } from '@/components/icons';
 
 interface FormFieldProps {
   label?: string;
@@ -24,7 +24,7 @@ function FieldMessage({ hint, error }: FieldMessageProps) {
   if (error) {
     return (
       <View style={styles.errorRow}>
-        <Feather color={colors.danger} name="alert-circle" size={14} />
+        <Glyph color={colors.danger} name="alert" size={14} />
         <Text style={styles.errorText}>{error}</Text>
       </View>
     );

@@ -131,7 +131,7 @@ describe('uploadProofClip', () => {
     });
 
     await expect(uploadProofClip({ clipId: 'clip-1', audience: 'anyone' })).rejects.toThrow(
-      'Could not upload the clip. Try again.',
+      'Couldn’t upload the clip. Try again.',
     );
     expect(mockedApi.completeProofClipUpload).not.toHaveBeenCalled();
   });

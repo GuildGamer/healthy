@@ -1,7 +1,7 @@
 import { fontSize, fontWeight, spacing } from '@product/brand';
 import { StyleSheet, Text, View } from 'react-native';
 import { DeckSheetModal } from '@/components/deck';
-import { FormButton, FormErrorBanner } from '@/components/forms';
+import { FormButton, InlineNotice } from '@/components/forms';
 import { type Theme, useThemedStyles } from '@/theme';
 import { useHealthLink } from './useHealthLink';
 
@@ -40,15 +40,22 @@ export function ConnectHealthSheet({
       <View style={styles.content}>
         <Text style={styles.title}>Movement & sleep</Text>
         <Text style={styles.body}>
-          Allow motion, location, workouts, and sleep so this phone can count steps, offer walks
-          you already tracked on a watch or fitness app, and show last night’s sleep from Apple
-          Health or Health Connect.
+          Allow motion, location, workouts, and sleep so this phone can count steps, offer walks you
+          already tracked on a watch or fitness app, and show last night’s sleep from Apple Health
+          or Health Connect.
         </Text>
         <Text style={styles.body}>
           We only read workouts, steps, sleep, and the route you start in the app. You confirm
           before anything is marked done. Beatset never writes to the health store.
         </Text>
-        {healthLink.errorMessage ? <FormErrorBanner message={healthLink.errorMessage} /> : null}
+        {healthLink.errorMessage ? (
+          <InlineNotice
+            icon="alert"
+            message={healthLink.errorMessage}
+            placement="action"
+            tone="error"
+          />
+        ) : null}
       </View>
     </DeckSheetModal>
   );

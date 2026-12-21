@@ -269,7 +269,7 @@ const createStyles = (theme: Theme) =>
     },
     unit: {
       color: theme.colors.muted,
-      fontSize: 17,
+      fontSize: fontSize.callout,
       fontWeight: fontWeight.medium,
     },
     choices: {

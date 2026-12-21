@@ -1,5 +1,5 @@
 import type { MatchBoard } from '@product/client';
-import { spacing } from '@product/brand';
+import { fontSize, spacing } from '@product/brand';
 import { matchTimeLeft } from '@product/contract/match-board';
 import { StyleSheet, Text, View } from 'react-native';
 import { type Theme, useTheme, useThemedStyles } from '@/theme';
@@ -20,22 +20,11 @@ function cornerFor(match: MatchBoard): string {
   return match.status === 'open' ? matchTimeLeft(match.endsAt) : STATUS_CORNER[match.status];
 }
 
-function BoardScoreMeasure({
-  match,
-  toneColor,
-}: {
-  match: MatchBoard;
-  toneColor?: string;
-}) {
+function BoardScoreMeasure({ match, toneColor }: { match: MatchBoard; toneColor?: string }) {
   const best = groupBest(match.standings);
   if (!best) {
     return (
-      <GroupMeasure
-        caption={BOARD_COPY.noScoreYet}
-        numeralColor={toneColor}
-        score="–"
-        unit=""
-      />
+      <GroupMeasure caption={BOARD_COPY.noScoreYet} numeralColor={toneColor} score="–" unit="" />
     );
   }
 
@@ -110,7 +99,7 @@ const createStyles = (theme: Theme) =>
     },
     seatsText: {
       color: theme.deckCards.subtext,
-      fontSize: 14,
+      fontSize: fontSize.sm,
     },
     days: {
       marginTop: spacing.md,
@@ -118,7 +107,7 @@ const createStyles = (theme: Theme) =>
     },
     daysLabel: {
       color: theme.deckCards.subtext,
-      fontSize: 12,
+      fontSize: fontSize.xs,
       letterSpacing: 0.4,
       textTransform: 'uppercase',
     },

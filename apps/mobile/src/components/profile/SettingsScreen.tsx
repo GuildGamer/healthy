@@ -1,4 +1,4 @@
-import { fontWeight } from '@product/brand';
+import { fontSize, fontWeight } from '@product/brand';
 import { type Href, useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Glyph } from '@/components/icons';
@@ -167,12 +167,12 @@ const createStyles = (theme: Theme) =>
     },
     name: {
       color: theme.colors.text,
-      fontSize: 17,
+      fontSize: fontSize.callout,
       fontWeight: fontWeight.medium,
     },
     meta: {
       color: theme.colors.muted,
-      fontSize: 13,
+      fontSize: fontSize.meta,
       marginTop: 2,
     },
   });

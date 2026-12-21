@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { TOAST_AUTO_HIDE_MS } from '@/components/forms/ToastProvider';
+import { duration } from '@product/brand';
 
 /** A toast that goes away on its own, or as soon as you tap it. */
 export function useDeckToast() {
@@ -10,7 +10,7 @@ export function useDeckToast() {
       return undefined;
     }
 
-    const timer = setTimeout(() => setMessage(null), TOAST_AUTO_HIDE_MS);
+    const timer = setTimeout(() => setMessage(null), duration.toastHold);
     return () => clearTimeout(timer);
   }, [message]);
 

@@ -10,7 +10,6 @@ import {
 import { Loader } from '@/components/feedback';
 import { healthCategoryName } from '@/constants/health-categories';
 import { apiClient } from '@/lib/api';
-import { tipQuoteFontFamily } from '@/lib/fonts';
 import { goBackOrHome } from '@/lib/go-back';
 import { type Theme, useThemedStyles } from '@/theme';
 import type { HealthTip } from './constants/health-tips';
@@ -158,13 +157,12 @@ const createStyles = (theme: Theme) =>
     },
     eyebrow: {
       color: theme.colors.accent,
-      fontSize: 13,
+      fontSize: fontSize.meta,
       fontWeight: fontWeight.medium,
     },
     quote: {
       color: theme.colors.text,
-      fontFamily: tipQuoteFontFamily,
-      fontSize: 27,
+      fontSize: fontSize.sheetTitle,
       lineHeight: 33,
       marginTop: 12,
     },
@@ -196,13 +194,12 @@ const createStyles = (theme: Theme) =>
     },
     rowQuote: {
       color: theme.colors.text,
-      fontFamily: tipQuoteFontFamily,
-      fontSize: 19,
+      fontSize: fontSize.lg,
       lineHeight: 25,
     },
     when: {
       color: theme.colors.muted,
-      fontSize: 12.5,
+      fontSize: fontSize.meta,
       marginTop: 5,
     },
   });

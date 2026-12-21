@@ -93,7 +93,7 @@ const createStyles = (theme: Theme) =>
     unit: {
       flexShrink: 1,
       color: theme.deckCards.subtext,
-      fontSize: 15,
+      fontSize: fontSize.row,
     },
     line: {
       color: theme.deckCards.subtext,

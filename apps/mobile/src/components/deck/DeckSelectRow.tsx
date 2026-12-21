@@ -1,4 +1,4 @@
-import { fontWeight, spacing } from '@product/brand';
+import { fontSize, fontWeight, spacing } from '@product/brand';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Glyph } from '@/components/icons';
@@ -86,12 +86,12 @@ const createStyles = (theme: Theme) =>
     },
     title: {
       color: theme.colors.text,
-      fontSize: 15,
+      fontSize: fontSize.row,
       fontWeight: fontWeight.medium,
     },
     meta: {
       color: theme.colors.muted,
-      fontSize: 13,
+      fontSize: fontSize.meta,
       lineHeight: 18,
       marginTop: 2,
     },

@@ -1,8 +1,10 @@
+import { BEAT_MS, duration } from '@product/brand';
+
 /**
  * Cross-fade out of the native splash, covering the handoff frame. iOS only —
  * Android cuts, which is unnoticeable because the icon does not move across it.
  */
-export const NATIVE_SPLASH_FADE_MS = 220;
+export const NATIVE_SPLASH_FADE_MS = duration.nativeFade;
 
 /**
  * The splash fails open: this long after the native splash hides it leaves
@@ -12,10 +14,10 @@ export const NATIVE_SPLASH_FADE_MS = 220;
 export const SPLASH_MAX_HOLD_MS = 4000;
 
 /** With Reduce Motion the finished icon simply fades out over this. */
-export const SPLASH_EXIT_FADE_MS = 220;
+export const SPLASH_EXIT_FADE_MS = duration.nativeFade;
 
 /** Every beat of the strike and the burst is a fraction of this one tempo. */
-export const SPLASH_BEAT_MS = 60000 / 128;
+export const SPLASH_BEAT_MS = BEAT_MS;
 
 /** When each part of the strike lands, in beats after the native splash hides. */
 export const SPLASH_STRIKE_BEATS = {

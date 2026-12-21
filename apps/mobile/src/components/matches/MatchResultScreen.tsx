@@ -3,6 +3,7 @@ import { fontSize, fontWeight, spacing } from '@product/brand';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { InsetField } from '@/components/forms';
 import { Confetti } from '@/components/celebration';
 import { playMilestoneHaptic } from '@/lib/haptics';
 import { playSound } from '@/lib/sound';
@@ -24,11 +25,7 @@ import {
   DeckSheetModal,
 } from '@/components/deck';
 import { ScreenLoader } from '@/components/feedback';
-import { TextField } from '@/components/forms/TextField';
-import {
-  SHARE_POSTER_HEIGHT,
-  SHARE_POSTER_WIDTH,
-} from '@/components/challenges/SharePosterCard';
+import { SHARE_POSTER_HEIGHT, SHARE_POSTER_WIDTH } from '@/components/challenges/SharePosterCard';
 import { ProfilePhotoPreviewModal } from '@/components/profile/ProfilePhotoPreviewModal';
 import {
   fitShareCard,
@@ -294,10 +291,10 @@ function ResultMoment({ board, onClose }: { board: MatchBoard; onClose: () => vo
         title={RESULT_COPY.nameAndSaveCrew}
         visible={isNameCrewOpen}
       >
-        <TextField
+        <InsetField
+          label={RESULT_COPY.crewNamePlaceholder}
           maxLength={CREW_NAME_MAX}
           onChangeText={setCrewName}
-          placeholder={RESULT_COPY.crewNamePlaceholder}
           testID="match-name-crew-input"
           value={crewName}
         />
@@ -356,9 +353,7 @@ function HonorSlidePreview({
     );
   }
   if (slide.type === 'board') {
-    return (
-      <GroupHonorsBoardCard board={board} corners={corners} height={height} width={width} />
-    );
+    return <GroupHonorsBoardCard board={board} corners={corners} height={height} width={width} />;
   }
   return (
     <GroupRecapCard
@@ -441,7 +436,7 @@ const createStyles = (theme: Theme) =>
     },
     lengthLine: {
       color: theme.colors.muted,
-      fontSize: 14.5,
+      fontSize: fontSize.row,
     },
     headline: {
       color: theme.colors.text,
@@ -484,7 +479,7 @@ const createStyles = (theme: Theme) =>
     },
     swipeHint: {
       color: theme.colors.muted,
-      fontSize: 12,
+      fontSize: fontSize.xs,
       textAlign: 'center',
       marginTop: 8,
     },

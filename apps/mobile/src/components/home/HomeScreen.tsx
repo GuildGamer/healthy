@@ -1,5 +1,5 @@
 import type { TodayChallenge } from '@product/client';
-import { fontWeight, spacing } from '@product/brand';
+import { fontSize, fontWeight, spacing } from '@product/brand';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -168,9 +168,7 @@ function TodayBody({
     );
   }
 
-  return (
-    <DeckSection focus={focus} onGroupToast={onGroupToast} today={today} weekday={weekday} />
-  );
+  return <DeckSection focus={focus} onGroupToast={onGroupToast} today={today} weekday={weekday} />;
 }
 
 function DeckSection({
@@ -375,7 +373,7 @@ const createStyles = (theme: Theme) =>
     },
     sentence: {
       color: theme.colors.text,
-      fontSize: 15,
+      fontSize: fontSize.row,
       lineHeight: 21,
       paddingHorizontal: spacing.xs,
     },
@@ -391,7 +389,7 @@ const createStyles = (theme: Theme) =>
     membershipText: {
       flex: 1,
       color: theme.colors.muted,
-      fontSize: 13,
+      fontSize: fontSize.meta,
     },
     membershipLink: {
       color: theme.colors.text,

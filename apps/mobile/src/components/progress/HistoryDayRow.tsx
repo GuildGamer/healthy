@@ -1,3 +1,4 @@
+import { fontSize } from '@product/brand';
 import type { ProgressDay } from '@product/client';
 import { useRouter } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
@@ -80,7 +81,7 @@ const createStyles = (theme: Theme) =>
     detail: {
       flexShrink: 1,
       color: theme.colors.muted,
-      fontSize: 13,
+      fontSize: fontSize.meta,
       marginLeft: 6,
     },
   });

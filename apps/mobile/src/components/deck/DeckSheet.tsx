@@ -1,4 +1,4 @@
-import { spacing } from '@product/brand';
+import { duration, spacing } from '@product/brand';
 import { type ReactNode, useEffect, useRef } from 'react';
 import {
   Animated,
@@ -9,6 +9,7 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { NoticeRevealProvider } from '@/components/forms/notice-reveal';
 import { KEYBOARD_AVOIDING_BEHAVIOR } from '@/lib/keyboard-avoiding';
 import { useReduceMotion } from '@/lib/use-reduce-motion';
 import { type Theme, useThemedStyles } from '@/theme';
@@ -18,7 +19,7 @@ import { DeckSheetTitle } from './DeckSheetText';
 import { useSheetDragToDismiss } from './useSheetDragToDismiss';
 
 const SHEET_ENTRY_OFFSET = 480;
-const SHEET_ENTRY_MS = 260;
+const SHEET_ENTRY_MS = duration.sheetIn;
 /** Dimmed page left showing above a full sheet, so it still reads as a sheet you can dismiss. */
 const SHEET_TOP_CLEARANCE = 24;
 const SHEET_SIDE_PADDING = 22;
@@ -40,16 +41,11 @@ interface DeckSheetProps {
 }
 
 /** Slides up over Today for an act that needs a few numbers, and goes away when saved. */
-export function DeckSheet({
-  onDismiss,
-  children,
-  footer = null,
-  title,
-  testID,
-}: DeckSheetProps) {
+export function DeckSheet({ onDismiss, children, footer = null, title, testID }: DeckSheetProps) {
   const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
   const isReduceMotionEnabled = useReduceMotion();
+  const scrollRef = useRef<ScrollView>(null);
   const entry = useRef(new Animated.Value(isReduceMotionEnabled ? 0 : SHEET_ENTRY_OFFSET)).current;
   const drag = useSheetDragToDismiss({ onDismiss, isReduceMotionEnabled });
   const translateY = useRef(Animated.add(entry, drag.dragY)).current;
@@ -93,11 +89,7 @@ export function DeckSheet({
         ]}
         testID={testID}
       >
-        <View
-          {...drag.panHandlers}
-          style={styles.header}
-          testID="deck-sheet-header"
-        >
+        <View {...drag.panHandlers} style={styles.header} testID="deck-sheet-header">
           <View style={styles.grabber} />
           {title ? <DeckSheetTitle>{title}</DeckSheetTitle> : null}
         </View>
@@ -107,10 +99,11 @@ export function DeckSheet({
             bounces={false}
             contentContainerStyle={styles.content}
             keyboardShouldPersistTaps="handled"
+            ref={scrollRef}
             style={styles.body}
             testID="deck-sheet-content"
           >
-            {children}
+            <NoticeRevealProvider scrollRef={scrollRef}>{children}</NoticeRevealProvider>
           </ScrollView>
         </FooterSlotProvider>
         {footer ? (

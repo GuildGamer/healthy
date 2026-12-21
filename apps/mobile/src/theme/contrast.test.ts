@@ -1,0 +1,65 @@
+import {
+  darkColors,
+  darkDeckCards,
+  lightColors,
+  lightDeckCards,
+  type BrandColors,
+  type DeckCardColors,
+} from '@product/brand';
+
+/** WCAG relative luminance of a #rrggbb colour. */
+function luminance(hex: string): number {
+  const channel = (start: number): number => {
+    const value = parseInt(hex.slice(start, start + 2), 16) / 255;
+    return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5);
+}
+
+function contrast(foreground: string, background: string): number {
+  const lighter = Math.max(luminance(foreground), luminance(background));
+  const darker = Math.min(luminance(foreground), luminance(background));
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+const TEXT = 4.5;
+
+/** Activity tones on their own night fill, set as eyebrows and numerals. */
+const NIGHT_TONES: (keyof DeckCardColors['tones'] & keyof DeckCardColors)[] = [
+  'walk',
+  'strength',
+  'gym',
+  'mobility',
+];
+
+describe.each<[string, BrandColors, DeckCardColors]>([
+  ['Beatset night', darkColors, darkDeckCards],
+  ['Clinic white', lightColors, lightDeckCards],
+])('%s text contrast', (_mode, colors, deckCards) => {
+  it.each(['text', 'muted', 'accent', 'danger'] as const)(
+    '%s reads on the page and on surface',
+    (key) => {
+      expect(contrast(colors[key], colors.background)).toBeGreaterThanOrEqual(TEXT);
+      expect(contrast(colors[key], colors.surface)).toBeGreaterThanOrEqual(TEXT);
+    },
+  );
+
+  it('labels read on the primary button and on an accent fill', () => {
+    expect(contrast(colors.onPrimary, colors.primary)).toBeGreaterThanOrEqual(TEXT);
+    expect(contrast(colors.onAccent, colors.accent)).toBeGreaterThanOrEqual(TEXT);
+  });
+
+  it('notice text reads on its fill', () => {
+    expect(contrast(colors.text, colors.dangerSurface)).toBeGreaterThanOrEqual(TEXT);
+    expect(contrast(colors.text, colors.warningSurface)).toBeGreaterThanOrEqual(TEXT);
+    expect(contrast(colors.text, colors.surfaceRaised)).toBeGreaterThanOrEqual(TEXT);
+  });
+
+  it.each(NIGHT_TONES)('the %s tone reads on its card', (activity) => {
+    expect(contrast(deckCards.tones[activity], deckCards[activity])).toBeGreaterThanOrEqual(TEXT);
+  });
+
+  it('the streak tone reads on the streak card', () => {
+    expect(contrast(deckCards.streakTone, deckCards.streak)).toBeGreaterThanOrEqual(TEXT);
+  });
+});

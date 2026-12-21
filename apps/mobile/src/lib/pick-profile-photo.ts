@@ -6,11 +6,11 @@ import { PROFILE_PHOTO_EDGE_PX, renderProfilePhoto } from './render-profile-phot
 export const PHOTO_PERMISSION_MESSAGE = 'Allow photos so you can set a profile picture.';
 export const CAMERA_PERMISSION_MESSAGE = 'Allow the camera so you can take a profile picture.';
 export const SIMULATOR_CAMERA_MESSAGE = 'The camera only works on a physical phone.';
-export const PHOTO_MISSING_MESSAGE = 'We could not keep that photo. Choose another and try again.';
+export const PHOTO_MISSING_MESSAGE = 'Couldn’t keep that photo. Choose another and try again.';
 export const PHOTO_TOO_LARGE_MESSAGE = 'That photo is too large to save. Try a different one.';
 export const PHOTO_PICK_FAILED_MESSAGE =
-  'We could not open your photos. Check permissions and try again.';
-export const PHOTO_SAVE_FAILED_MESSAGE = 'We could not save that photo. Try again.';
+  'Couldn’t open your photos. Check permissions and try again.';
+export const PHOTO_SAVE_FAILED_MESSAGE = 'Couldn’t save that photo. Try again.';
 
 /**
  * Backstop after the avatar resize. The API stores the bytes in object storage

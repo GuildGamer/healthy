@@ -1,5 +1,5 @@
 import type { CatalogChallenge } from '@product/client';
-import { fontWeight, radii, spacing } from '@product/brand';
+import { fontSize, fontWeight, radii, spacing } from '@product/brand';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Glyph } from '@/components/icons';
 import { type Theme, useTheme, useThemedStyles, withAlpha } from '@/theme';
@@ -154,7 +154,7 @@ const createStyles = (theme: Theme) =>
     title: {
       flexShrink: 1,
       color: theme.colors.text,
-      fontSize: 15,
+      fontSize: fontSize.row,
       fontWeight: fontWeight.medium,
     },
     mutedTitle: {
@@ -167,13 +167,13 @@ const createStyles = (theme: Theme) =>
       overflow: 'hidden',
       paddingHorizontal: 6,
       paddingVertical: 2,
-      fontSize: 10.5,
+      fontSize: fontSize.xxs,
       fontWeight: fontWeight.semibold,
       letterSpacing: 0.5,
     },
     meta: {
       color: theme.colors.muted,
-      fontSize: 13,
+      fontSize: fontSize.meta,
       marginTop: 2,
     },
     stateDot: {

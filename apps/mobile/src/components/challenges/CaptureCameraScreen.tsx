@@ -334,7 +334,7 @@ const createStyles = (theme: Theme) =>
     },
     hint: {
       color: theme.camera.text,
-      fontSize: 15.5,
+      fontSize: fontSize.row,
       fontWeight: fontWeight.medium,
       lineHeight: 22,
       textAlign: 'center',

@@ -87,7 +87,7 @@ export function LoginEmailScreen({
       <FrontDoorTitle title="Log in" />
       {notice ? <FieldNote>{notice}</FieldNote> : null}
       {failure === 'connection' ? (
-        <InlineNotice icon="offline" message={CONNECTION_FAILED_MESSAGE} tone="error" />
+        <InlineNotice icon="offline" message={CONNECTION_FAILED_MESSAGE} tone="quiet" />
       ) : null}
       <InsetField
         autoCapitalize="none"

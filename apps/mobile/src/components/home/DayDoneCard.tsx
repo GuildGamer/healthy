@@ -2,12 +2,7 @@ import { fontSize, fontWeight, radii, spacing } from '@product/brand';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
-import {
-  Confetti,
-  RollingNumber,
-  useCountUp,
-  usePop,
-} from '@/components/celebration';
+import { Confetti, RollingNumber, useCountUp, usePop } from '@/components/celebration';
 import { DeckButton, DeckCardFrame, DeckEyebrow } from '@/components/deck';
 import type { HealthTip } from '@/components/tips';
 import { playMilestoneHaptic } from '@/lib/haptics';
@@ -59,9 +54,7 @@ export function DayDoneCard({
   const streakAtDayStart = Math.max(0, streakDays - 1);
   const streakPopStyle = usePop(streakDays > streakAtDayStart ? 1 : 0);
 
-  const [rankDisplay, setRankDisplay] = useState(
-    weeklyRankAtDayStart ?? weeklyRank ?? 0,
-  );
+  const [rankDisplay, setRankDisplay] = useState(weeklyRankAtDayStart ?? weeklyRank ?? 0);
   const [cardOrigin, setCardOrigin] = useState({ x: 0, y: 0 });
 
   useEffect(() => {
@@ -147,7 +140,9 @@ export function DayDoneCard({
             <EarnedTile
               label={weeklyRankLabel(weeklyRank, weeklyRankAtDayStart)}
               testID="home-day-done-rank"
-              value={<RollingNumber format={ordinal} style={styles.tileValue} value={rankDisplay} />}
+              value={
+                <RollingNumber format={ordinal} style={styles.tileValue} value={rankDisplay} />
+              }
             />
           ) : null}
         </View>
@@ -203,7 +198,7 @@ const createStyles = (theme: Theme) =>
     },
     sub: {
       color: theme.colors.muted,
-      fontSize: 15,
+      fontSize: fontSize.row,
       marginTop: spacing.sm,
     },
     streakMilestone: {
@@ -231,7 +226,7 @@ const createStyles = (theme: Theme) =>
     },
     tileValue: {
       color: theme.colors.text,
-      fontSize: 26,
+      fontSize: fontSize.sheetTitle,
       fontWeight: fontWeight.semibold,
       letterSpacing: -0.5,
     },
@@ -255,7 +250,7 @@ const createStyles = (theme: Theme) =>
     },
     tomorrowText: {
       color: theme.colors.text,
-      fontSize: 15,
+      fontSize: fontSize.row,
       lineHeight: 21,
       marginTop: 6,
     },

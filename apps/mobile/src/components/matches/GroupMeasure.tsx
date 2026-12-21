@@ -1,4 +1,4 @@
-import { fontWeight } from '@product/brand';
+import { fontSize, fontWeight } from '@product/brand';
 import { StyleSheet, Text, View } from 'react-native';
 import { type Theme, useThemedStyles } from '@/theme';
 
@@ -52,11 +52,11 @@ const createStyles = (theme: Theme) =>
     unit: {
       flexShrink: 1,
       color: theme.deckCards.subtext,
-      fontSize: 15,
+      fontSize: fontSize.row,
     },
     caption: {
       color: theme.deckCards.subtext,
-      fontSize: 13,
+      fontSize: fontSize.meta,
       fontWeight: fontWeight.medium,
     },
   });

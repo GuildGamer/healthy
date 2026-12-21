@@ -69,7 +69,7 @@ const createStyles = (theme: Theme) =>
       maxWidth: 280,
       marginTop: spacing.sm,
       color: theme.colors.muted,
-      fontSize: 14.5,
+      fontSize: fontSize.row,
       lineHeight: 21,
       textAlign: 'center',
     },

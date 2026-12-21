@@ -2,10 +2,9 @@ import type { ChallengeEvidence } from '@product/client';
 import { compressEvidencePhotoForUpload } from './compress-evidence-photo';
 import { renderSharePreviewPhoto } from './render-share-preview-photo';
 
-export const CAMERA_FAILED_MESSAGE =
-  'We could not open the camera. Check permissions and try again.';
+export const CAMERA_FAILED_MESSAGE = 'Couldn’t open the camera. Check permissions and try again.';
 export const SIMULATOR_CAMERA_MESSAGE = 'The camera only works on a physical phone.';
-export const PHOTO_MISSING_MESSAGE = 'We could not keep that photo. Take another and try again.';
+export const PHOTO_MISSING_MESSAGE = 'Couldn’t keep that photo. Take another and try again.';
 export const PHOTO_TOO_LARGE_MESSAGE =
   'That photo is too large to upload. Move closer and try again.';
 

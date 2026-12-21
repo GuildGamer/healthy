@@ -53,12 +53,7 @@ export function RemindersIntroScreen({ onAnswered }: { onAnswered: () => void })
       testID="reminders-intro"
     >
       <View style={styles.centre}>
-        <View
-          style={[
-            styles.bellArt,
-            { backgroundColor: withAlpha(colors.accent, 0.14) },
-          ]}
-        >
+        <View style={[styles.bellArt, { backgroundColor: withAlpha(colors.accent, 0.14) }]}>
           <Glyph color={colors.accent} name="bell" size={40} strokeWidth={2} />
         </View>
         <FrontDoorTitle
@@ -74,7 +69,7 @@ export function RemindersIntroScreen({ onAnswered }: { onAnswered: () => void })
         ) : null}
       </View>
       {answer.hasFailed ? (
-        <InlineNotice icon="offline" message={CONNECTION_FAILED_MESSAGE} tone="error" />
+        <InlineNotice icon="offline" message={CONNECTION_FAILED_MESSAGE} tone="quiet" />
       ) : null}
     </FrontDoorLayout>
   );

@@ -120,12 +120,12 @@ const createStyles = (theme: Theme) =>
     },
     title: {
       color: theme.colors.text,
-      fontSize: 15,
+      fontSize: fontSize.row,
       fontWeight: fontWeight.medium,
     },
     meta: {
       color: theme.colors.muted,
-      fontSize: 13,
+      fontSize: fontSize.meta,
       marginTop: 2,
     },
     side: {
@@ -138,7 +138,7 @@ const createStyles = (theme: Theme) =>
     },
     honor: {
       color: theme.colors.accent,
-      fontSize: 12,
+      fontSize: fontSize.xs,
       fontWeight: fontWeight.medium,
       marginTop: 2,
     },

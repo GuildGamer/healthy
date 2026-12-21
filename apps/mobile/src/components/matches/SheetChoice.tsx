@@ -133,7 +133,7 @@ const createStyles = (theme: Theme) =>
     },
     hint: {
       color: theme.colors.muted,
-      fontSize: 13.5,
+      fontSize: fontSize.meta,
       lineHeight: 18,
       marginTop: 3,
     },
@@ -151,12 +151,12 @@ const createStyles = (theme: Theme) =>
     },
     tileTitle: {
       color: theme.colors.text,
-      fontSize: 22,
+      fontSize: fontSize.xl,
       fontWeight: fontWeight.semibold,
       letterSpacing: -0.4,
     },
     tileHint: {
       color: theme.colors.muted,
-      fontSize: 12.5,
+      fontSize: fontSize.meta,
     },
   });

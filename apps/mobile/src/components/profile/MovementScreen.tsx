@@ -36,13 +36,13 @@ export function MovementScreen() {
           Count walks and sleep for you.
         </Text>
         <Text style={styles.sub}>
-          Allow motion, location, workouts, and sleep so this phone can count steps, offer walks
-          you already tracked elsewhere, and show last night’s sleep from Apple Health or Health
+          Allow motion, location, workouts, and sleep so this phone can count steps, offer walks you
+          already tracked elsewhere, and show last night’s sleep from Apple Health or Health
           Connect.
         </Text>
       </View>
       {healthLink.errorMessage ? (
-        <InlineNotice icon="offline" message={healthLink.errorMessage} tone="error" />
+        <InlineNotice icon="alert" message={healthLink.errorMessage} tone="error" />
       ) : null}
       <SettingsSectionTitle>What we read</SettingsSectionTitle>
       <SettingsGroup isSpaced={false}>
@@ -136,14 +136,14 @@ const createStyles = (theme: Theme) =>
       maxWidth: 300,
       marginTop: spacing.sm,
       color: theme.colors.muted,
-      fontSize: 14.5,
+      fontSize: fontSize.row,
       lineHeight: 21,
       textAlign: 'center',
     },
     read: {
       paddingVertical: 12,
       color: theme.colors.muted,
-      fontSize: 13,
+      fontSize: fontSize.meta,
       lineHeight: 18,
     },
   });

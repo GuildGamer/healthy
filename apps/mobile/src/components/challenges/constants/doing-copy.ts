@@ -3,7 +3,6 @@ import type { GlucoseContext } from '@product/client';
 export const SAVE_OFFLINE_MESSAGE =
   'That didn’t save. Your numbers are still here, so try again when you’re back online.';
 export const SAVE_FAILED_MESSAGE = 'That didn’t save. Your numbers are still here, so try again.';
-export const SAVE_QUEUED_OFFLINE_MESSAGE = 'We’ll save this set when you’re back online.';
 export const SAVE_RETRY_LABEL = 'Try again';
 export const NOT_ON_TODAY = 'This challenge isn’t on today’s list.';
 
@@ -59,8 +58,8 @@ export const PHOTO_CHECK_COPY = {
   why: 'We check a reading now and then, so the board stays fair.',
   checkingTitle: 'Checking your photo…',
   checkingSub: 'This takes a few seconds.',
-  rejectedMonitorTitle: 'We couldn’t see the monitor.',
-  rejectedActTitle: 'We couldn’t see it in that photo.',
+  rejectedMonitorTitle: 'Couldn’t see the monitor.',
+  rejectedActTitle: 'Couldn’t see it in that photo.',
   rejectedSub: 'Your reading is still saved. Fill the frame and take another.',
   takeAnother: 'Take another',
   expiredTitle: 'Time ran out.',
@@ -133,13 +132,13 @@ export const POSE_COPY = {
   proofGettingCodeReady: 'Getting the code ready…',
   proofPostToGroup: 'Post to group',
   proofOnGroupBoard: 'On the group board',
-  proofPublishFailed: 'Could not upload the clip. Try again.',
-  proofSendFailed: 'Could not send the clip. Try again.',
+  proofPublishFailed: 'Couldn’t upload the clip. Try again.',
+  proofSendFailed: 'Couldn’t send the clip. Try again.',
   proofDiscard: 'Discard',
   proofWatch: 'Watch your proof clip',
   saveToPhotos: 'Save to Photos',
   savedToPhotos: 'Saved to Photos',
-  saveToPhotosFailed: 'Could not save to Photos.',
+  saveToPhotosFailed: 'Couldn’t save to Photos.',
   savedAnyone: 'Saved to Photos. Anyone with the code can watch.',
   savedOnlyMe: 'Saved to Photos. Only you can watch.',
   sentAnyone: 'Sent. Anyone with the code can watch.',
@@ -153,8 +152,7 @@ export const POSE_COPY = {
   proofExpired: 'This clip has expired.',
   proofNotOnPhone: 'This clip is no longer on this phone.',
   audienceSheetTitle: 'Who can watch your proof clips?',
-  audienceSheetBody:
-    'Your clip carries a code. When someone looks it up, they can watch the clip.',
+  audienceSheetBody: 'Your clip carries a code. When someone looks it up, they can watch the clip.',
   audienceAnyone: 'Anyone with the code',
   audienceOnlyMe: 'Only me',
   audienceOnlyMeSub: 'The code won’t check out for anyone else.',
@@ -189,7 +187,7 @@ export const GYM_COPY = {
   retake: 'Retake',
   usePhoto: 'Use photo',
   checking: 'Checking your photo…',
-  rejected: 'We couldn’t see you at the gym in that one. Retake it with the gym behind you.',
+  rejected: 'Couldn’t see you at the gym in that one. Retake it with the gym behind you.',
   flip: 'Flip camera',
   close: 'Close camera',
 } as const;

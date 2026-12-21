@@ -6,7 +6,7 @@ import {
   requestSleepHealthAccess,
 } from '@/lib/device-health';
 
-const HEALTH_LINK_SAVE_FAILED_MESSAGE = 'We could not save that choice. Try again.';
+const HEALTH_LINK_SAVE_FAILED_MESSAGE = 'Couldn’t save that choice. Try again.';
 
 /**
  * Asks the phone for sleep and workouts (Apple Health / Health Connect) plus

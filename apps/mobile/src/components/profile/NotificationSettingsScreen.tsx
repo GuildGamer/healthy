@@ -60,7 +60,7 @@ export function NotificationSettingsScreen() {
     >
       {isBlocked ? <PhoneNotificationsOffBanner /> : null}
       {notifications.hasFailed ? (
-        <InlineNotice icon="offline" message={SETTINGS_SAVE_FAILED_MESSAGE} tone="error" />
+        <InlineNotice icon="offline" message={SETTINGS_SAVE_FAILED_MESSAGE} tone="quiet" />
       ) : null}
 
       <SettingsSectionTitle>From your challenges</SettingsSectionTitle>

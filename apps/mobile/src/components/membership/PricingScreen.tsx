@@ -56,9 +56,9 @@ export function PricingScreen({ onClose, source = 'other' }: PricingScreenProps)
         onClose={onClose}
       >
         <InlineNotice
-          icon="offline"
-          message="Membership is not available yet. Try again soon."
-          tone="error"
+          icon="clock"
+          message="Membership isn’t available yet. Try again soon."
+          tone="quiet"
         />
       </PricingShell>
     );
@@ -121,11 +121,9 @@ function OfferView({
 
   const amountLabel = formatMembershipAmount(plan.currency, plan.amountMinor);
   const intervalUnit = MEMBERSHIP_INTERVAL_UNIT[plan.interval];
-  const ctaLabel =
-    plan.ctaLabel?.trim() || `Subscribe for ${amountLabel} ${intervalUnit}`;
+  const ctaLabel = plan.ctaLabel?.trim() || `Subscribe for ${amountLabel} ${intervalUnit}`;
   const fallbackHeadline = source === 'success' ? WIN_HEADLINE : DEFAULT_HEADLINE;
-  const showPlanChoice =
-    (isAppleCheckout || isGoogleCheckout) && offer.plans.length > 1;
+  const showPlanChoice = (isAppleCheckout || isGoogleCheckout) && offer.plans.length > 1;
 
   return (
     <PricingShell

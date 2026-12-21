@@ -70,16 +70,16 @@ const createStyles = (theme: Theme) =>
     name: {
       flex: 1,
       color: theme.colors.text,
-      fontSize: 15,
+      fontSize: fontSize.row,
     },
     points: {
       color: theme.colors.text,
-      fontSize: 15,
+      fontSize: fontSize.row,
       fontWeight: fontWeight.semibold,
     },
     gap: {
       color: theme.colors.muted,
-      fontSize: 13,
+      fontSize: fontSize.meta,
       letterSpacing: 3,
       textAlign: 'center',
       paddingVertical: 6,

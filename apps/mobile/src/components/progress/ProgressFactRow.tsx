@@ -49,7 +49,7 @@ const createStyles = (_theme: Theme) =>
       gap: spacing.xs,
     },
     value: {
-      fontSize: 22,
+      fontSize: fontSize.xl,
       fontWeight: fontWeight.semibold,
       letterSpacing: -0.4,
     },

@@ -117,7 +117,7 @@ const styles = StyleSheet.create({
     letterSpacing: -0.2,
   },
   quietLabel: {
-    fontSize: 15,
+    fontSize: fontSize.row,
     fontWeight: fontWeight.medium,
   },
 });

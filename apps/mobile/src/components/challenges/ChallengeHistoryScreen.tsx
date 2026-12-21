@@ -1,5 +1,5 @@
 import type { ChallengeHistoryEntry } from '@product/client';
-import { fontWeight, spacing } from '@product/brand';
+import { fontSize, fontWeight, spacing } from '@product/brand';
 import { useRouter } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -204,11 +204,11 @@ const createStyles = (theme: Theme) =>
     },
     day: {
       color: theme.colors.text,
-      fontSize: 15,
+      fontSize: fontSize.row,
     },
     when: {
       color: theme.colors.muted,
-      fontSize: 13,
+      fontSize: fontSize.meta,
       marginTop: 2,
     },
     values: {
@@ -216,13 +216,13 @@ const createStyles = (theme: Theme) =>
     },
     reading: {
       color: theme.colors.text,
-      fontSize: 19,
+      fontSize: fontSize.lg,
       fontWeight: fontWeight.semibold,
       letterSpacing: -0.2,
     },
     points: {
       color: theme.colors.muted,
-      fontSize: 14,
+      fontSize: fontSize.sm,
     },
     penalty: {
       color: theme.colors.danger,

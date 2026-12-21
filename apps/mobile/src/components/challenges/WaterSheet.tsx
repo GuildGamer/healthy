@@ -1,5 +1,5 @@
 import type { TodayChallenge } from '@product/client';
-import { fontWeight, spacing } from '@product/brand';
+import { fontSize, fontWeight, spacing } from '@product/brand';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { DECK_NUMERAL_SIZE, DeckRoundButton, DeckSheetTitle } from '@/components/deck';
@@ -88,7 +88,7 @@ const createStyles = (theme: Theme) =>
     },
     unit: {
       color: theme.colors.muted,
-      fontSize: 17,
+      fontSize: fontSize.callout,
       fontWeight: fontWeight.medium,
       marginTop: 6,
     },

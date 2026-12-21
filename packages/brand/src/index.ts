@@ -18,7 +18,11 @@ export interface BrandColors {
   primaryPressed: string;
   onPrimary: string;
   danger: string;
+  /** Fill of an error notice: danger at 12% over the page. Text on it stays `text`. */
+  dangerSurface: string;
   warning: string;
+  /** Fill of a warning notice: warning at 12% over the page. Text on it stays `text`. */
+  warningSurface: string;
   streak: string;
   streakCore: string;
   disabledSurface: string;
@@ -58,7 +62,9 @@ export const darkColors: BrandColors = {
   primaryPressed: '#31B87E',
   onPrimary: '#0B1220',
   danger: '#FF6B6B',
+  dangerSurface: '#281D29',
   warning: '#FB923C',
+  warningSurface: '#282123',
   /**
    * Streak flame, as its own role so celebration never rides on `warning`.
    * Deliberately darker than `warning`: against `accent` the lighter orange
@@ -81,8 +87,9 @@ export const lightColors: BrandColors = {
   border: '#E6E9EE',
   text: '#0B1220',
   muted: '#626C7C',
-  accent: '#0FA36B',
-  accentPressed: '#0C8A5A',
+  /** Deep enough to pass 4.5:1 as text on white and on the page. */
+  accent: '#0C7E52',
+  accentPressed: '#0B714A',
   accentSurface: '#E3F5EC',
   accentContainer: '#D5F0E3',
   accentContainerPressed: '#C2E8D6',
@@ -91,7 +98,9 @@ export const lightColors: BrandColors = {
   primaryPressed: '#1E2A3E',
   onPrimary: '#FFFFFF',
   danger: '#C8362B',
+  dangerSurface: '#F0DFDF',
   warning: '#9A5C0C',
+  warningSurface: '#EAE4DC',
   streak: '#C2410C',
   streakCore: '#FBBF24',
   disabledSurface: '#E4E7EC',
@@ -180,8 +189,8 @@ export const darkDeckCards: DeckCardColors = {
     bloodPressure: '#E0765C',
     walk: '#3DDC97',
     water: '#4E8FE0',
-    strength: '#8E80E8',
-    gym: '#E06AA8',
+    strength: '#998CEA',
+    gym: '#E47DB3',
     mobility: '#4EC3D0',
   },
 };
@@ -195,7 +204,7 @@ export const lightDeckCards: DeckCardColors = {
   mobility: '#FFFFFF',
   night: '#FFFFFF',
   streak: '#FFFFFF',
-  streakTone: '#C27A1A',
+  streakTone: '#9C6215',
   text: '#0B1220',
   subtext: '#626C7C',
   track: '#E6E9EE',
@@ -203,11 +212,11 @@ export const lightDeckCards: DeckCardColors = {
   shadow: 'rgba(11, 18, 32, 0.08)',
   tones: {
     bloodPressure: '#D9502F',
-    walk: '#0FA36B',
+    walk: '#0C7E52',
     water: '#2F6FE0',
     strength: '#6B4FD8',
     gym: '#C2387F',
-    mobility: '#0E8C9B',
+    mobility: '#0C7B88',
   },
 };
 
@@ -258,20 +267,45 @@ export const cameraChromePalettes: Record<ColorScheme, CameraChromeColors> = {
  */
 export const colors = darkColors;
 
-export const typography = {
-  fontFamilySans: 'Inter, system-ui, sans-serif',
-  fontFamilyDisplay: 'Fraunces, Georgia, serif',
-} as const;
-
+/**
+ * The closed text scale. Text uses the system sans; Archivo Black display
+ * numerals keep their own sizes beside the screens that set them.
+ */
 export const fontSize = {
+  /** Uppercase tags on cards and exported images. */
+  xxs: 11,
   xs: 12,
+  /** Muted meta under a row title. */
+  meta: 13,
   sm: 14,
+  /** Divider-list row titles, quiet buttons, toasts. */
+  row: 15,
   md: 16,
+  /** A value that needs more weight than a row. */
+  callout: 17,
   lg: 20,
   xl: 24,
-  xxl: 32,
+  sheetTitle: 26,
   /** Page titles on the calm screens: one per screen, never the display face. */
   headline: 30,
+  xxl: 32,
+} as const;
+
+/** Line height for each step of `fontSize`. `paragraph` is `sm` set as running text. */
+export const lineHeight = {
+  xxs: 14,
+  xs: 16,
+  meta: 18,
+  sm: 20,
+  paragraph: 21,
+  row: 21,
+  md: 22,
+  callout: 22,
+  lg: 26,
+  xl: 30,
+  sheetTitle: 30,
+  headline: 34,
+  xxl: 34,
 } as const;
 
 export const fontWeight = {
@@ -300,6 +334,8 @@ export const radii = {
 
 export type BrandRadii = typeof radii;
 export type BrandSpacing = typeof spacing;
+
+export { BEAT_MS, duration, easing, HALF_BEAT_MS } from './motion';
 
 export {
   collectEmojiGraphemes,

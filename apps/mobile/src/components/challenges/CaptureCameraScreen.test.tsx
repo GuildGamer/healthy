@@ -100,13 +100,11 @@ describe('CaptureCameraScreen', () => {
   });
 
   it('offers only Retake once a photo has not passed', async () => {
-    renderCamera({ checkError: 'We couldn’t see you at the gym in that one.' });
+    renderCamera({ checkError: 'Couldn’t see you at the gym in that one.' });
 
     fireEvent.press(screen.getByTestId('camera-shutter'));
 
-    expect(
-      await screen.findByText('We couldn’t see you at the gym in that one.'),
-    ).toBeOnTheScreen();
+    expect(await screen.findByText('Couldn’t see you at the gym in that one.')).toBeOnTheScreen();
     expect(screen.queryByTestId('camera-use-photo')).toBeNull();
   });
 });

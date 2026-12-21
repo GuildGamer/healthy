@@ -179,7 +179,7 @@ const createStyles = (theme: Theme) =>
     },
     sub: {
       color: theme.deckCards.subtext,
-      fontSize: 15,
+      fontSize: fontSize.row,
       marginTop: spacing.sm,
     },
     measure: {
@@ -197,7 +197,7 @@ const createStyles = (theme: Theme) =>
     of: {
       flexShrink: 1,
       color: theme.deckCards.subtext,
-      fontSize: 17,
+      fontSize: fontSize.callout,
       fontWeight: fontWeight.medium,
     },
     proof: {

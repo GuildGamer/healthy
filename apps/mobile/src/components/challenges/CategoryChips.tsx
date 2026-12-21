@@ -1,5 +1,5 @@
 import type { HealthCategory } from '@product/client';
-import { fontWeight, spacing } from '@product/brand';
+import { fontSize, fontWeight, spacing } from '@product/brand';
 import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 import { healthCategoryName } from '@/constants/health-categories';
 import { type Theme, useThemedStyles } from '@/theme';
@@ -74,7 +74,7 @@ const createStyles = (theme: Theme) =>
     },
     label: {
       color: theme.colors.muted,
-      fontSize: 13.5,
+      fontSize: fontSize.meta,
       fontWeight: fontWeight.medium,
     },
     selectedLabel: {

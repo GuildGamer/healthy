@@ -1,5 +1,5 @@
 import type { CountryCode } from '@product/contract/country-code';
-import { fontWeight, spacing } from '@product/brand';
+import { fontSize, fontWeight, spacing } from '@product/brand';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -37,7 +37,7 @@ export function AccountScreen() {
       title="Account"
     >
       {country.hasFailed ? (
-        <InlineNotice icon="offline" message={SETTINGS_SAVE_FAILED_MESSAGE} tone="error" />
+        <InlineNotice icon="offline" message={SETTINGS_SAVE_FAILED_MESSAGE} tone="quiet" />
       ) : null}
       <SettingsGroup>
         <SettingsLinkRow
@@ -153,7 +153,7 @@ const createStyles = (theme: Theme) =>
     },
     deleteAccountLabel: {
       color: theme.colors.danger,
-      fontSize: 15.5,
+      fontSize: fontSize.row,
       fontWeight: fontWeight.medium,
     },
   });

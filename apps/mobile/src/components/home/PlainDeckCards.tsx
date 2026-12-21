@@ -104,7 +104,7 @@ const createStyles = (theme: Theme) =>
     },
     body: {
       color: theme.colors.muted,
-      fontSize: 15,
+      fontSize: fontSize.row,
       lineHeight: 22,
       marginTop: 12,
     },

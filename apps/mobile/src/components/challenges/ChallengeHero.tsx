@@ -1,5 +1,5 @@
 import type { CatalogChallenge } from '@product/client';
-import { fontWeight, spacing } from '@product/brand';
+import { fontSize, fontWeight, spacing } from '@product/brand';
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { DeckEyebrow } from '@/components/deck';
@@ -94,6 +94,6 @@ const createStyles = (theme: Theme) =>
     proofLine: {
       flexShrink: 1,
       color: theme.deckCards.subtext,
-      fontSize: 13.5,
+      fontSize: fontSize.meta,
     },
   });

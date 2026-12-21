@@ -1,4 +1,4 @@
-import { fontWeight, radii, spacing } from '@product/brand';
+import { fontSize, fontWeight, radii, spacing } from '@product/brand';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { type Theme, useThemedStyles } from '@/theme';
 import { DeckSheetModal } from './DeckSheetModal';
@@ -108,13 +108,13 @@ const createStyles = (theme: Theme) =>
     },
     title: {
       color: theme.colors.text,
-      fontSize: 15,
+      fontSize: fontSize.row,
       fontWeight: fontWeight.semibold,
       textAlign: 'center',
     },
     body: {
       color: theme.colors.muted,
-      fontSize: 13.5,
+      fontSize: fontSize.meta,
       lineHeight: 19,
       textAlign: 'center',
     },
@@ -132,7 +132,7 @@ const createStyles = (theme: Theme) =>
     },
     label: {
       color: theme.colors.text,
-      fontSize: 17,
+      fontSize: fontSize.callout,
       fontWeight: fontWeight.medium,
     },
     danger: {

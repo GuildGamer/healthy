@@ -1,4 +1,4 @@
-import { fontWeight, spacing } from '@product/brand';
+import { fontSize, fontWeight, spacing } from '@product/brand';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { DeckButton, DeckSheetModal, DeckSheetSub } from '@/components/deck';
@@ -79,13 +79,13 @@ const createStyles = (theme: Theme) =>
     },
     choiceLabel: {
       color: theme.colors.text,
-      fontSize: 22,
+      fontSize: fontSize.xl,
       fontWeight: fontWeight.semibold,
       letterSpacing: -0.4,
     },
     choiceMeta: {
       color: theme.colors.muted,
-      fontSize: 12.5,
+      fontSize: fontSize.meta,
       marginTop: 2,
     },
     action: {

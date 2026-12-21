@@ -29,7 +29,7 @@ export function useAppleMembership({ onSynced }: UseAppleMembershipOptions) {
   const syncPurchase = useCallback(async (purchase: Purchase) => {
     const signedTransactionInfo = signedTransactionInfoFromPurchase(purchase);
     if (!signedTransactionInfo) {
-      setError('We could not confirm this Apple purchase');
+      setError('Couldn’t confirm this Apple purchase');
       return;
     }
 
@@ -42,7 +42,7 @@ export function useAppleMembership({ onSynced }: UseAppleMembershipOptions) {
       setError(
         messageFromPurchaseError(
           caught,
-          'We could not confirm this Apple purchase. Try Restore purchases.',
+          'Couldn’t confirm this Apple purchase. Try Restore purchases.',
         ),
       );
     }
@@ -68,7 +68,7 @@ export function useAppleMembership({ onSynced }: UseAppleMembershipOptions) {
       setError(
         messageFromPurchaseError(
           purchaseError,
-          'We could not complete this Apple purchase. Try Restore purchases.',
+          'Couldn’t complete this Apple purchase. Try Restore purchases.',
         ),
       );
     },
@@ -110,7 +110,7 @@ export function useAppleMembership({ onSynced }: UseAppleMembershipOptions) {
         setError(
           messageFromPurchaseError(
             caught,
-            'We could not start this Apple purchase. Try Restore purchases.',
+            'Couldn’t start this Apple purchase. Try Restore purchases.',
           ),
         );
       } finally {
@@ -133,7 +133,7 @@ export function useAppleMembership({ onSynced }: UseAppleMembershipOptions) {
 
       await syncPurchase(latest);
     } catch (caught) {
-      setError(messageFromPurchaseError(caught, 'We could not restore this Apple purchase'));
+      setError(messageFromPurchaseError(caught, 'Couldn’t restore this Apple purchase'));
     } finally {
       setBusy(false);
     }

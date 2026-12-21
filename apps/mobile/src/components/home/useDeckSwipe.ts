@@ -1,3 +1,4 @@
+import { duration } from '@product/brand';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Gesture } from 'react-native-gesture-handler';
 import {
@@ -17,7 +18,7 @@ import { createPendingDeal } from './pending-deal';
 const DRAG_START_OFFSET = 10;
 const SCROLL_TAKEOVER_OFFSET = 14;
 /** Settles in about a third of a second with no bounce, carrying the finger's speed. */
-const DEAL_SPRING: WithSpringConfig = { duration: 350, dampingRatio: 0.95 };
+const DEAL_SPRING: WithSpringConfig = { duration: duration.deal, dampingRatio: 0.95 };
 /** A dealt card leaves past the screen edge, tilt and all. */
 const OFFSCREEN_RATIO = 1.2;
 /**
@@ -99,7 +100,18 @@ export function useDeckSwipe({
     }
 
     translateX.value = 0;
-  }, [activeIndex, bounds, cardWidth, count, isExiting, isReduceMotionEnabled, nudgeTilt, offscreen, translateX, width]);
+  }, [
+    activeIndex,
+    bounds,
+    cardWidth,
+    count,
+    isExiting,
+    isReduceMotionEnabled,
+    nudgeTilt,
+    offscreen,
+    translateX,
+    width,
+  ]);
 
   useEffect(() => {
     if (focusIndex === null) {

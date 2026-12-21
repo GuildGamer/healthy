@@ -69,7 +69,7 @@ export function VerifyEmailScreen({ email, onVerified }: VerifyEmailScreenProps)
         title="Check your email"
       />
       {leaveAccount.hasFailed ? (
-        <InlineNotice icon="offline" message={CONNECTION_FAILED_MESSAGE} tone="error" />
+        <InlineNotice icon="offline" message={CONNECTION_FAILED_MESSAGE} tone="quiet" />
       ) : null}
       <View style={styles.code}>
         <OtpInput

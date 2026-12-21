@@ -79,7 +79,7 @@ const createStyles = (theme: Theme) =>
       overflow: 'hidden',
       paddingHorizontal: spacing.sm,
       paddingVertical: 3,
-      fontSize: 11,
+      fontSize: fontSize.xxs,
       fontWeight: fontWeight.semibold,
       letterSpacing: 0.6,
     },

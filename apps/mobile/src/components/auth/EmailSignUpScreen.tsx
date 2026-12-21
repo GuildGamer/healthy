@@ -79,7 +79,7 @@ export function EmailSignUpScreen({
     >
       <FrontDoorTitle subtitle="You’ll use these to log in." title="Your email" />
       {failure === 'connection' ? (
-        <InlineNotice icon="offline" message={CONNECTION_FAILED_MESSAGE} tone="error" />
+        <InlineNotice icon="offline" message={CONNECTION_FAILED_MESSAGE} tone="quiet" />
       ) : null}
       <InsetField
         autoCapitalize="none"

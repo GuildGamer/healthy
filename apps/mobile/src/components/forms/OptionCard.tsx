@@ -1,8 +1,8 @@
-import Feather from '@expo/vector-icons/Feather';
 import { fontSize, radii, spacing } from '@product/brand';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { type Theme, useTheme, useThemedStyles } from '@/theme';
+import { Glyph } from '@/components/icons';
 
 interface OptionCardProps {
   selected: boolean;
@@ -47,7 +47,7 @@ export function OptionCard({
       </View>
 
       <View style={[styles.check, selected ? styles.checkSelected : styles.checkUnselected]}>
-        {selected ? <Feather color={colors.onAccent} name="check" size={14} /> : null}
+        {selected ? <Glyph color={colors.onAccent} name="check" size={14} /> : null}
       </View>
     </Pressable>
   );

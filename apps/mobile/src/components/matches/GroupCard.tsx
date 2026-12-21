@@ -1,4 +1,4 @@
-import { fontWeight, spacing } from '@product/brand';
+import { fontSize, fontWeight, spacing } from '@product/brand';
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { DECK_TONE_RAIL_HEIGHT, DeckEyebrow } from '@/components/deck';
@@ -83,20 +83,20 @@ const createStyles = (theme: Theme) =>
     },
     title: {
       color: theme.deckCards.text,
-      fontSize: 27,
+      fontSize: fontSize.sheetTitle,
       fontWeight: fontWeight.semibold,
       letterSpacing: -0.5,
       lineHeight: 30,
       marginTop: 12,
     },
     ruleTitle: {
-      fontSize: 24,
+      fontSize: fontSize.xl,
       lineHeight: 28,
       marginTop: 10,
     },
     line: {
       color: theme.deckCards.subtext,
-      fontSize: 14,
+      fontSize: fontSize.sm,
       lineHeight: 20,
       marginTop: spacing.sm,
     },

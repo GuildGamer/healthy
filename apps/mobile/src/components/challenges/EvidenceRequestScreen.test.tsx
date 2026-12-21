@@ -154,7 +154,7 @@ describe('EvidenceRequestScreen', () => {
 
     fireEvent.press(await screen.findByTestId('evidence-request-camera'));
 
-    expect(await screen.findByText('We couldn’t see the monitor.')).toBeOnTheScreen();
+    expect(await screen.findByText('Couldn’t see the monitor.')).toBeOnTheScreen();
     fireEvent.press(screen.getByText('Take another'));
     expect(await screen.findByText('Show us the monitor.')).toBeOnTheScreen();
   });

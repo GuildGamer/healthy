@@ -1,4 +1,4 @@
-import { fontWeight, radii, spacing } from '@product/brand';
+import { fontSize, fontWeight, radii, spacing } from '@product/brand';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Glyph, type GlyphName } from '@/components/icons';
@@ -115,7 +115,7 @@ const createStyles = (theme: Theme) =>
     },
     labelText: {
       flexShrink: 1,
-      fontSize: 15,
+      fontSize: fontSize.row,
     },
     value: {
       flexDirection: 'row',
@@ -124,7 +124,7 @@ const createStyles = (theme: Theme) =>
     },
     valueText: {
       color: theme.colors.muted,
-      fontSize: 15,
+      fontSize: fontSize.row,
     },
     tag: {
       color: theme.colors.muted,
@@ -133,7 +133,7 @@ const createStyles = (theme: Theme) =>
       overflow: 'hidden',
       paddingHorizontal: 6,
       paddingVertical: 2,
-      fontSize: 10.5,
+      fontSize: fontSize.xxs,
       fontWeight: fontWeight.semibold,
       letterSpacing: 0.5,
     },

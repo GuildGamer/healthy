@@ -69,7 +69,7 @@ const createStyles = (theme: Theme) =>
     },
     detail: {
       color: theme.colors.muted,
-      fontSize: 13,
+      fontSize: fontSize.meta,
       lineHeight: 18,
       marginTop: 2,
     },

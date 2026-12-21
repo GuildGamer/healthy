@@ -1,4 +1,4 @@
-import { fontWeight, spacing } from '@product/brand';
+import { fontSize, fontWeight, spacing } from '@product/brand';
 import { type AccessibilityActionEvent, Pressable, StyleSheet, Text } from 'react-native';
 import { Glyph } from '@/components/icons';
 import { type Theme, useTheme, useThemedStyles } from '@/theme';
@@ -75,7 +75,7 @@ const createStyles = (theme: Theme) =>
     text: {
       flexShrink: 1,
       color: theme.colors.muted,
-      fontSize: 13,
+      fontSize: fontSize.meta,
       fontWeight: fontWeight.medium,
     },
   });

@@ -56,6 +56,11 @@ diagnosis, cuff, glucose
 Em dashes (`—`) and double hyphens (`--`) in user-facing copy. Prefer a period,
 comma, or middot (`·`). Empty placeholders may stay as a single en dash (`–`).
 
+Errors follow the same voice. Say what didn’t happen, what is safe, and what
+to do next: "Couldn’t save that. Check your connection and try again." Start
+failures with "Couldn’t …", and never show an error code or a developer
+message. See `docs/design-direction.md` Feedback and errors.
+
 ### Examples
 
 | Instead of | Write |

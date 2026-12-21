@@ -68,7 +68,7 @@ export function ProfileDetailsScreen() {
         <InlineNotice icon="camera" message={photo.errorMessage} tone="error" />
       ) : null}
       {publicName.hasFailed ? (
-        <InlineNotice icon="offline" message={SETTINGS_SAVE_FAILED_MESSAGE} tone="error" />
+        <InlineNotice icon="offline" message={SETTINGS_SAVE_FAILED_MESSAGE} tone="quiet" />
       ) : null}
 
       <SettingsSectionTitle>What others see</SettingsSectionTitle>

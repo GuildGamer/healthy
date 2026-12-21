@@ -14,6 +14,6 @@ export async function saveProofToPhotos(fileUri: string): Promise<string | null>
     await MediaLibrary.saveToLibraryAsync(fileUri);
     return null;
   } catch {
-    return 'Could not save to Photos.';
+    return 'Couldn’t save to Photos.';
   }
 }

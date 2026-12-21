@@ -98,11 +98,11 @@ const createStyles = (theme: Theme) =>
     },
     stepTitle: {
       color: theme.colors.text,
-      fontSize: 14.5,
+      fontSize: fontSize.row,
     },
     stepHint: {
       color: theme.colors.muted,
-      fontSize: 13,
+      fontSize: fontSize.meta,
       marginTop: 2,
     },
     action: {

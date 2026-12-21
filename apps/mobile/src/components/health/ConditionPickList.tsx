@@ -119,7 +119,7 @@ const createStyles = (theme: Theme) =>
     },
     line: {
       color: theme.colors.muted,
-      fontSize: 13,
+      fontSize: fontSize.meta,
       marginTop: 2,
     },
     tick: {

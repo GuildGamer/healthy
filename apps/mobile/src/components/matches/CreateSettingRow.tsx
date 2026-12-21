@@ -1,4 +1,4 @@
-import { spacing } from '@product/brand';
+import { fontSize, spacing } from '@product/brand';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Glyph } from '@/components/icons';
 import { type Theme, useTheme, useThemedStyles } from '@/theme';
@@ -66,7 +66,7 @@ const createStyles = (theme: Theme) =>
     },
     label: {
       color: theme.colors.text,
-      fontSize: 15,
+      fontSize: fontSize.row,
     },
     value: {
       flexShrink: 1,
@@ -77,6 +77,6 @@ const createStyles = (theme: Theme) =>
     valueText: {
       flexShrink: 1,
       color: theme.colors.muted,
-      fontSize: 15,
+      fontSize: fontSize.row,
     },
   });

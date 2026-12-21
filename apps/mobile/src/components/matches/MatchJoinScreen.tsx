@@ -1,5 +1,5 @@
 import type { MatchPreview } from '@product/client';
-import { fontWeight, spacing } from '@product/brand';
+import { fontSize, fontWeight, spacing } from '@product/brand';
 import { matchTimeLeft } from '@product/contract/match-board';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Redirect, useRouter } from 'expo-router';
@@ -222,7 +222,7 @@ const createStyles = (theme: Theme) =>
     },
     hostLine: {
       color: theme.colors.text,
-      fontSize: 19,
+      fontSize: fontSize.lg,
       fontWeight: fontWeight.semibold,
       marginTop: 12,
     },
@@ -234,18 +234,18 @@ const createStyles = (theme: Theme) =>
     },
     seatsText: {
       color: theme.deckCards.subtext,
-      fontSize: 14,
+      fontSize: fontSize.sm,
     },
     privacy: {
       color: theme.colors.muted,
-      fontSize: 14.5,
+      fontSize: fontSize.row,
       lineHeight: 21,
       marginTop: 14,
       textAlign: 'center',
     },
     autoJoinLine: {
       color: theme.colors.muted,
-      fontSize: 15,
+      fontSize: fontSize.row,
       marginTop: spacing.md,
       textAlign: 'center',
     },

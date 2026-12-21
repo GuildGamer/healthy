@@ -157,7 +157,7 @@ describe('LogEvidenceScreen', () => {
 
     expect(
       await screen.findByText(
-        'We couldn’t see you at the gym in that one. Retake it with the gym behind you.',
+        'Couldn’t see you at the gym in that one. Retake it with the gym behind you.',
       ),
     ).toBeOnTheScreen();
     expect(screen.getByTestId('camera-retake')).toBeOnTheScreen();
@@ -190,7 +190,7 @@ describe('LogEvidenceScreen', () => {
     expect(mockedApi.completeChallenge).toHaveBeenCalledTimes(2);
     expect(
       screen.queryByText(
-        'We couldn’t see you at the gym in that one. Retake it with the gym behind you.',
+        'Couldn’t see you at the gym in that one. Retake it with the gym behind you.',
       ),
     ).toBeNull();
   });

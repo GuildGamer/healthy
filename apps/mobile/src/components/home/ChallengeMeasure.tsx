@@ -58,7 +58,7 @@ const createStyles = (theme: Theme) =>
   StyleSheet.create({
     statusLine: {
       color: theme.deckCards.text,
-      fontSize: 30,
+      fontSize: fontSize.headline,
       fontWeight: fontWeight.semibold,
       letterSpacing: -0.6,
     },

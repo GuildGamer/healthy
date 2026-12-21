@@ -1,4 +1,4 @@
-import { fontWeight } from '@product/brand';
+import { fontSize, fontWeight } from '@product/brand';
 import { StyleSheet, Text, View } from 'react-native';
 import { Glyph } from '@/components/icons';
 import { type Theme, useTheme, useThemedStyles } from '@/theme';
@@ -62,13 +62,13 @@ const createStyles = (theme: Theme) =>
     },
     eyebrow: {
       color: theme.deckCards.hasToneRail ? theme.deckCards.tones.strength : theme.deckCards.subtext,
-      fontSize: 13,
+      fontSize: fontSize.meta,
       fontWeight: fontWeight.medium,
     },
     title: {
       marginTop: 10,
       color: theme.deckCards.text,
-      fontSize: 27,
+      fontSize: fontSize.sheetTitle,
       fontWeight: fontWeight.semibold,
       letterSpacing: -0.6,
       lineHeight: 30,
@@ -85,7 +85,7 @@ const createStyles = (theme: Theme) =>
     perkText: {
       flex: 1,
       color: theme.deckCards.text,
-      fontSize: 14.5,
+      fontSize: fontSize.row,
       lineHeight: 20,
     },
   });

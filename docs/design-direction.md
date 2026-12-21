@@ -107,6 +107,10 @@ The end goal is one deck, in its final order, on first paint.
   night and navy by day. Activity colours only mark what is still open.
 - **One primary action per screen**, in the mode's primary colour. Secondary
   actions are quieter: icon buttons, text, or tonal fills.
+- **Text passes 4.5:1** on the ground it is set on, in both modes, and so does
+  an activity tone set as an eyebrow or numeral on its card.
+  `apps/mobile/src/theme/contrast.test.ts` guards this: a new colour that
+  fails it is darkened or lightened, not exempted.
 
 ## Type
 
@@ -119,6 +123,19 @@ The end goal is one deck, in its final order, on first paint.
   with `letterSpacing: 0.6`.
 - **Display face (Archivo Black)** is rare: the wordmark, and at most one hero
   numeral on an exported image. Never on rows or screen titles.
+- **Two faces only:** the system sans and Archivo Black. No Inter, Fraunces or
+  Georgia.
+- **The scale is closed.** Text sizes come from `fontSize` in
+  `@product/brand` (11, 12, 13, 14, 15, 16, 17, 20, 24, 26, 30, 32), each with
+  its `lineHeight`. A size between steps snaps to the nearest one. Display
+  numerals and share-poster design sizes keep their own constants.
+
+## Icons
+
+One set: Beatset's glyphs (`components/icons`), a 24 grid with a 1.75 stroke.
+No Feather or Material icons. A missing icon is drawn in that style and added
+to `glyph-shapes.ts`. The one exception is the Apple and Google marks on the
+sign-in buttons, which must be the providers' own logos.
 
 ## Shapes
 
@@ -200,9 +217,8 @@ lockup in the corner, no band — it stands for the card the friend will play. S
 
 ### Retired
 
-`ChallengeShareCard` (leaf / mint billboard) and the old night + mint-band
-report slips are legacy. Live shares use the poster family. Do not extend the
-leaf card; delete when nothing imports its art.
+`ChallengeShareCard` (leaf / mint billboard) has been deleted, and the old
+night + mint-band report slips are legacy. Live shares use the poster family.
 
 ## Celebration
 
@@ -297,6 +313,38 @@ Motion primitives live in
 [`apps/mobile/src/components/celebration`](../apps/mobile/src/components/celebration).
 A new screen reuses those. It does not call `expo-haptics` or `expo-audio`
 directly, and it does not grow a one-off confetti.
+
+## Feedback and errors
+
+Put the message where the problem is, and say it once.
+
+| Where the problem is | Surface |
+|---|---|
+| One field | The field's ring turns `danger`; one `FieldError` line under it |
+| One action was refused or did not go through | `InlineNotice` just above that action (`placement="action"`) |
+| The screen cannot do its job (no connection) | `InlineNotice` under the page or sheet title; nothing loaded at all: the Load failed card in the deck's place |
+| Work in the background | `SyncStatusLine` ("1 set syncing") |
+| Something worked | The bottom deck toast, opposite mode's colours, optional Undo |
+
+- **Errors stay until they are fixed; only good news leaves by itself.** There
+  is no top toast band: it was removed because errors vanished before people
+  read them.
+- **Tones:** `error` when the person's input is wrong or the action was
+  refused; `warning` when something runs out soon; `quiet` when nothing the
+  person did was wrong, such as no connection. Notice text is always the text
+  colour; the tone is only in the glyph and the fill.
+- **Where a notice sits:** under the title on a form with a docked button
+  (the button then reads "Try again" for a connection failure); just above the
+  button when the button is in the content; under the sheet title in a sheet.
+  A page that scrolls wraps its content in `NoticeRevealProvider`, so a notice
+  at the top scrolls into view when it appears. Notices fade in over
+  `duration.fill`; with Reduce Motion they simply appear.
+- **Writing it:** what did not happen, what is safe, what to do next.
+  Failures start with "Couldn’t …"; something the person entered is "That …".
+  No "Error", "Oops", "Invalid" or codes. Store-setup and native messages are
+  for development builds only (`__DEV__`); members see plain words.
+- **The syncing dot** is the one looping motion; it stays still with Reduce
+  Motion.
 
 ## Shareable moments (CTA)
 

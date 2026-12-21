@@ -117,7 +117,7 @@ export function TwoQuickThingsScreen({
         }
       />
       {hasFailed ? (
-        <InlineNotice icon="offline" message={CONNECTION_FAILED_MESSAGE} tone="error" />
+        <InlineNotice icon="offline" message={CONNECTION_FAILED_MESSAGE} tone="quiet" />
       ) : null}
 
       {invite ? null : <Text style={styles.question}>What should others call you?</Text>}

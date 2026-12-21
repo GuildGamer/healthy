@@ -227,7 +227,7 @@ const createStyles = (theme: Theme) =>
     },
     label: {
       color: theme.colors.muted,
-      fontSize: 13,
+      fontSize: fontSize.meta,
     },
     link: {
       flexDirection: 'row',

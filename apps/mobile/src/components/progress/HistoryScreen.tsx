@@ -1,5 +1,5 @@
 import type { ProgressDays } from '@product/client';
-import { fontWeight, spacing } from '@product/brand';
+import { fontSize, fontWeight, spacing } from '@product/brand';
 import { StyleSheet, Text, View } from 'react-native';
 import { DeckNoteCard, DeckPushedPage, DeckSectionTitle } from '@/components/deck';
 import { Loader } from '@/components/feedback';
@@ -118,12 +118,12 @@ const createStyles = (theme: Theme) =>
     },
     noteTitle: {
       color: theme.colors.text,
-      fontSize: 15,
+      fontSize: fontSize.row,
       fontWeight: fontWeight.medium,
     },
     noteBody: {
       color: theme.colors.muted,
-      fontSize: 13,
+      fontSize: fontSize.meta,
       lineHeight: 18,
       marginTop: spacing.xs,
     },

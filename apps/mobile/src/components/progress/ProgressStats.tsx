@@ -1,4 +1,4 @@
-import { fontWeight, spacing } from '@product/brand';
+import { fontSize, fontWeight, spacing } from '@product/brand';
 import { StyleSheet, Text, View } from 'react-native';
 import { type Theme, useThemedStyles } from '@/theme';
 import { PROGRESS_STAT_RADIUS } from './constants/progress-layout';
@@ -53,19 +53,19 @@ const createStyles = (theme: Theme) =>
     },
     value: {
       color: theme.colors.text,
-      fontSize: 24,
+      fontSize: fontSize.xl,
       fontWeight: fontWeight.semibold,
       letterSpacing: -0.5,
     },
     aside: {
       color: theme.colors.muted,
-      fontSize: 12.5,
+      fontSize: fontSize.meta,
       fontWeight: fontWeight.medium,
       letterSpacing: 0,
     },
     label: {
       color: theme.colors.muted,
-      fontSize: 12.5,
+      fontSize: fontSize.meta,
       marginTop: spacing.xs / 2,
     },
   });
