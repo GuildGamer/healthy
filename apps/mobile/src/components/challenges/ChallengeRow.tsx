@@ -2,12 +2,14 @@ import type { CatalogChallenge } from '@product/client';
 import { fontSize, fontWeight, radii, spacing } from '@product/brand';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Glyph } from '@/components/icons';
+import { GoatLoop, isGoatActivity } from '@/components/mascot';
 import { type Theme, useTheme, useThemedStyles, withAlpha } from '@/theme';
 import type { RoutineState } from './types/routine';
 import { useChallengeTone } from './useChallengeTone';
 
 const DISC_SIZE = 38;
 const STATE_DOT_SIZE = 26;
+const GOAT_BOX_WIDTH = 54;
 
 type RowChallenge = Pick<CatalogChallenge, 'title' | 'category' | 'completionKind' | 'capture'>;
 
@@ -22,6 +24,8 @@ interface ChallengeRowProps {
   isMuted?: boolean;
   isFirst?: boolean;
   accessibilityHint?: string;
+  /** Show the goat doing the activity in place of the mark, where the challenge has one. */
+  showGoat?: boolean;
   testID?: string;
 }
 
@@ -35,6 +39,7 @@ export function ChallengeRow({
   isMuted = false,
   isFirst = false,
   accessibilityHint,
+  showGoat = false,
   testID,
 }: ChallengeRowProps) {
   const styles = useThemedStyles(createStyles);
@@ -52,7 +57,13 @@ export function ChallengeRow({
       ]}
       testID={testID}
     >
-      <ChallengeDisc challenge={challenge} isMuted={isMuted} />
+      {showGoat && isGoatActivity(challenge.capture.metric) ? (
+        <View style={styles.goat}>
+          <GoatLoop activity={challenge.capture.metric} isPaused={isMuted} size="tile" />
+        </View>
+      ) : (
+        <ChallengeDisc challenge={challenge} isMuted={isMuted} />
+      )}
       <View style={styles.text}>
         <View style={styles.titleLine}>
           <Text numberOfLines={1} style={[styles.title, isMuted ? styles.mutedTitle : null]}>
@@ -134,6 +145,12 @@ const createStyles = (theme: Theme) =>
     },
     pressed: {
       opacity: 0.7,
+    },
+    goat: {
+      width: GOAT_BOX_WIDTH,
+      borderRadius: radii.md,
+      overflow: 'hidden',
+      backgroundColor: theme.colors.surfaceRaised,
     },
     disc: {
       width: DISC_SIZE,

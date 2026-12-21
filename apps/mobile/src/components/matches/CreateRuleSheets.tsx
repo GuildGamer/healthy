@@ -3,9 +3,11 @@ import {
   isScoringModeAllowedForMetric,
   matchScoringModeSchema,
 } from '@product/contract/match-board';
+import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { DeckButton, DeckSheetModal } from '@/components/deck';
 import type { GlyphName } from '@/components/icons';
+import { ActivityGrid, WORKOUT_GUIDE_COPY, WorkoutGuide } from '@/components/mascot';
 import { type GroupRules, scoringModeHint } from './group-rule-copy';
 import { CREATE_COPY, MATCH_MODE_LABEL } from './match-copy';
 import {
@@ -73,20 +75,15 @@ const ACTIVITY_HINT: Record<MatchActivityChoice, string> = {
   any_daily: 'Whatever each person is working on',
 };
 
-const ACTIVITY_GLYPH: Record<MatchActivityChoice, GlyphName> = {
-  walk: 'walk',
-  pushups: 'strength',
-  squats: 'strength',
-  plank: 'strength',
-  jumping_jacks: 'strength',
-  burpees: 'strength',
-  sit_ups: 'strength',
-  mountain_climbers: 'strength',
-  lunges: 'strength',
-  any_daily: 'calendar',
-};
+function activityTitle(choice: MatchActivityChoice): string {
+  return choice === MATCH_ANY_DAILY_CHOICE ? MATCH_ANY_DAILY_LABEL : MATCH_METRIC_LABEL[choice];
+}
 
-/** What counts. An open streak is only on offer when the group is won on days. */
+/**
+ * What counts. The goat shows each activity; a tap picks it and the i opens how
+ * to do it and why it helps, in the same sheet. An open streak is only on offer
+ * when the group is won on days.
+ */
 export function ActivitySheet({
   visible,
   onClose,
@@ -97,35 +94,68 @@ export function ActivitySheet({
   activityChoice: MatchActivityChoice;
   onChoose: (choice: MatchActivityChoice) => void;
 }) {
+  const [guideFor, setGuideFor] = useState<MatchActivityChoice | null>(null);
   const poseChoices: MatchActivityChoice[] = [...MATCH_POSE_METRICS];
   const choices: MatchActivityChoice[] =
     rules.scoringMode === 'days_completed'
       ? [MATCH_ANY_DAILY_CHOICE, ...poseChoices, 'walk']
       : [...poseChoices, 'walk'];
 
+  useEffect(() => {
+    if (!visible) {
+      setGuideFor(null);
+    }
+  }, [visible]);
+
+  const footer = guideFor ? (
+    <View style={styles.done}>
+      <DeckButton
+        label={WORKOUT_GUIDE_COPY.choose(activityTitle(guideFor).toLowerCase())}
+        onPress={() => {
+          onChoose(guideFor);
+          setGuideFor(null);
+        }}
+        testID="match-guide-choose"
+      />
+      <DeckButton
+        label={WORKOUT_GUIDE_COPY.back}
+        onPress={() => setGuideFor(null)}
+        testID="match-guide-back"
+        variant="quiet"
+      />
+    </View>
+  ) : (
+    <SheetDone onClose={onClose} />
+  );
+
   return (
     <DeckSheetModal
-      footer={<SheetDone onClose={onClose} />}
+      footer={footer}
       onDismiss={onClose}
       testID="match-create-activity-sheet"
-      title={CREATE_COPY.activityTitle}
+      title={guideFor ? undefined : CREATE_COPY.activityTitle}
       visible={visible}
     >
-      {choices.map((choice) => {
-        return (
-          <SheetChoice
-            glyph={ACTIVITY_GLYPH[choice]}
-            hint={ACTIVITY_HINT[choice]}
-            isSelected={activityChoice === choice}
-            key={choice}
-            onPress={() => onChoose(choice)}
-            testID={`match-metric-${choice === MATCH_ANY_DAILY_CHOICE ? 'any' : choice}`}
-            title={
-              choice === MATCH_ANY_DAILY_CHOICE ? MATCH_ANY_DAILY_LABEL : MATCH_METRIC_LABEL[choice]
-            }
-          />
-        );
-      })}
+      {guideFor ? (
+        <WorkoutGuide
+          activity={guideFor}
+          countedBy={ACTIVITY_HINT[guideFor]}
+          testID="match-activity-guide"
+          title={activityTitle(guideFor)}
+        />
+      ) : (
+        <ActivityGrid
+          items={choices.map((choice) => ({
+            activity: choice,
+            title: activityTitle(choice),
+            hint: ACTIVITY_HINT[choice],
+          }))}
+          onInfo={setGuideFor}
+          onSelect={onChoose}
+          selected={activityChoice}
+          testID="match-activity-grid"
+        />
+      )}
     </DeckSheetModal>
   );
 }

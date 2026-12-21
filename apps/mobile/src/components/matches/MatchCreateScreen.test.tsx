@@ -51,7 +51,7 @@ describe('MatchCreateScreen', () => {
 
     fireEvent.press(screen.getByTestId('match-create-activity'));
     const activitySheet = await screen.findByTestId('match-create-activity-sheet');
-    fireEvent.press(within(activitySheet).getByTestId('match-metric-walk'));
+    fireEvent.press(within(activitySheet).getByTestId('activity-tile-walk'));
 
     fireEvent.press(screen.getByTestId('match-create-mode'));
     const sheet = await screen.findByTestId('match-create-mode-sheet');
@@ -61,6 +61,26 @@ describe('MatchCreateScreen', () => {
     expect(
       within(screen.getByTestId('match-create-card')).getByText('Most days showing up wins.'),
     ).toBeOnTheScreen();
+    await view.cleanup();
+  });
+
+  it('shows the goat guide from the i and chooses the activity from it', async () => {
+    const view = renderWithClient(<MatchCreateScreen prefill={createPrefillFrom({})} />);
+
+    fireEvent.press(screen.getByTestId('match-create-activity'));
+    const activitySheet = await screen.findByTestId('match-create-activity-sheet');
+    fireEvent.press(within(activitySheet).getByTestId('activity-info-squats'));
+
+    const guide = await screen.findByTestId('match-activity-guide');
+    expect(within(guide).getByText('Squats')).toBeOnTheScreen();
+    expect(within(guide).getByText('How to do it')).toBeOnTheScreen();
+    expect(within(guide).getByText('Why it helps')).toBeOnTheScreen();
+
+    fireEvent.press(screen.getByTestId('match-guide-choose'));
+    expect(
+      within(screen.getByTestId('match-create-card')).getByText('Squat total'),
+    ).toBeOnTheScreen();
+    expect(screen.getByTestId('match-activity-grid')).toBeOnTheScreen();
     await view.cleanup();
   });
 
@@ -293,15 +313,15 @@ describe('MatchCreateScreen', () => {
       ],
     });
     mockedApi.createMatch
-      .mockRejectedValueOnce(Object.assign(new Error('That crew was not found.'), { code: 'NOT_FOUND' }))
+      .mockRejectedValueOnce(
+        Object.assign(new Error('That crew was not found.'), { code: 'NOT_FOUND' }),
+      )
       .mockResolvedValueOnce({
         match: liveBoard({ id: 'new' }),
         invite: { token: 't', url: 'u' },
       });
     const view = renderWithClient(
-      <MatchCreateScreen
-        prefill={createPrefillFrom({ metric: 'pushups', crewId: 'crew-gone' })}
-      />,
+      <MatchCreateScreen prefill={createPrefillFrom({ metric: 'pushups', crewId: 'crew-gone' })} />,
     );
 
     await waitFor(() => expect(screen.getByTestId('match-create-crew')).toBeEnabled());
