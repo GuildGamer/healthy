@@ -28,4 +28,14 @@ describe('groupNameFor', () => {
       pseudonymFor('u1'),
     );
   });
+
+  it('keeps the deleted-member tombstone whole on a finished board', () => {
+    expect(
+      groupNameFor({
+        id: 'u1',
+        name: 'Former member',
+        profile: { displayName: 'Former member' },
+      }),
+    ).toBe('Former member');
+  });
 });

@@ -421,7 +421,12 @@ function walkQueryWhere(prisma: ReturnType<typeof createPrismaMock>) {
       where: {
         userId: { in: string[] };
         source: { in: string[] };
-        NOT?: { externalId: { startsWith: string } };
+        AND?: Array<{
+          OR: Array<
+            | { externalId: null }
+            | { NOT: { externalId: { startsWith: string } } }
+          >;
+        }>;
       };
     }
   ).where;
@@ -2310,7 +2315,14 @@ describe('MatchesService', () => {
     await service.get(host, 'm1');
 
     expect(walkQueryWhere(prisma)).toMatchObject({
-      NOT: { externalId: { startsWith: 'match-attempt:' } },
+      AND: [
+        {
+          OR: [
+            { externalId: null },
+            { NOT: { externalId: { startsWith: 'match-attempt:' } } },
+          ],
+        },
+      ],
     });
   });
 

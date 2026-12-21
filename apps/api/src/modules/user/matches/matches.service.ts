@@ -61,9 +61,9 @@ import {
   MATCH_WRONG_ACTIVITY,
 } from './errors/match.errors.js';
 import {
-  MATCH_ATTEMPT_ACTIVITY_EXTERNAL_PREFIX,
   MATCH_LIST_ROSTER_SIZE,
   matchAttemptActivityExternalId,
+  withoutMatchAttemptActivityMirror,
 } from './constants/match.js';
 import { lastMoveFor, rosterFor } from './match-list-item.js';
 import { MatchReactionNotifierService } from './match-reaction-notifier.service.js';
@@ -1601,7 +1601,7 @@ export class MatchesService {
         userId: { in: this.acceptedUserIds(match) },
         metric: 'walk',
         source: { in: TRACKED_WALK_SOURCES },
-        NOT: { externalId: { startsWith: MATCH_ATTEMPT_ACTIVITY_EXTERNAL_PREFIX } },
+        AND: [withoutMatchAttemptActivityMirror()],
         // The walk itself has to fall inside the contest, so importing an old
         // workout mid-contest cannot backfill a win.
         OR: [

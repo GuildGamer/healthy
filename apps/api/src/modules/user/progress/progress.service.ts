@@ -49,7 +49,7 @@ import {
   type PeriodReportPeriod,
 } from '@product/contract';
 import { matchMetricSchema } from '@product/contract/match-board';
-import { MATCH_ATTEMPT_ACTIVITY_EXTERNAL_PREFIX } from '../matches/constants/match.js';
+import { withoutMatchAttemptActivityMirror } from '../matches/constants/match.js';
 
 type InstantRange = { from: Date; to: Date };
 
@@ -511,7 +511,7 @@ export class ProgressService {
         userId,
         userChallengeId: null,
         createdAt: { gte: range.from, lt: range.to },
-        NOT: { externalId: { startsWith: MATCH_ATTEMPT_ACTIVITY_EXTERNAL_PREFIX } },
+        AND: [withoutMatchAttemptActivityMirror()],
       },
       orderBy: { createdAt: 'asc' },
       select: {

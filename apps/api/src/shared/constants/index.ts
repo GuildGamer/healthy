@@ -1,4 +1,5 @@
 export { ACTIVITY_PROOF_CLIP_ARGS } from './activity-proof-clip.js';
+export { FORMER_MEMBER_NAME } from './former-member.js';
 export { LOCAL_DAY_LAG_MS, LOCAL_DAY_LEAD_MS } from './local-day.js';
 export {
   OUTBOUND_REQUEST_TIMEOUT_MS,
