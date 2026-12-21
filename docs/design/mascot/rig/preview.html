@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Beatset mascot · the GOAT</title>
+<style>
+:root{--bg:#0E1626;--card:#162033;--ink:#E9EEF6;--dim:#93A0B8;--mint:#3DDC97;--line:#24314A}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+header{padding:28px 28px 8px;max-width:1180px;margin:auto}
+h1{font:900 30px/1.1 "Archivo Black",-apple-system,sans-serif;margin:0 0 6px;letter-spacing:-.01em}
+h2{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin:0 0 12px}
+p.lede{color:var(--dim);margin:0;max-width:720px}
+main{max-width:1180px;margin:auto;padding:16px 28px 60px;display:grid;gap:22px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px}
+.stage{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(260px,.75fr);gap:20px}
+@media(max-width:820px){.stage{grid-template-columns:1fr}}
+svg{display:block;width:100%;height:auto}
+.big{background:radial-gradient(circle at 50% 40%,#1D2A42,#111a2b 70%);border-radius:16px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+button.chip{background:#1E2A40;color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:7px 13px;font:inherit;font-size:13px;cursor:pointer}
+button.chip[aria-pressed=true]{background:var(--mint);color:#0B1220;border-color:var(--mint);font-weight:700}
+label.ctl{display:grid;grid-template-columns:110px 1fr 40px;align-items:center;gap:10px;font-size:13px;color:var(--dim);margin:8px 0}
+input[type=range]{width:100%;accent-color:var(--mint)}
+.val{font-variant-numeric:tabular-nums;color:var(--ink);text-align:right}
+.toggles label{display:inline-flex;gap:6px;align-items:center;margin:4px 14px 4px 0;font-size:13px;color:var(--dim)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.cell{background:#111a2b;border-radius:14px;padding:6px 6px 10px;text-align:center;font-size:12px;color:var(--dim)}
+.note{font-size:13px;color:var(--dim);margin:10px 0 0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+</style></head>
+<body>
+<header>
+  <h1>The GOAT — new hands</h1>
+  <p class="lede">New this round: the goat now wears the traced glove set from the hands study, swapping to the right hand for each pose. Hand size is adjustable. One drawing first, then everything built from it. The goat's head is its body, so the silhouette reads as a goat from the horns, ears and beard alone. Face and muzzle are one shape: the cream muzzle is part of the head, the eyes sit on top of it, and the mouth lives inside it.</p>
+</header>
+<main>
+  <section class="card stage">
+    <div>
+      <div class="row" id="moves"></div>
+      <svg id="big" class="big" viewBox="0 0 400 400"></svg>
+    </div>
+    <div>
+      <h2>Adjust</h2>
+      <div id="sliders"></div>
+      <div class="toggles">
+        <label><input type="checkbox" id="sticker" checked> Sticker border</label>
+        <label><input type="checkbox" id="halftone" checked> Halftone</label>
+        <label><input type="checkbox" id="silhouette"> Silhouette test</label>
+      </div>
+      <h2 style="margin-top:18px">Headband</h2>
+      <div class="row" id="bands"></div>
+      <h2>Face (for idle)</h2>
+      <div class="row" id="faces"></div>
+      <p class="note">Every move runs on the app's beat (128 bpm). Exaggeration scales how far each pose travels from standing; follow-through on ears and beard comes from springs, so they lag and settle on their own.</p>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Turnaround — same goat, turned 90°</h2>
+    <div class="two"><svg id="ta" class="big" viewBox="0 0 400 400"></svg><svg id="tb" class="big" viewBox="0 0 400 400"></svg></div>
+    <p class="note">The side view is for floor moves (push-ups, plank, sit-ups, mountain climbers, burpees), which only read clearly from the side. The snout pushes forward, one eye shows, the ear sweeps back, and the far arm and leg sit a shade darker behind the head.</p>
+  </section>
+
+  <section class="card">
+    <h2>Hands, up close</h2>
+    <svg id="hands" class="big" viewBox="0 -24 680 170"></svg>
+    <p class="note">Each hand is placed by where the arm really enters it. <b>Thumbs-up</b>: the inside of the hand faces you, with the fingers curled into the palm and the thumb up. The forearm runs into a glove cuff. <b>Flex</b>: the arm has a real elbow, and the bicep pops up on the upper arm at the top of the flex. <b>Closed fist</b>: the thumbs-up hand with the thumb tucked, so the fist is round and the fingers curl toward you. The arm goes into the cuff. In the squat the arms hang at the top and swing out with fists for balance on the way down. <b>Hanging</b>: gravity wins, so the hand hangs straight down with the fingers loose and the thumb toward the body. It sits at hip height in the side view. <b>Open palm</b>: wrist cocked back, arms overhead (jumping jacks). <b>Flat on the floor</b>: the back of the hand, seen a little from above. Fingers point forward and the little-finger edge faces you. The thumb is hidden on the inner side, away from you, and the arm lands on the heel (push-ups, plank). The forearm stands straight up into a cuff on the glove, and the elbow folds back at the bottom. In the push-up the hands and toes stay planted, as they do in a real one. The feet pivot on the toes as the body tilts, and the hands spread a little as they take the weight at the bottom.</p>
+  </section>
+
+  <section class="card">
+    <h2>Expression sheet</h2>
+    <div class="grid" id="sheet"></div>
+  </section>
+
+  <section class="card">
+    <h2>Silhouette and small sizes</h2>
+    <div class="two">
+      <svg id="sil" class="big" viewBox="0 0 400 400"></svg>
+      <div class="grid" id="small" style="align-content:start"></div>
+    </div>
+    <p class="note">Filled solid, it still reads as a goat: two swept-back horns and two side ears. The small sizes show how it holds up as a list icon in the activity picker.</p>
+  </section>
+</main>
+<script src="goat.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+</script>
+<script src="moves.js"></script>
+<script>
+// springs for follow-through
+const spring = () => ({ v: 0, x: 0 });
+const sp = { ear: spring(), beard: spring() };
+function step(s, target, k, d, dt) { const a = -k * (s.x - target) - d * s.v; s.v += a * dt; s.x += s.v * dt; return s.x; }
+
+const state = { hand: 1, move: 'Push-ups', band: 'violet', face: 'Cool', speed: 1, exag: 1, eye: 1, line: 4.2, sticker: true, halftone: true, silhouette: false };
+const SL = [
+  ['speed', 'Speed', .25, 2, .05], ['exag', 'Exaggeration', .3, 1.8, .05], ['eye', 'Eye size', .8, 1.25, .01], ['line', 'Line weight', 3, 6, .1], ['hand', 'Hand size', .7, 1.4, .02],
+];
+$('sliders').innerHTML = SL.map(([k, n, a, b, s]) => `<label class="ctl">${n}<input type="range" id="r-${k}" min="${a}" max="${b}" step="${s}" value="${state[k]}"><span class="val" id="v-${k}">${state[k]}</span></label>`).join('');
+SL.forEach(([k]) => $('r-' + k).addEventListener('input', e => { state[k] = +e.target.value; $('v-' + k).textContent = state[k]; drawStatic(); }));
+['sticker', 'halftone', 'silhouette'].forEach(k => $(k).addEventListener('change', e => { state[k] = e.target.checked; drawStatic(); }));
+function chips(el, list, key) {
+  $(el).innerHTML = list.map(n => `<button class="chip" data-v="${n}" aria-pressed="${state[key] === n}">${n}</button>`).join('');
+  $(el).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; state[key] = b.dataset.v;
+    [...$(el).children].forEach(c => c.setAttribute('aria-pressed', c.dataset.v === state[key])); drawStatic(); });
+}
+chips('moves', Object.keys(MOVES), 'move'); chips('bands', Object.keys(Goat.BANDS), 'band'); chips('faces', Object.keys(FACES), 'face');
+
+const opts = () => ({ hand: state.hand, band: state.band, eye: state.eye, line: state.line, sticker: state.sticker, halftone: state.halftone });
+const silFilter = `<filter id="silf"><feFlood flood-color="#E9EEF6"/><feComposite in2="SourceAlpha" operator="in"/></filter>`;
+
+function drawStatic() {
+  const hk = [['relaxed', Math.PI / 2, 50], ['punch', 0, 70], ['thumb', 0, 70], ['open', -Math.PI / 2, 74], ['floor', Math.PI / 2, 60]];
+  const arm = (a) => { const x = -Math.cos(a) * 38, y = -Math.sin(a) * 38, d = `M${x} ${y} Q${x * .4 + y * .25} ${y * .4 - x * .25} 0 0`;
+    return `<path d="${d}" fill="none" stroke="#0B1220" stroke-width="${13 + state.line * 2}" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#3DDC97" stroke-width="13" stroke-linecap="round"/>`; };
+  $('hands').innerHTML = Goat.DEFS + `<g filter="url(#goat-sticker)">${hk.map(([n, a, y], i) => `<g transform="translate(${70 + i * 116} ${y}) scale(1.1)">${arm(a)}${Goat.glove([0, 0], a, n, n === 'relaxed')}</g>`).join('')}</g>`;
+  const f = FACES[state.face];
+  $('ta').innerHTML = Goat.DEFS + Goat.draw(f, opts());
+  $('tb').innerHTML = Goat.DEFS + Goat.draw(Object.assign({}, f, { x: 186, hl: [212, 282], hr: [190, 278], bl: .25, br: .15, gl: 'relaxed', gr: 'relaxed', fl: [176, 366], fr: [212, 366], lbl: .2, lbr: -.2 }), Object.assign(opts(), { view: 'side' }));
+  const sheet = Object.entries(FACES).map(([n, f]) =>
+    `<div class="cell"><svg viewBox="40 50 320 280">${Goat.DEFS}${Goat.draw(f, Object.assign(opts(), { arms: false }))}</svg>${n}</div>`).join('');
+  $('sheet').innerHTML = sheet;
+  $('sil').innerHTML = `<defs>${silFilter}</defs>${Goat.DEFS}<g filter="url(#silf)">${Goat.draw(FACES.Cool, Object.assign(opts(), { sticker: false }))}</g>`;
+  $('small').innerHTML = [96, 64, 40].map(px => `<div class="cell"><svg viewBox="0 0 400 400" style="width:${px}px;margin:auto">${Goat.DEFS}${Goat.draw(FACES.Happy, opts())}</svg>${px}px</div>`).join('');
+}
+
+let last = performance.now(), beat = 0, prevY = STAND.y;
+function frame(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  beat += (dt * 1000 / BEAT) * state.speed;
+  const move = MOVES[state.move];
+  let p = sample(move, beat);
+  if (state.move === 'Idle') Object.assign(p, FACES[state.face], { blink: p.blink });
+  { const y0 = p.y; p = exaggerate(p, state.exag); if (move.ground) p.y = y0; }
+  if (move.carry) {
+    // hands ride along with the body when it bobs, so the gloves never look pinned in place
+    const dy = p.y - STAND.y;
+    p.hl = [p.hl[0], p.hl[1] + dy]; p.hr = [p.hr[0], p.hr[1] + dy * .6];
+  }
+  // follow-through: ears and beard react to vertical velocity
+  const vy = (p.y - prevY) / Math.max(dt, 1e-3); prevY = p.y;
+  const ear = step(sp.ear, Math.max(-30, Math.min(30, -vy * .06)), 120, 9, dt);
+  const brd = step(sp.beard, Math.max(-20, Math.min(20, vy * .04)), 90, 7, dt);
+  p.earL = (p.earL || 0) + ear; p.earR = (p.earR || 0) - ear * .6; p.beard = brd;
+  const o = Object.assign(opts(), { view: move.view || 'front', mat: move.mat });
+  const z = move.zoom || 1, zw = s => z === 1 ? s : `<g transform="translate(200 372) scale(${z}) translate(-200 -372)">${s}</g>`;
+  const drawIt = (oo) => move.render ? move.render(((beat % move.len) + move.len) % move.len / move.len, oo, state.exag) : Goat.draw(p, oo);
+  let svg = Goat.DEFS + zw(drawIt(o));
+  if (state.silhouette) svg = `<defs>${silFilter}</defs>${Goat.DEFS}<g filter="url(#silf)">${zw(drawIt(Object.assign(o, { sticker: false })))}</g>`;
+  $('big').innerHTML = svg;
+  requestAnimationFrame(frame);
+}
+drawStatic(); requestAnimationFrame(frame);
+</script>
+</body></html>

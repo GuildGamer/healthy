@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Goat bake page</title></head>
+<body style="margin:0;background:transparent">
+<!-- Used by ../tools/bake.py. Holds the rig and the framing shared by every baked clip. -->
+<script src="goat.js"></script>
+<script>const $ = id => document.getElementById(id);</script>
+<script src="moves.js"></script>
+<script>
+const o = { band:'violet', eye:1, line:4.6, sticker:true, halftone:true, hand:1 };
+// one frame of a move, as svg content
+function goatAt(name, beat){
+  const mv = MOVES[name]; const t = ((beat % mv.len)+mv.len)%mv.len;
+  const oo = Object.assign({}, o, { view: mv.view||'front' });
+  let svg;
+  if (mv.render) svg = mv.render(t/mv.len, oo, 1);
+  else { let p = sample(mv, t); if (mv.carry){ const dy=p.y-STAND.y; p.hl=[p.hl[0],p.hl[1]+dy]; p.hr=[p.hr[0],p.hr[1]+dy*.6]; } svg = Goat.draw(p, oo); }
+  const z = (mv.zoom||1);
+  return z===1 ? svg : `<g transform="translate(200 372) scale(${z}) translate(-200 -372)">${svg}</g>`;
+}
+// framing: every clip has the same aspect (390:340); side views are framed wider. zoom < 1 adds headroom.
+function VB(n, zoom){ const side = MOVES[n].view === 'side', s = 1/zoom, w = (side ? 440 : 390)*s, h = w*340/390, cx = side ? 212 : 200;
+  return `${cx-w/2} ${384-h} ${w} ${h}`; }
+</script></body></html>

@@ -39,6 +39,7 @@ This repository is steered by Cursor rules in `.cursor/rules/`. Read them before
 - `README.md` — quick start
 - `docs/product.md` — north star, core loop, voice guide
 - `docs/design-direction.md` — visual direction: launch, Today, modes, colour, type, deck cards, celebration
+- `docs/design/mascot/README.md` — the goat mascot: character, rules, rig, adding activities, baking app assets
 - `docs/social.md` — group challenges, invite loop, anti-complexity tenets
 - `docs/invite-preview.md` — invite link preview image spec and designer brief
 - `docs/proof-clips.md` — proof-clip storage setup; product rules are in `docs/social.md`
