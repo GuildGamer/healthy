@@ -92,6 +92,7 @@ import {
   getProgressDayContract,
   listProgressDaysContract,
 } from './progress.js';
+import { stickersContract } from './stickers.js';
 import { getTodayDetailsContract, todayDetailsSchema } from './today.js';
 
 export {
@@ -1180,6 +1181,7 @@ export const appContract = {
   reportProofClip: reportProofClipContract,
   blockUser: blockUserContract,
   unblockUser: unblockUserContract,
+  stickers: stickersContract,
 };
 
 export type AppContract = typeof appContract;
@@ -1421,3 +1423,54 @@ export type {
   SetProofClipAudienceInput,
   VerifyProofCodeOutput,
 } from './proof-clips.js';
+
+export {
+  STICKER_CATALOGUE,
+  STICKER_LAUNCH_CATALOGUE,
+  STICKER_LAUNCH_COUNT,
+  STICKER_LIMITED_CATALOGUE,
+  STICKER_RARITY_MIN_ACTIVE_MEMBERS,
+  isLaunchSticker,
+  stickerArtSchema,
+  stickerAwardSourceKindSchema,
+  stickerDefinitionById,
+  stickerDefinitionSchema,
+  stickerGroupSchema,
+  stickerIdSchema,
+  stickerKindSchema,
+  stickerLevelsSchema,
+  stickerShapeSchema,
+  stickerToneSchema,
+  stickersBookContract,
+  stickersContract,
+  stickersDetailContract,
+  stickersMarkSeenContract,
+  stickersPendingContract,
+  stickersPinContract,
+} from './stickers.js';
+export type {
+  StickerArt,
+  StickerAwardSourceKind,
+  StickerBookEntry,
+  StickerBookHiddenSlot,
+  StickerBookSlot,
+  StickerDefinition,
+  StickerGroup,
+  StickerId,
+  StickerKind,
+  StickerLevels,
+  StickerPendingEvent,
+  StickerProgress,
+  StickerRarity,
+  StickerRarityBand,
+  StickerShape,
+  StickerTone,
+  StickersBookOutput,
+  StickersDetailInput,
+  StickersDetailOutput,
+  StickersMarkSeenInput,
+  StickersMarkSeenOutput,
+  StickersPendingOutput,
+  StickersPinInput,
+  StickersPinOutput,
+} from './stickers.js';
