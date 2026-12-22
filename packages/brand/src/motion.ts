@@ -14,14 +14,14 @@ export const HALF_BEAT_MS = BEAT_MS / 2;
 export const stagger = Math.round(BEAT_MS / 4);
 
 /**
- * The springy arrival: about 420 ms, damping ratio 0.6, a little overshoot.
- * Reanimated `withSpring` config. Stiffness matches Reanimated's 420 ms / 0.6
- * solve at mass 1. A timing fallback can use `duration.fill` (420 ms).
+ * The springy arrival: 420 ms, damping ratio 0.6, a little overshoot (~9%).
+ * Reanimated `withSpring` config: Reanimated works out the physics from the
+ * duration and the ratio, so the pop always takes the designed time.
+ * A timing fallback can use `duration.fill` (420 ms).
  */
 export const popSpring = {
-  damping: 38.66,
-  stiffness: 1038,
-  mass: 1,
+  duration: 420,
+  dampingRatio: 0.6,
 } as const;
 
 export const duration = {
