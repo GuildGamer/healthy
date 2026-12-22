@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import { ORPCError } from '@orpc/server';
 import { isPoseMetric } from '@product/contract';
 import type { DeviceMetric, PrismaClient } from '@product/db';
@@ -9,6 +9,7 @@ import { DEFAULT_TIME_ZONE, dayKeyFor } from '../../../shared/utils/day-key.js';
 import { PRISMA } from '../../shared-modules/database/prisma.tokens.js';
 import { ChallengesService } from '../challenges/index.js';
 import { MatchesService } from '../matches/index.js';
+import { StickerAwardService } from '../stickers/index.js';
 import { StreakService } from '../streak/index.js';
 import { PRACTICE_TALLY_LOOKBACK_MS } from './constants/practice.js';
 import { PRACTICE_MEMBERSHIP_REQUIRED } from './errors/practice.errors.js';
@@ -66,6 +67,7 @@ export class PracticeService {
     private readonly streak: StreakService,
     private readonly matches: MatchesService,
     private readonly challenges: ChallengesService,
+    @Optional() private readonly stickers?: StickerAwardService,
   ) {}
 
   async record(
@@ -86,6 +88,26 @@ export class PracticeService {
       Number.isNaN(activeAt.getTime()) ? new Date() : activeAt,
     );
     void this.streak.announceMilestone(user.id, streak);
+    await this.stickers?.evaluateQuiet(user.id, {
+      kind: 'camera_set',
+      sourceKind: 'practice_set',
+      sourceId: session.id,
+      metric: session.metric,
+      source: input.source,
+      count: session.count ?? 0,
+      durationSeconds: session.durationSeconds ?? 0,
+      distanceMeters: session.distanceMeters ?? 0,
+      occurredAt: Number.isNaN(activeAt.getTime()) ? new Date() : activeAt,
+      proofClipId: input.proofClipId ?? null,
+    });
+    if (streak.advanced) {
+      await this.stickers?.evaluateQuiet(user.id, {
+        kind: 'streak',
+        sourceId: `${user.id}:${streak.currentStreakDays}`,
+        currentStreakDays: streak.currentStreakDays,
+        occurredAt: Number.isNaN(activeAt.getTime()) ? new Date() : activeAt,
+      });
+    }
     // Finish Mine first so a set that also lands on a contest board does not
     // leave the daily goal open after the work is already done.
     await this.challenges.creditMeasuredActivity(user, {

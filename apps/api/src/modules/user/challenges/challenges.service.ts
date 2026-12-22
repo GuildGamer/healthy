@@ -54,6 +54,7 @@ import {
   MATCHES_SERVICE,
   type PoseContestCreditor,
 } from '../matches/matches.tokens.js';
+import { StickerAwardService } from '../stickers/index.js';
 import { StreakService } from '../streak/index.js';
 import type {
   ActivityItemDto,
@@ -231,6 +232,8 @@ export class ChallengesService {
     @Optional()
     @Inject(ENVIRONMENT)
     private readonly environment?: Environment,
+    @Optional()
+    private readonly stickers?: StickerAwardService,
   ) {
     this.surpriseRoll = surpriseRoll ?? Math.random;
   }
@@ -801,6 +804,12 @@ export class ChallengesService {
         },
       );
       void this.streak.announceMilestone(user.id, result.streak);
+      await this.awardAfterChallenge(user.id, assignment.id, activity, result.streak);
+    } else {
+      if (activity) {
+        await this.awardCameraSet(user.id, assignment.id, activity, 'challenge_set');
+      }
+      await this.stickers?.evaluateDeckDayIfCleared(user.id, new Date());
     }
 
     // Fresh and retry both re-run contest credit when this path owns it.
@@ -842,6 +851,8 @@ export class ChallengesService {
     if (options.creditContests) {
       await this.creditOpenPoseContests(user, activity);
     }
+
+    await this.awardCameraSet(user.id, activity.externalId ?? assignment.id, activity, 'practice_set');
   }
 
   /** Banks a post-completion set as a practice row (no occurrence attached). */
@@ -1488,5 +1499,56 @@ export class ChallengesService {
       windowSeconds: request.windowSeconds,
       penaltyPoints: request.penaltyPoints,
     };
+  }
+
+  private async awardAfterChallenge(
+    userId: string,
+    userChallengeId: string,
+    activity: DeviceActivity | null,
+    streak: { currentStreakDays: number; advanced: boolean },
+  ): Promise<void> {
+    if (activity) {
+      await this.awardCameraSet(userId, userChallengeId, activity, 'challenge_set');
+    }
+
+    const occurredAt = activity?.endedAt ? new Date(activity.endedAt) : new Date();
+    if (streak.advanced) {
+      await this.stickers?.evaluateQuiet(userId, {
+        kind: 'streak',
+        sourceId: `${userId}:${streak.currentStreakDays}`,
+        currentStreakDays: streak.currentStreakDays,
+        occurredAt: Number.isNaN(occurredAt.getTime()) ? new Date() : occurredAt,
+      });
+    }
+
+    await this.stickers?.evaluateDeckDayIfCleared(
+      userId,
+      Number.isNaN(occurredAt.getTime()) ? new Date() : occurredAt,
+    );
+  }
+
+  private async awardCameraSet(
+    userId: string,
+    sourceId: string,
+    activity: DeviceActivity,
+    sourceKind: 'practice_set' | 'challenge_set',
+  ): Promise<void> {
+    if (activity.source !== 'in_app_pose' && activity.source !== 'in_app_gps') {
+      return;
+    }
+
+    const occurredAt = activity.endedAt ? new Date(activity.endedAt) : new Date();
+    await this.stickers?.evaluateQuiet(userId, {
+      kind: 'camera_set',
+      sourceKind,
+      sourceId,
+      metric: activity.metric,
+      source: activity.source,
+      count: activity.count ?? 0,
+      durationSeconds: activity.durationSeconds ?? 0,
+      distanceMeters: activity.distanceMeters ?? 0,
+      occurredAt: Number.isNaN(occurredAt.getTime()) ? new Date() : occurredAt,
+      proofClipId: null,
+    });
   }
 }
