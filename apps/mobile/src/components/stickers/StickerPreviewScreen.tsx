@@ -67,6 +67,7 @@ function PreviewCell({ sample, size }: { sample: StickerPreviewSample; size: num
       <View style={styles.stickerSlot}>
         <Sticker
           accessibilityLabel={sample.label}
+          contestMetric={sample.contestMetric}
           level={sample.level}
           shine={sample.shine}
           size={size}

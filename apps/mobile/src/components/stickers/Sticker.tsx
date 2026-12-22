@@ -42,7 +42,7 @@ import {
 } from './sticker-shapes';
 import { stickerFill } from './sticker-tone';
 import { StickerShine } from './StickerShine';
-import type { StickerLevel, StickerRim, StickerState, StickerVisual } from './types';
+import type { MatchMetric, StickerLevel, StickerRim, StickerState, StickerVisual } from './types';
 
 interface StickerProps {
   sticker: StickerVisual;
@@ -51,6 +51,8 @@ interface StickerProps {
   size: number;
   /** White band sweeping the face. Off under Reduce Motion. */
   shine?: boolean;
+  /** Required when `sticker.tone` is `contest`: the contest's activity. */
+  contestMetric?: MatchMetric;
   accessibilityLabel?: string;
   testID?: string;
 }
@@ -62,6 +64,7 @@ export function Sticker({
   state,
   size,
   shine = false,
+  contestMetric,
   accessibilityLabel,
   testID,
 }: StickerProps) {
@@ -79,6 +82,7 @@ export function Sticker({
   return (
     <PaintedSticker
       accessibilityLabel={accessibilityLabel}
+      contestMetric={contestMetric}
       level={level}
       shine={shine && state === 'earned'}
       size={size}
@@ -135,6 +139,7 @@ function HiddenSticker({
 
 function PaintedSticker({
   sticker,
+  contestMetric,
   level,
   state,
   size,
@@ -143,6 +148,7 @@ function PaintedSticker({
   testID,
 }: {
   sticker: StickerVisual;
+  contestMetric?: MatchMetric;
   level: StickerLevel;
   state: Exclude<StickerState, 'hidden'>;
   size: number;
@@ -153,7 +159,7 @@ function PaintedSticker({
   const svgId = useId().replace(/:/g, '');
   const isLocked = state === 'locked';
   const rim = isLocked ? null : rimForLevel(level);
-  const fill = isLocked ? STICKER_LOCKED_FILL : stickerFill(sticker.tone);
+  const fill = isLocked ? STICKER_LOCKED_FILL : stickerFill(sticker.tone, contestMetric);
   const path = STICKER_SHAPES[sticker.shape];
 
   return (

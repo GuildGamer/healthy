@@ -1,3 +1,8 @@
+import {
+  stickerDefinitionById,
+  type MatchMetric,
+  type StickerDefinition,
+} from '@product/contract';
 import type { StickerLevel, StickerState, StickerVisual } from './types';
 
 export interface StickerPreviewSample {
@@ -7,6 +12,20 @@ export interface StickerPreviewSample {
   level: StickerLevel;
   state: StickerState;
   shine?: boolean;
+  contestMetric?: MatchMetric;
+}
+
+function visual(id: string): StickerVisual {
+  const sticker = stickerDefinitionById(id);
+  if (!sticker) {
+    throw new Error(`Missing catalogue sticker ${id}`);
+  }
+
+  return visualFromDefinition(sticker);
+}
+
+function visualFromDefinition(sticker: StickerDefinition): StickerVisual {
+  return { shape: sticker.shape, tone: sticker.tone, art: sticker.art };
 }
 
 /** Every sticker state the book and the card need, for the preview screen. */
@@ -14,35 +33,35 @@ export const STICKER_PREVIEW_SAMPLES: readonly StickerPreviewSample[] = [
   {
     id: 'earned-gold',
     label: 'Earned · gold',
-    sticker: { shape: 'scallop', tone: 'strength', art: 'pushups' },
+    sticker: visual('pushup_power'),
     level: 3,
     state: 'earned',
   },
   {
     id: 'earned-silver',
     label: 'Earned · silver',
-    sticker: { shape: 'scallop', tone: 'strength', art: 'squat' },
+    sticker: visual('leg_day'),
     level: 2,
     state: 'earned',
   },
   {
     id: 'earned-bronze',
     label: 'Earned · bronze',
-    sticker: { shape: 'shield', tone: 'strength', art: 'plank' },
+    sticker: visual('iron_plank'),
     level: 1,
     state: 'earned',
   },
   {
     id: 'earned-plain',
     label: 'Earned · no rim',
-    sticker: { shape: 'blob', tone: 'amber', art: 'sleepy' },
+    sticker: visual('early_bird'),
     level: 0,
     state: 'earned',
   },
   {
     id: 'earned-shine',
     label: 'Earned · shine',
-    sticker: { shape: 'scallop', tone: 'strength', art: 'pushups' },
+    sticker: visual('pushup_power'),
     level: 3,
     state: 'earned',
     shine: true,
@@ -50,49 +69,59 @@ export const STICKER_PREVIEW_SAMPLES: readonly StickerPreviewSample[] = [
   {
     id: 'locked',
     label: 'Locked',
-    sticker: { shape: 'scallop', tone: 'strength', art: 'burpee' },
+    sticker: visual('no_breaks'),
     level: 0,
     state: 'locked',
   },
   {
     id: 'locked-ladder',
     label: 'Locked · ladder',
-    sticker: { shape: 'blob', tone: 'strength', art: 'jj' },
+    sticker: visual('star_jumper'),
     level: 2,
     state: 'locked',
   },
   {
     id: 'hidden',
     label: 'Hidden',
-    sticker: { shape: 'scallop', tone: 'amber', art: 'thumb' },
+    sticker: visual('early_bird'),
     level: 0,
     state: 'hidden',
   },
   {
     id: 'shape-round',
     label: 'Round · amber',
-    sticker: { shape: 'round', tone: 'amber', art: 'thumb' },
+    sticker: visual('first_rep'),
     level: 0,
     state: 'earned',
   },
   {
-    id: 'shape-blob',
-    label: 'Blob · gym',
-    sticker: { shape: 'blob', tone: 'gym', art: 'flex' },
+    id: 'contest-gym',
+    label: 'Contest · gym',
+    sticker: visual('champion'),
+    contestMetric: 'squats',
     level: 0,
     state: 'earned',
   },
   {
-    id: 'shape-shield',
-    label: 'Shield · mobility',
-    sticker: { shape: 'shield', tone: 'mobility', art: 'victory' },
+    id: 'contest-strength',
+    label: 'Contest · strength',
+    sticker: visual('comeback'),
+    contestMetric: 'pushups',
+    level: 0,
+    state: 'earned',
+  },
+  {
+    id: 'contest-mobility',
+    label: 'Contest · mobility',
+    sticker: visual('first_score'),
+    contestMetric: 'plank',
     level: 0,
     state: 'earned',
   },
   {
     id: 'walk',
     label: 'Walk tone',
-    sticker: { shape: 'scallop', tone: 'walk', art: 'walk' },
+    sticker: visual('long_way_round'),
     level: 1,
     state: 'earned',
   },

@@ -81,6 +81,23 @@ describe('Sticker', () => {
     expect(screen.UNSAFE_queryByType(Path)?.props.strokeDasharray).toEqual([4, 4]);
   });
 
+  it('paints a contest honor in the contest activity tone', () => {
+    render(
+      <ThemeProvider>
+        <Sticker
+          accessibilityLabel="Champion"
+          contestMetric="squats"
+          size={92}
+          state="earned"
+          sticker={{ shape: 'shield', tone: 'contest', art: 'victory' }}
+          testID="sticker"
+        />
+      </ThemeProvider>,
+    );
+
+    expect(pathFills()).toContain(darkDeckCards.tones.gym);
+  });
+
   it('runs the shine on an earned sticker', () => {
     renderSticker({ state: 'earned', shine: true });
 
