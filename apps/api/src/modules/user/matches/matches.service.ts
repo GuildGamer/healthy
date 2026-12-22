@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { Inject, Injectable, Logger, forwardRef } from '@nestjs/common';
+import { Inject, Injectable, Logger, Optional, forwardRef } from '@nestjs/common';
 import { ORPCError } from '@orpc/server';
 import {
   MATCH_ATTEMPT_MAX_BY_METRIC,
@@ -30,6 +30,7 @@ import { PRISMA } from '../../shared-modules/database/prisma.tokens.js';
 import { AnalyticsService } from '../analytics/index.js';
 import { ChallengesService } from '../challenges/challenges.service.js';
 import { CrewSeatNotifierService, CrewsService } from '../crews/index.js';
+import { StickerAwardService } from '../stickers/index.js';
 import { StreakService } from '../streak/index.js';
 import { groupNameFor } from '../../../shared/utils/group-name.js';
 import { activityProofClipFrom } from '../../../shared/utils/activity-proof-clip.js';
@@ -189,6 +190,7 @@ export class MatchesService {
     private readonly matchSettledNotifier: MatchSettledNotifierService,
     @Inject(forwardRef(() => ChallengesService))
     private readonly challenges: ChallengesService,
+    @Optional() private readonly stickers?: StickerAwardService,
   ) {}
 
   private trackMatchEvent(
@@ -372,6 +374,17 @@ export class MatchesService {
         include: matchInclude,
       });
     });
+
+    if (seedAttempt) {
+      const seeded = created.attempts.find((attempt) => attempt.userId === user.id);
+      if (seeded) {
+        await this.awardMatchAttempt(user.id, created.id, seeded, created.metric, {
+          count: seeded.count,
+          durationSeconds: seeded.durationSeconds,
+          source: seeded.source,
+        });
+      }
+    }
 
     // After the commit, and never fatal: a contest that exists is worth more
     // than a push that landed. A failed send is not retried, because a late
@@ -944,6 +957,21 @@ export class MatchesService {
       return this.buildBoard(await this.loadById(match.id), user.id);
     }
     void this.streak.announceMilestone(user.id, streak);
+    await this.awardMatchAttempt(user.id, match.id, attempt, match.metric, {
+      count: input.count,
+      durationSeconds: input.durationSeconds,
+      source: input.source,
+      proofClipId: input.proofClipId,
+      performedAt: activeAt,
+    });
+    if (streak.advanced) {
+      await this.stickers?.evaluateQuiet(user.id, {
+        kind: 'streak',
+        sourceId: `${user.id}:${streak.currentStreakDays}`,
+        currentStreakDays: streak.currentStreakDays,
+        occurredAt: activeAt,
+      });
+    }
 
     if (isRecipient && priorRecipientAttempts === 0) {
       this.trackMatchEvent(user, 'challenge_completed_by_recipient', match);
@@ -1276,6 +1304,7 @@ export class MatchesService {
       void this.notifySettled(settled).catch((error: unknown) => {
         this.logger.error(`Could not notify settlement for match ${match.id}`, error);
       });
+      void this.stickers?.evaluateSettledMatch(match.id);
     }
 
     return settled;
@@ -1822,5 +1851,43 @@ export class MatchesService {
    */
   private canSaveCrew(match: LoadedMatch): boolean {
     return match.status !== 'open' && match.crewId === null && match.participants.length > 1;
+  }
+
+  private async awardMatchAttempt(
+    userId: string,
+    matchId: string,
+    attempt: { id: string },
+    metric: MatchMetric,
+    input: {
+      count: number;
+      durationSeconds: number;
+      source: string;
+      proofClipId?: string;
+      performedAt?: Date;
+    },
+  ): Promise<void> {
+    const occurredAt = input.performedAt ?? new Date();
+    if (input.source === 'in_app_pose') {
+      await this.stickers?.evaluateQuiet(userId, {
+        kind: 'camera_set',
+        sourceKind: 'match_attempt',
+        sourceId: attempt.id,
+        metric,
+        source: 'in_app_pose',
+        count: input.count,
+        durationSeconds: input.durationSeconds,
+        distanceMeters: 0,
+        occurredAt,
+        proofClipId: input.proofClipId ?? null,
+      });
+    }
+
+    await this.stickers?.evaluateQuiet(userId, {
+      kind: 'match_attempt',
+      sourceId: attempt.id,
+      matchId,
+      occurredAt,
+      proofClipId: input.proofClipId ?? null,
+    });
   }
 }
