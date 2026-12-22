@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { DeckButton } from '@/components/deck';
 import { InlineNotice } from '@/components/forms';
 import { APPLE_IAP_REBUILD_MESSAGE, isAppleIapNativeAvailable } from '@/lib/apple-membership';
@@ -56,14 +56,13 @@ function UnavailableStoreCheckoutFooter({
 
   return (
     <>
-      {message ? (
-        <InlineNotice icon="alert" message={message} placement="action" tone="error" />
-      ) : null}
-      <DeckButton
-        label={ctaLabel}
-        onPress={() => setMessage(rebuildMessage)}
-        testID="pricing-pay"
-      />
+      <HeldByNotice message={message}>
+        <DeckButton
+          label={ctaLabel}
+          onPress={() => setMessage(rebuildMessage)}
+          testID="pricing-pay"
+        />
+      </HeldByNotice>
       <DeckButton
         label="Restore purchases"
         onPress={() => setMessage(rebuildMessage)}
@@ -93,15 +92,16 @@ function AppleStoreCheckoutFooter({
 
   return (
     <>
-      {error ? <InlineNotice icon="alert" message={error} placement="action" tone="error" /> : null}
-      <DeckButton
-        label={ctaLabel}
-        loading={busy}
-        onPress={() => {
-          void subscribe(productId ?? '');
-        }}
-        testID="pricing-pay"
-      />
+      <HeldByNotice message={error}>
+        <DeckButton
+          label={ctaLabel}
+          loading={busy}
+          onPress={() => {
+            void subscribe(productId ?? '');
+          }}
+          testID="pricing-pay"
+        />
+      </HeldByNotice>
       <DeckButton
         disabled={busy}
         label="Restore purchases"
@@ -134,15 +134,16 @@ function GoogleStoreCheckoutFooter({
 
   return (
     <>
-      {error ? <InlineNotice icon="alert" message={error} placement="action" tone="error" /> : null}
-      <DeckButton
-        label={ctaLabel}
-        loading={busy}
-        onPress={() => {
-          void subscribe(productId ?? '');
-        }}
-        testID="pricing-pay"
-      />
+      <HeldByNotice message={error}>
+        <DeckButton
+          label={ctaLabel}
+          loading={busy}
+          onPress={() => {
+            void subscribe(productId ?? '');
+          }}
+          testID="pricing-pay"
+        />
+      </HeldByNotice>
       <DeckButton
         disabled={busy}
         label="Restore purchases"
@@ -153,5 +154,17 @@ function GoogleStoreCheckoutFooter({
         variant="quiet"
       />
     </>
+  );
+}
+
+/** When paying failed, the notice holds the pay button: the problem and the fix are one shape. */
+function HeldByNotice({ message, children }: { message?: string | null; children: ReactNode }) {
+  if (!message) {
+    return <>{children}</>;
+  }
+  return (
+    <InlineNotice message={message} placement="action" tone="error">
+      {children}
+    </InlineNotice>
   );
 }

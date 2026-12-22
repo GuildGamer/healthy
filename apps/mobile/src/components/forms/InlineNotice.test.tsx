@@ -3,7 +3,12 @@ import { render, screen } from '@testing-library/react-native';
 import { useRef } from 'react';
 import { ScrollView, StyleSheet, Text } from 'react-native';
 import { ThemeProvider } from '@/theme';
-import { InlineNotice, type InlineNoticePlacement, type InlineNoticeTone } from './InlineNotice';
+import {
+  InlineNotice,
+  type InlineNoticePlacement,
+  type InlineNoticeTone,
+  splitNotice,
+} from './InlineNotice';
 import { NoticeRevealProvider } from './notice-reveal';
 
 function renderNotice(tone: InlineNoticeTone) {
@@ -21,19 +26,49 @@ describe('InlineNotice', () => {
     expect(screen.getByRole('alert')).toBeOnTheScreen();
   });
 
-  it.each<[InlineNoticeTone, 'dangerSurface' | 'warningSurface' | 'surfaceRaised']>([
-    ['error', 'dangerSurface'],
-    ['warning', 'warningSurface'],
-    ['quiet', 'surfaceRaised'],
-  ])('fills a %s notice with %s', (tone, key) => {
-    const style = renderNotice(tone);
-    expect([darkColors[key], lightColors[key]]).toContain(style.backgroundColor);
+  it.each<InlineNoticeTone>(['error', 'warning', 'quiet'])(
+    'sits on a plain surface, never a tinted one (%s)',
+    (tone) => {
+      const style = renderNotice(tone);
+      expect([darkColors.surfaceRaised, lightColors.surface]).toContain(style.backgroundColor);
+    },
+  );
+
+  it('holds the action it is about', () => {
+    render(
+      <ThemeProvider>
+        <InlineNotice
+          message="Couldn’t start your membership. Nothing was charged."
+          placement="action"
+          tone="error"
+        >
+          <Text>Try again</Text>
+        </InlineNotice>
+      </ThemeProvider>,
+    );
+    expect(screen.getByText('Try again')).toBeOnTheScreen();
   });
 
   it('keeps the message in the text colour, whatever the tone', () => {
     renderNotice('error');
     const text = StyleSheet.flatten(screen.getByText('Couldn’t reach Beatset.').props.style);
     expect([darkColors.text, lightColors.text]).toContain(text.color);
+  });
+});
+
+describe('splitNotice', () => {
+  it('leads with the first sentence and keeps the rest as the body', () => {
+    expect(splitNotice('Couldn’t start your membership. Nothing was charged. Try again.')).toEqual({
+      title: 'Couldn’t start your membership.',
+      body: 'Nothing was charged. Try again.',
+    });
+  });
+
+  it('keeps a single sentence whole', () => {
+    expect(splitNotice('That code has expired.')).toEqual({
+      title: 'That code has expired.',
+      body: '',
+    });
   });
 });
 
