@@ -33,6 +33,7 @@ import { proofClipMaxDurationSeconds } from '@/lib/proof-clip-max-duration';
 import { markMembershipCtaShownThisSession, markSuccessWasPenalty } from '@/lib/app-review-session';
 import { getSessionData, isEmailVerified } from '@/lib/auth-client';
 import { goBackOrHome } from '@/lib/go-back';
+import { openPendingStickerAnnouncement } from '@/lib/open-pending-stickers';
 import { usePendingSync } from '@/lib/pending-sync-store';
 import { hasDeferredOnboarding } from '@/lib/post-auth-route';
 import { resolvePostAuthHref } from '@/lib/resolve-post-auth';
@@ -173,6 +174,11 @@ function useLeaveSuccess(matchId: string | undefined) {
         router.replace(href);
         return;
       }
+    }
+
+    const opened = await openPendingStickerAnnouncement();
+    if (opened) {
+      return;
     }
 
     // Dismiss onto the board still under this success screen — replace would
