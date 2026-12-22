@@ -58,6 +58,11 @@ export async function playTapHaptic(): Promise<void> {
   await playHaptic((haptics) => haptics.impactAsync(haptics.ImpactFeedbackStyle.Light));
 }
 
+/** The platform's error buzz, once, when an action is refused. */
+export async function playErrorHaptic(): Promise<void> {
+  await playHaptic((haptics) => haptics.notificationAsync(haptics.NotificationFeedbackType.Error));
+}
+
 /** Success buzz when a goal lands. */
 export async function playDoneHaptic(): Promise<void> {
   await playHaptic((haptics) =>

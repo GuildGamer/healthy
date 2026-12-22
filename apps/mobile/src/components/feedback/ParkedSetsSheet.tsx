@@ -30,12 +30,7 @@ export function ParkedSetsSheet({ visible, entries, onDismiss }: ParkedSetsSheet
   const styles = useThemedStyles(createStyles);
 
   return (
-    <Modal
-      animationType="slide"
-      onRequestClose={onDismiss}
-      transparent
-      visible={visible}
-    >
+    <Modal animationType="slide" onRequestClose={onDismiss} transparent visible={visible}>
       <Pressable accessibilityRole="button" onPress={onDismiss} style={styles.scrim} />
       <View style={styles.sheet} testID="parked-sets-sheet">
         <Text style={styles.title}>Sets that need attention</Text>
@@ -59,7 +54,12 @@ export function ParkedSetsSheet({ visible, entries, onDismiss }: ParkedSetsSheet
           }}
           testID="parked-sets-retry"
         />
-        <DeckButton label="Not now" onPress={onDismiss} testID="parked-sets-dismiss" variant="quiet" />
+        <DeckButton
+          label="Not now"
+          onPress={onDismiss}
+          testID="parked-sets-dismiss"
+          variant="quiet"
+        />
       </View>
     </Modal>
   );
