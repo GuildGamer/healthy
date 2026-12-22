@@ -46,6 +46,8 @@ model User {
   blocksInitiated        UserBlock[]             @relation("UserBlockBlocker")
   blocksReceived         UserBlock[]             @relation("UserBlockBlocked")
   cameraCountingStarts   CameraCountingStart[]
+  stickerAwards          StickerAward[]
+  stickerAwardEvents     StickerAwardEvent[]
 
   @@map("user")
 }
@@ -171,6 +173,8 @@ model UserProfile {
   /// anonymous tombstone so finished group standings and the points ledger
   /// keep adding up; everything that identified them is gone.
   deletedAt                   DateTime?
+  /// Catalogue id of the sticker pinned next to this member's name. Null when none.
+  pinnedStickerId             String?
   createdAt                   DateTime         @default(now())
   updatedAt                   DateTime         @updatedAt
 
@@ -1243,6 +1247,7 @@ model ProofClip {
   createdAt       DateTime         @default(now())
   updatedAt       DateTime         @updatedAt
   reports         ProofClipReport[]
+  stickerAwardEvents StickerAwardEvent[]
 
   @@index([status, expiresAt])
   @@index([matchId, userId])
@@ -1367,4 +1372,71 @@ model AnalyticsEvent {
   @@index([anonymousId, occurredAt])
   @@index([sessionId, occurredAt])
   @@map("analytics_events")
+}
+
+/// What produced a sticker award. Used to make awarding idempotent with sourceId.
+enum StickerAwardSourceKind {
+  practice_set
+  challenge_set
+  match_attempt
+  match_settled
+  streak
+  deck_day
+}
+
+/// One row per sticker a member holds. Level is 0 for non-ladder stickers,
+/// 1 bronze, 2 silver, 3 gold. Count is how many times a repeatable honor landed.
+model StickerAward {
+  id            String   @id @default(cuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Catalogue id from `@product/contract` (`pushup_power`, …).
+  stickerId     String
+  level         Int      @default(0)
+  count         Int      @default(1)
+  firstEarnedAt DateTime
+  lastEarnedAt  DateTime
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([userId, stickerId])
+  @@index([userId])
+  @@index([stickerId, level])
+  @@map("sticker_awards")
+}
+
+/// One award moment, for the announcement queue and history. Unique on
+/// (userId, stickerId, level, sourceId) so the same fact cannot award twice.
+model StickerAwardEvent {
+  id          String                 @id @default(cuid())
+  userId      String
+  user        User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  stickerId   String
+  level       Int                    @default(0)
+  sourceKind  StickerAwardSourceKind
+  sourceId    String
+  proofClipId String?
+  proofClip   ProofClip?             @relation(fields: [proofClipId], references: [id], onDelete: SetNull)
+  createdAt   DateTime               @default(now())
+  seenAt      DateTime?
+
+  @@unique([userId, stickerId, level, sourceId])
+  @@index([userId, seenAt])
+  @@index([proofClipId])
+  @@map("sticker_award_events")
+}
+
+/// Daily rarity snapshot: holders of a sticker at a level, over active members.
+model StickerStat {
+  id            String   @id @default(cuid())
+  stickerId     String
+  level         Int
+  holders       Int
+  activeMembers Int
+  computedAt    DateTime
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([stickerId, level])
+  @@map("sticker_stats")
 }

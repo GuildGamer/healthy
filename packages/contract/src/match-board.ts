@@ -136,6 +136,11 @@ export const matchStandingSchema = z.object({
    * Which days, never what they did. Only sent while the board draws a strip.
    */
   movedDayKeys: z.array(matchDayKeySchema).optional(),
+  /**
+   * Catalogue id of the sticker this member pinned next to their name.
+   * Optional so older API builds stay compatible; absent or null means none.
+   */
+  pinnedStickerId: z.string().min(1).nullable().optional(),
 });
 
 const MINUTE_MS = 60_000;
