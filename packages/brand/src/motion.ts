@@ -10,6 +10,20 @@ export const BEAT_MS = 60000 / 128;
 /** Half a beat: the gap between the two hits of a Milestone. */
 export const HALF_BEAT_MS = BEAT_MS / 2;
 
+/** A quarter beat: the gap between items arriving one after another. */
+export const stagger = Math.round(BEAT_MS / 4);
+
+/**
+ * The springy arrival: about 420 ms, damping ratio 0.6, a little overshoot.
+ * Reanimated `withSpring` config. Stiffness matches Reanimated's 420 ms / 0.6
+ * solve at mass 1. A timing fallback can use `duration.fill` (420 ms).
+ */
+export const popSpring = {
+  damping: 38.66,
+  stiffness: 1038,
+  mass: 1,
+} as const;
+
 export const duration = {
   /** A face bumps. */
   bump: 180,
@@ -23,6 +37,8 @@ export const duration = {
   roll: 320,
   /** A card deals in or springs back (damping ratio 0.95). */
   deal: 350,
+  /** A refused action shakes once. */
+  shake: 350,
   /** A progress bar fills; a card flips to its done face; a notice eases in. */
   fill: 420,
   /** A total counts up, accelerating. */

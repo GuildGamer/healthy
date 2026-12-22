@@ -17,6 +17,7 @@ import {
   lightDeckCards,
   radii,
   spacing,
+  stagger,
 } from '../src/index';
 
 const kebab = (name: string): string =>
@@ -57,6 +58,7 @@ const shared: [string, string][] = [
   ...Object.entries(spacing).map(([name, value]) => [`space-${name}`, `${value}px`]),
   ...Object.entries(radii).map(([name, value]) => [`radius-${name}`, `${value}px`]),
   ...Object.entries(duration).map(([name, value]) => [`duration-${kebab(name)}`, `${value}ms`]),
+  ['stagger', `${stagger}ms`],
   ...Object.entries(easing).map(([name, points]) => [
     `ease-${kebab(name)}`,
     `cubic-bezier(${points.join(', ')})`,

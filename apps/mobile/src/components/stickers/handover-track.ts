@@ -16,9 +16,8 @@ export const HANDOVER = {
   rest: { x: 250, y: 226, size: 178, rot: 8 },
   /** The slap: Milestone haptic, confetti from the sticker (done colour + activity tone, radius 78), the settle starts. */
   slapBeat: 2.6,
-  /** The card's lines come in from here, 117 ms apart; Done follows 700 ms later. */
+  /** The card's lines come in from here, a quarter beat apart; Done follows 700 ms later. */
   textBeat: 2.95,
-  textStaggerMs: 117,
   /** The rarity counts down from 100 to its figure over 700 ms with ease-out quart, starting at the 5th line. */
   countDownMs: 700,
   /** The shine sweeps the sticker every 3.75 s after the slap. */

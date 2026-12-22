@@ -1,5 +1,5 @@
 import type { MatchMetric, StickerPendingEvent } from '@product/contract';
-import { fontSize, fontWeight } from '@product/brand';
+import { fontSize, fontWeight, stagger } from '@product/brand';
 import { type Href, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { PanResponder, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
@@ -229,7 +229,7 @@ function HandoverMoment({
     }, slapMs);
 
     const textTimers = Array.from({ length: TEXT_LINES }, (_, index) =>
-      setTimeout(() => setTextStep(index + 1), textMs + index * HANDOVER.textStaggerMs),
+      setTimeout(() => setTextStep(index + 1), textMs + index * stagger),
     );
     const doneTimer = setTimeout(
       () => setDoneVisible(true),

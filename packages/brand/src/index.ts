@@ -335,7 +335,7 @@ export const radii = {
 export type BrandRadii = typeof radii;
 export type BrandSpacing = typeof spacing;
 
-export { BEAT_MS, duration, easing, HALF_BEAT_MS } from './motion';
+export { BEAT_MS, duration, easing, HALF_BEAT_MS, popSpring, stagger } from './motion';
 
 export {
   collectEmojiGraphemes,

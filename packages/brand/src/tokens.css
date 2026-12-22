@@ -90,11 +90,13 @@
   --duration-pop: 280ms;
   --duration-roll: 320ms;
   --duration-deal: 350ms;
+  --duration-shake: 350ms;
   --duration-fill: 420ms;
   --duration-count-up: 900ms;
   --duration-confetti: 950ms;
   --duration-done-face: 1400ms;
   --duration-toast-hold: 4000ms;
+  --stagger: 117ms;
   --ease-out: cubic-bezier(0.33, 1, 0.68, 1);
   --ease-in: cubic-bezier(0.11, 0, 0.5, 0);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
