@@ -285,6 +285,9 @@ function RootStack() {
         name="stickers/preview"
         options={{ headerShown: false, title: 'Sticker states' }}
       />
+      <Stack.Screen name="stickers/index" options={{ headerShown: false, title: 'Sticker book' }} />
+      <Stack.Screen name="stickers/hidden" options={{ headerShown: false, title: 'Hidden sticker' }} />
+      <Stack.Screen name="stickers/[id]" options={{ headerShown: false, title: 'Sticker' }} />
       <Stack.Screen
         name="stickers/earned"
         options={{ headerShown: false, presentation: 'fullScreenModal', title: 'Sticker earned' }}

@@ -87,6 +87,11 @@ function scoringRulesFor(match: LoadedMatch): MatchScoringRules {
   return { scoringMode: match.scoringMode, metric: match.metric };
 }
 
+function pinnedStickerIdFor(match: LoadedMatch, userId: string): string | null {
+  const participant = match.participants.find((row) => row.userId === userId);
+  return participant?.user.profile?.pinnedStickerId ?? null;
+}
+
 const CLIENT_ATTEMPT_ID_MAX = 128;
 /** Sets that sync later than this after they finished are rejected. */
 const PERFORMED_AT_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
@@ -1835,6 +1840,7 @@ export class MatchesService {
         isYou: row.userId === viewerId,
         doneToday: doneToday.has(row.userId),
         yourReactionsToday: reactionsByRecipient.get(row.userId) ?? [],
+        pinnedStickerId: pinnedStickerIdFor(match, row.userId),
         ...(dayStrip ? { movedDayKeys: scored.movedDayKeysByUser.get(row.userId) ?? [] } : {}),
       })),
       canSaveCrew: this.canSaveCrew(match),

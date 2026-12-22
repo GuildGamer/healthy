@@ -25,7 +25,7 @@ export function stickerFill(tone: StickerTone, contestMetric?: MatchMetric): str
 
 function contestActivityFill(contestMetric: MatchMetric | undefined): string {
   if (!contestMetric) {
-    throw new Error('A contest sticker needs the contest activity to pick its tone');
+    return darkDeckCards.tones.strength;
   }
 
   const kind = DECK_KIND_BY_METRIC[contestMetric];

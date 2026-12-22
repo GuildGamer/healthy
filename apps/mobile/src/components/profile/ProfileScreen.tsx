@@ -1,11 +1,14 @@
 import { fontSize, fontWeight, spacing } from '@product/brand';
-import { useRouter } from 'expo-router';
+import { useQuery } from '@tanstack/react-query';
+import { type Href, useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { DeckNavButton } from '@/components/deck';
+import { DeckListRow, DeckNavButton } from '@/components/deck';
 import { RefreshableScroll } from '@/components/feedback';
 import { Glyph } from '@/components/icons';
 import { useRefreshProgress, YouProgress } from '@/components/progress';
+import { BOOK_COPY, BOOK_QUERY_KEY } from '@/components/stickers/constants/book-copy';
+import { apiClient } from '@/lib/api';
 import { useSession } from '@/lib/auth-client';
 import { type Theme, useTheme, useThemedStyles } from '@/theme';
 import { avatarNameFor, ProfileAvatar } from './ProfileAvatar';
@@ -20,12 +23,19 @@ export function ProfileScreen() {
   const insets = useSafeAreaInsets();
   const meQuery = useMe();
   const refreshProgress = useRefreshProgress();
+  const bookQuery = useQuery({
+    queryKey: BOOK_QUERY_KEY,
+    queryFn: () => apiClient.stickers.book(),
+  });
+  const bookMeta = bookQuery.data
+    ? BOOK_COPY.ofTotal(bookQuery.data.earnedCount, bookQuery.data.totalCount)
+    : null;
 
   return (
     <View style={styles.container}>
       <RefreshableScroll
         contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.sm }]}
-        onPullRefresh={() => Promise.all([meQuery.refetch(), refreshProgress()])}
+        onPullRefresh={() => Promise.all([meQuery.refetch(), refreshProgress(), bookQuery.refetch()])}
         testID="profile-screen"
       >
         <View style={styles.titleRow}>
@@ -41,6 +51,15 @@ export function ProfileScreen() {
           />
         </View>
         <IdentityRow onPress={() => router.push('/settings/profile')} />
+        <View style={styles.bookRow}>
+          <DeckListRow
+            isFirst
+            meta={bookMeta}
+            onPress={() => router.push('/stickers' as Href)}
+            testID="you-open-sticker-book"
+            title={BOOK_COPY.title}
+          />
+        </View>
         <YouProgress />
       </RefreshableScroll>
     </View>
@@ -124,5 +143,8 @@ const createStyles = (theme: Theme) =>
       color: theme.colors.muted,
       fontSize: fontSize.xs,
       marginTop: 2,
+    },
+    bookRow: {
+      marginTop: spacing.md,
     },
   });

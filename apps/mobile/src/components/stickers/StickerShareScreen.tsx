@@ -61,7 +61,7 @@ export function StickerShareScreen({ stickerId, level, contestMetric }: StickerS
         <DeckNavButton
           accessibilityLabel={SHARE_COPY.close}
           glyph="close"
-          onPress={() => goBackOrHome('/stickers/earned' as Href)}
+          onPress={() => goBackOrHome('/stickers' as Href)}
           testID="sticker-share-close"
         />
         <Text style={styles.navTitle}>{SHARE_COPY.title}</Text>

@@ -28,7 +28,7 @@ import type {
   StreakHistory,
 } from './types/sticker-award.js';
 
-type ActivityRow = {
+export type ActivityRow = {
   id: string;
   metric: string;
   source: string;
@@ -258,7 +258,7 @@ export async function dailyDeckCleared(
   return daily.every((row) => row.status === 'completed');
 }
 
-async function loadActivityRows(prisma: PrismaClient, userId: string): Promise<ActivityRow[]> {
+export async function loadActivityRows(prisma: PrismaClient, userId: string): Promise<ActivityRow[]> {
   return prisma.deviceActivityLog.findMany({
     where: { userId },
     select: {
@@ -352,7 +352,7 @@ function personalBestMetricsToday(
   return metrics;
 }
 
-function monthTally(
+export function monthTally(
   logs: ActivityRow[],
   timeZone: string,
   month: string,
@@ -704,7 +704,7 @@ function isRunItBack(
   return parentMatch.winnerUserId !== null && parentMatch.winnerUserId !== userId;
 }
 
-async function countFinishedContestsInMonth(
+export async function countFinishedContestsInMonth(
   prisma: PrismaClient,
   userId: string,
   timeZone: string,
