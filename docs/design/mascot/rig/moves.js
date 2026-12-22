@@ -4,15 +4,18 @@
 const BEAT = 60000 / 128;
 const STAND = Object.assign({}, Goat.POSE);
 const FACES = {
+  // expression lives in the eyes as much as the mouth: see the eye parameters in goat.js (lidTilt, lowLid, pupil, happy, squeeze)
   Cool:   { mouth: 'smirk', lid: .35, lookX: .6, browTilt: -2 },
   Happy:  { mouth: 'smile', lookX: .25 },
-  Hype:   { mouth: 'grin', open: .6, brow: 6, lookX: .1 },
+  Joy:    { mouth: 'grin', open: .5, happy: 1, brow: 4 },
+  Hype:   { mouth: 'grin', open: .6, brow: 6, pupil: 1.1, lookX: .1 },
   Shout:  { mouth: 'shout', open: 1, brow: 9, lookY: -.3, lookX: 0 },
-  Effort: { mouth: 'grit', squint: 1, browTilt: 5, brow: -2, lookX: .1, sweat: 1 },
+  Focus:  { mouth: 'grit', lidTilt: .7, lid: .1, lowLid: .25, brow: -1, lookX: .2 },
+  Effort: { mouth: 'grit', squeeze: 1, browTilt: 4, brow: -2, lookX: .1, sweat: 1 },
   Wink:   { mouth: 'tongue', wink: 1, lookX: .3, brow: 3 },
-  Shook:  { mouth: 'o', brow: 10, lookX: 0, lookY: -.2 },
-  Tired:  { mouth: 'frown', lid: .55, lookY: .5, lookX: 0, sweat: .8 },
-  Proud:  { mouth: 'grin', open: 0, lid: .5, lookX: .2, brow: 3 },
+  Shook:  { mouth: 'o', brow: 10, pupil: .55, lookX: 0, lookY: -.2 },
+  Tired:  { mouth: 'frown', lidTilt: -.6, lid: .25, brow: 3, lookY: .4, lookX: 0, sweat: .8 },
+  Proud:  { mouth: 'grin', open: 0, lid: .35, lowLid: .35, lookX: .3, brow: 3 },
 };
 // keyframes: [beatOffset, pose, ease]. loops last `len` beats.
 const arms = (hl, hr, bl, br, gl, gr) => ({ hl, hr, bl, br, gl, gr });
@@ -24,18 +27,23 @@ const MOVES = {
     [2.9, { blink: 0 }, 'io'], [3, { blink: 1, y: 206, sx: 1.01, sy: .99 }, 'io'], [3.15, { blink: 0 }, 'io'],
     [4, { y: 204, sx: 1, sy: 1 }, 'io'],
   ]},
-  Squat: { len: 2, keys: [
-    [0, { y: 204, sx: 1, sy: 1, ...arms([104, 300], [296, 300], .25, -.25, 'relaxed', 'relaxed'), lbl: .45, lbr: -.3, mouth: 'smile', lookX: .25, browTilt: 0, squint: 0 }, 'io'],
-    [.35, { y: 190, sx: .96, sy: 1.05 }, 'out'],
-    [1, { y: 252, sx: 1.08, sy: .9, ...arms([84, 262], [316, 256], .3, -.3, 'punch', 'punch'), lbl: 1.25, lbr: -1.15, mouth: 'grit', squint: .8, browTilt: 4, lookX: .2 }, 'io'],
-    [1.25, { y: 254, sx: 1.1, sy: .88 }, 'out'],
-    [1.75, { y: 198, sx: .95, sy: 1.07, mouth: 'grin', open: .2, squint: 0, browTilt: 0 }, 'back'],
-    [2, { y: 204, sx: 1, sy: 1, ...arms([104, 300], [296, 300], .25, -.25, 'relaxed', 'relaxed'), lbl: .45, lbr: -.3 }, 'io'],
+  Squat: { len: 2, view: 'side', ground: true, keys: [
+    // side on, so the squat reads: hips sit back and down until the thighs are level, knees travel over the toes,
+    // arms reach straight forward from the shoulders, level with the floor. The near arm is the top layer: it crosses
+    // the face and nothing (not the mouth) is drawn over it. The far arm is exactly parallel to it (same direction
+    // and length from the far shoulder), so the far hand peeks out just past the near one. Back of the hand to the viewer. Determined at the bottom, beaming at the top.
+    [0, { x: 196, y: 204, rot: 0, sx: 1, sy: 1, ...arms([214, 290], [192, 286], .2, -.1, 'relaxed', 'relaxed'), shN: [10, 40], snoutOver: 0, behind: false, toeL: [214, 375], toeR: [232, 373], toeLift: 0, toeLiftL: 0, toeLiftR: 0, knL: [192, 326], knR: [208, 326], mouth: 'smile', open: 0, squint: 0, browTilt: 0, happy: 0, lookX: .6, sweat: 0 }, 'io'],
+    [.3, { y: 196, sx: .97, sy: 1.04 }, 'in'],
+    [1, { x: 180, y: 236, rot: 9, sx: 1.06, sy: .93, ...arms([332, 279], [342, 275], 0, 0, 'forward', 'forward'), shN: [10, 40], snoutOver: 0, behind: false, knL: [248, 310], knR: [262, 312], mouth: 'grit', squint: .9, browTilt: 3, sweat: .5 }, 'out'],
+    [1.2, { y: 240, sx: 1.08, sy: .91 }, 'io'],
+    [1.75, { x: 198, y: 192, rot: -2, sx: .95, sy: 1.06, ...arms([214, 290], [192, 286], .2, -.1, 'relaxed', 'relaxed'), shN: [10, 40], snoutOver: 0, behind: false, knL: [192, 326], knR: [208, 326], mouth: 'grin', open: .3, happy: 1, squint: 0, browTilt: 0, happy: 1 }, 'back'],
+    [2, { x: 196, y: 204, rot: 0, sx: 1, sy: 1, mouth: 'smile', open: 0, happy: 0, sweat: 0 }, 'io'],
   ]},
   'Jumping jacks': { len: 2, keys: [
+    // arms up: the BACKS of the hands face the viewer, so the thumbs point in toward the head ('forward' hand art)
     [0, { y: 214, sx: 1.08, sy: .9, ...arms([118, 300], [300, 300], .6, -.6, 'relaxed', 'relaxed'), fl: [176, 366], fr: [226, 366], lbl: .35, lbr: -.35, mouth: 'smile', open: 0, brow: 0 }, 'out'],
-    [.5, { y: 158, sx: .93, sy: 1.1, ...arms([84, 166], [332, 158], -.6, .6, 'open', 'open'), fl: [150, 338], fr: [254, 338], lbl: .1, lbr: -.1, mouth: 'grin', open: .5, brow: 7 }, 'in'],
-    [1, { y: 216, sx: 1.1, sy: .88, ...arms([80, 96], [334, 88], -.9, .9, 'open', 'open'), fl: [128, 366], fr: [276, 366], lbl: .6, lbr: -.6 }, 'out'],
+    [.5, { y: 158, sx: .93, sy: 1.1, ...arms([66, 156], [342, 150], -.6, .6, 'forward', 'forward'), fl: [150, 338], fr: [254, 338], lbl: .1, lbr: -.1, mouth: 'grin', open: .5, brow: 7 }, 'in'],
+    [1, { y: 216, sx: 1.1, sy: .88, ...arms([80, 96], [334, 88], -.9, .9, 'forward', 'forward'), fl: [128, 366], fr: [276, 366], lbl: .6, lbr: -.6 }, 'out'],
     [1.5, { y: 160, sx: .93, sy: 1.1, ...arms([90, 246], [318, 242], .4, -.4, 'relaxed', 'relaxed'), fl: [164, 338], fr: [240, 338], lbl: .1, lbr: -.1, mouth: 'smile', open: .2, brow: 3 }, 'in'],
     [2, { y: 214, sx: 1.08, sy: .9, ...arms([118, 300], [300, 300], .6, -.6, 'relaxed', 'relaxed'), fl: [176, 366], fr: [226, 366], lbl: .35, lbr: -.35, open: 0, brow: 0 }, 'out'],
   ]},
@@ -44,8 +52,8 @@ const MOVES = {
     [.2, { y: 176, rot: 21, sx: .98, sy: 1.03 }, 'out'],
     [1, { y: 238, rot: 26, sx: 1.06, sy: .93, press: 1, ...arms([222, 354], [240, 350], -.45, -.45, 'floor', 'floor'), mouth: 'grit', squint: .8, browTilt: 4, sweat: .8 }, 'io'],
     [1.15, { y: 240, rot: 26.5, sx: 1.07, sy: .92, press: 1 }, 'out'],
-    [1.75, { y: 172, rot: 20, sx: .96, sy: 1.05, press: 0, ...arms([222, 354], [240, 350], .2, .2, 'floor', 'floor'), mouth: 'grin', open: .3, squint: 0, browTilt: 0, sweat: 0 }, 'back'],
-    [2, { y: 180, rot: 22, sx: 1, sy: 1, ...arms([222, 354], [240, 350], .15, .15, 'floor', 'floor'), mouth: 'smile', open: 0 }, 'io'],
+    [1.75, { y: 172, rot: 20, sx: .96, sy: 1.05, press: 0, ...arms([222, 354], [240, 350], .2, .2, 'floor', 'floor'), mouth: 'grin', open: .3, happy: 1, squint: 0, browTilt: 0, sweat: 0 }, 'back'],
+    [2, { y: 180, rot: 22, sx: 1, sy: 1, ...arms([222, 354], [240, 350], .15, .15, 'floor', 'floor'), mouth: 'smile', open: 0, happy: 0 }, 'io'],
   ]},
   Plank: { len: 4, view: 'side', keys: [
     [0, { x: 234, y: 186, rot: 22, sx: 1, sy: 1, ...arms([222, 354], [240, 350], .15, .15, 'floor', 'floor'), toeL: [78, 371], toeR: [92, 369], toeLift: 40, lbl: .05, lbr: .05, press: 0, mouth: 'grit', squint: .5, browTilt: 3, lookX: .6, sweat: .5 }, 'io'],
