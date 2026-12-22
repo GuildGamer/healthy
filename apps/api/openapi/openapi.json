@@ -7628,6 +7628,17 @@
                                   "type": "string",
                                   "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
                                 }
+                              },
+                              "pinnedStickerId": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
                               }
                             },
                             "required": [
@@ -7978,6 +7989,17 @@
                                     "type": "string",
                                     "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
                                   }
+                                },
+                                "pinnedStickerId": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
                                 }
                               },
                               "required": [
@@ -8105,6 +8127,17 @@
                                     "type": "string",
                                     "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
                                   }
+                                },
+                                "pinnedStickerId": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
                                 }
                               },
                               "required": [
@@ -8313,6 +8346,17 @@
                                     "type": "string",
                                     "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
                                   }
+                                },
+                                "pinnedStickerId": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
                                 }
                               },
                               "required": [
@@ -8440,6 +8484,17 @@
                                     "type": "string",
                                     "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
                                   }
+                                },
+                                "pinnedStickerId": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
                                 }
                               },
                               "required": [
@@ -9012,6 +9067,17 @@
                               "type": "string",
                               "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
                             }
+                          },
+                          "pinnedStickerId": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           }
                         },
                         "required": [
@@ -9365,6 +9431,17 @@
                               "type": "string",
                               "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
                             }
+                          },
+                          "pinnedStickerId": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           }
                         },
                         "required": [
@@ -9757,6 +9834,17 @@
                               "type": "string",
                               "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
                             }
+                          },
+                          "pinnedStickerId": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           }
                         },
                         "required": [
@@ -10116,6 +10204,17 @@
                               "type": "string",
                               "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
                             }
+                          },
+                          "pinnedStickerId": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           }
                         },
                         "required": [
@@ -10488,6 +10587,17 @@
                               "type": "string",
                               "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
                             }
+                          },
+                          "pinnedStickerId": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           }
                         },
                         "required": [
@@ -10836,6 +10946,17 @@
                                     "type": "string",
                                     "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
                                   }
+                                },
+                                "pinnedStickerId": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
                                 }
                               },
                               "required": [
@@ -10963,6 +11084,17 @@
                                     "type": "string",
                                     "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
                                   }
+                                },
+                                "pinnedStickerId": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
                                 }
                               },
                               "required": [
@@ -11171,6 +11303,17 @@
                                     "type": "string",
                                     "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
                                   }
+                                },
+                                "pinnedStickerId": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
                                 }
                               },
                               "required": [
@@ -11298,6 +11441,17 @@
                                     "type": "string",
                                     "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
                                   }
+                                },
+                                "pinnedStickerId": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
                                 }
                               },
                               "required": [
@@ -13413,6 +13567,17 @@
                                     "type": "string",
                                     "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
                                   }
+                                },
+                                "pinnedStickerId": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
                                 }
                               },
                               "required": [
@@ -13540,6 +13705,17 @@
                                     "type": "string",
                                     "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
                                   }
+                                },
+                                "pinnedStickerId": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
                                 }
                               },
                               "required": [
@@ -16648,6 +16824,1120 @@
                   },
                   "required": [
                     "ok"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/stickers/book": {
+      "get": {
+        "operationId": "stickers.book",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "earnedCount": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "totalCount": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "rarestHeld": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "stickerId": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 64,
+                              "pattern": "^[a-z][a-z0-9_]*$"
+                            },
+                            "name": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "rarity": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "holders": {
+                                      "type": "integer",
+                                      "minimum": 0
+                                    },
+                                    "activeMembers": {
+                                      "type": "integer",
+                                      "minimum": 0
+                                    },
+                                    "share": {
+                                      "type": "number",
+                                      "minimum": 0,
+                                      "maximum": 1
+                                    },
+                                    "band": {
+                                      "enum": [
+                                        "common",
+                                        "uncommon",
+                                        "rare",
+                                        "legendary"
+                                      ],
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "holders",
+                                    "activeMembers",
+                                    "share",
+                                    "band"
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "stickerId",
+                            "name",
+                            "rarity"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "slots": {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "hidden": {
+                                "const": true
+                              },
+                              "shape": {
+                                "enum": [
+                                  "scallop",
+                                  "blob",
+                                  "shield",
+                                  "round"
+                                ],
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "hidden",
+                              "shape"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "hidden": {
+                                "const": false
+                              },
+                              "sticker": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 64,
+                                    "pattern": "^[a-z][a-z0-9_]*$"
+                                  },
+                                  "name": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "story": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "howToEarn": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "group": {
+                                    "enum": [
+                                      "firsts",
+                                      "strength",
+                                      "runs",
+                                      "contests",
+                                      "hidden",
+                                      "limited"
+                                    ],
+                                    "type": "string"
+                                  },
+                                  "kind": {
+                                    "enum": [
+                                      "once",
+                                      "ladder",
+                                      "repeatable",
+                                      "limited"
+                                    ],
+                                    "type": "string"
+                                  },
+                                  "levels": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "unit": {
+                                            "enum": [
+                                              "reps",
+                                              "seconds",
+                                              "metres",
+                                              "days"
+                                            ],
+                                            "type": "string"
+                                          },
+                                          "thresholds": {
+                                            "type": "array",
+                                            "prefixItems": [
+                                              {
+                                                "type": "integer",
+                                                "minimum": 0
+                                              },
+                                              {
+                                                "type": "integer",
+                                                "minimum": 0
+                                              },
+                                              {
+                                                "type": "integer",
+                                                "minimum": 0
+                                              }
+                                            ]
+                                          }
+                                        },
+                                        "required": [
+                                          "unit",
+                                          "thresholds"
+                                        ]
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "metric": {
+                                    "anyOf": [
+                                      {
+                                        "enum": [
+                                          "pushups",
+                                          "walk",
+                                          "squats",
+                                          "plank",
+                                          "jumping_jacks",
+                                          "burpees",
+                                          "sit_ups",
+                                          "mountain_climbers",
+                                          "lunges"
+                                        ],
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "shape": {
+                                    "enum": [
+                                      "scallop",
+                                      "blob",
+                                      "shield",
+                                      "round"
+                                    ],
+                                    "type": "string"
+                                  },
+                                  "tone": {
+                                    "enum": [
+                                      "amber",
+                                      "strength",
+                                      "walk",
+                                      "contest"
+                                    ],
+                                    "type": "string"
+                                  },
+                                  "art": {
+                                    "enum": [
+                                      "pushups",
+                                      "squat",
+                                      "plank",
+                                      "burpee",
+                                      "mc",
+                                      "lunge",
+                                      "walk",
+                                      "jj",
+                                      "flex",
+                                      "thumb",
+                                      "victory",
+                                      "sleepy"
+                                    ],
+                                    "type": "string"
+                                  },
+                                  "hidden": {
+                                    "type": "boolean"
+                                  },
+                                  "month": {
+                                    "type": "string",
+                                    "pattern": "^\\d{4}-\\d{2}$"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "name",
+                                  "story",
+                                  "howToEarn",
+                                  "group",
+                                  "kind",
+                                  "levels",
+                                  "metric",
+                                  "shape",
+                                  "tone",
+                                  "art",
+                                  "hidden"
+                                ]
+                              },
+                              "level": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 3
+                              },
+                              "count": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "progress": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "best": {
+                                        "type": "integer",
+                                        "minimum": 0
+                                      },
+                                      "next": {
+                                        "anyOf": [
+                                          {
+                                            "type": "integer",
+                                            "minimum": 0
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "best",
+                                      "next"
+                                    ]
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "earnedAt": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "format": "date-time"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "hidden",
+                              "sticker",
+                              "level",
+                              "count",
+                              "progress",
+                              "earnedAt"
+                            ]
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "earnedCount",
+                    "totalCount",
+                    "rarestHeld",
+                    "slots"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/stickers/detail": {
+      "get": {
+        "operationId": "stickers.detail",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[a-z][a-z0-9_]*$"
+            },
+            "allowEmptyValue": true,
+            "allowReserved": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "sticker": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 64,
+                          "pattern": "^[a-z][a-z0-9_]*$"
+                        },
+                        "name": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "story": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "howToEarn": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "group": {
+                          "enum": [
+                            "firsts",
+                            "strength",
+                            "runs",
+                            "contests",
+                            "hidden",
+                            "limited"
+                          ],
+                          "type": "string"
+                        },
+                        "kind": {
+                          "enum": [
+                            "once",
+                            "ladder",
+                            "repeatable",
+                            "limited"
+                          ],
+                          "type": "string"
+                        },
+                        "levels": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "unit": {
+                                  "enum": [
+                                    "reps",
+                                    "seconds",
+                                    "metres",
+                                    "days"
+                                  ],
+                                  "type": "string"
+                                },
+                                "thresholds": {
+                                  "type": "array",
+                                  "prefixItems": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 0
+                                    },
+                                    {
+                                      "type": "integer",
+                                      "minimum": 0
+                                    },
+                                    {
+                                      "type": "integer",
+                                      "minimum": 0
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "unit",
+                                "thresholds"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "metric": {
+                          "anyOf": [
+                            {
+                              "enum": [
+                                "pushups",
+                                "walk",
+                                "squats",
+                                "plank",
+                                "jumping_jacks",
+                                "burpees",
+                                "sit_ups",
+                                "mountain_climbers",
+                                "lunges"
+                              ],
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "shape": {
+                          "enum": [
+                            "scallop",
+                            "blob",
+                            "shield",
+                            "round"
+                          ],
+                          "type": "string"
+                        },
+                        "tone": {
+                          "enum": [
+                            "amber",
+                            "strength",
+                            "walk",
+                            "contest"
+                          ],
+                          "type": "string"
+                        },
+                        "art": {
+                          "enum": [
+                            "pushups",
+                            "squat",
+                            "plank",
+                            "burpee",
+                            "mc",
+                            "lunge",
+                            "walk",
+                            "jj",
+                            "flex",
+                            "thumb",
+                            "victory",
+                            "sleepy"
+                          ],
+                          "type": "string"
+                        },
+                        "hidden": {
+                          "type": "boolean"
+                        },
+                        "month": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}$"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name",
+                        "story",
+                        "howToEarn",
+                        "group",
+                        "kind",
+                        "levels",
+                        "metric",
+                        "shape",
+                        "tone",
+                        "art",
+                        "hidden"
+                      ]
+                    },
+                    "ladder": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "level": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 3
+                          },
+                          "threshold": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "earnedAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "level",
+                          "threshold",
+                          "earnedAt"
+                        ]
+                      }
+                    },
+                    "rarity": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "holders": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "activeMembers": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "share": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 1
+                            },
+                            "band": {
+                              "enum": [
+                                "common",
+                                "uncommon",
+                                "rare",
+                                "legendary"
+                              ],
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "holders",
+                            "activeMembers",
+                            "share",
+                            "band"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "best": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "remaining": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "proof": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "summary": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "proofClipId": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "summary",
+                            "proofClipId"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "level": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 3
+                    },
+                    "count": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "earnedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "sticker",
+                    "ladder",
+                    "rarity",
+                    "best",
+                    "remaining",
+                    "proof",
+                    "level",
+                    "count",
+                    "earnedAt"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/stickers/pending": {
+      "get": {
+        "operationId": "stickers.pending",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "events": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "stickerId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 64,
+                            "pattern": "^[a-z][a-z0-9_]*$"
+                          },
+                          "sticker": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64,
+                                "pattern": "^[a-z][a-z0-9_]*$"
+                              },
+                              "name": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "story": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "howToEarn": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "group": {
+                                "enum": [
+                                  "firsts",
+                                  "strength",
+                                  "runs",
+                                  "contests",
+                                  "hidden",
+                                  "limited"
+                                ],
+                                "type": "string"
+                              },
+                              "kind": {
+                                "enum": [
+                                  "once",
+                                  "ladder",
+                                  "repeatable",
+                                  "limited"
+                                ],
+                                "type": "string"
+                              },
+                              "levels": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "unit": {
+                                        "enum": [
+                                          "reps",
+                                          "seconds",
+                                          "metres",
+                                          "days"
+                                        ],
+                                        "type": "string"
+                                      },
+                                      "thresholds": {
+                                        "type": "array",
+                                        "prefixItems": [
+                                          {
+                                            "type": "integer",
+                                            "minimum": 0
+                                          },
+                                          {
+                                            "type": "integer",
+                                            "minimum": 0
+                                          },
+                                          {
+                                            "type": "integer",
+                                            "minimum": 0
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "unit",
+                                      "thresholds"
+                                    ]
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "metric": {
+                                "anyOf": [
+                                  {
+                                    "enum": [
+                                      "pushups",
+                                      "walk",
+                                      "squats",
+                                      "plank",
+                                      "jumping_jacks",
+                                      "burpees",
+                                      "sit_ups",
+                                      "mountain_climbers",
+                                      "lunges"
+                                    ],
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "shape": {
+                                "enum": [
+                                  "scallop",
+                                  "blob",
+                                  "shield",
+                                  "round"
+                                ],
+                                "type": "string"
+                              },
+                              "tone": {
+                                "enum": [
+                                  "amber",
+                                  "strength",
+                                  "walk",
+                                  "contest"
+                                ],
+                                "type": "string"
+                              },
+                              "art": {
+                                "enum": [
+                                  "pushups",
+                                  "squat",
+                                  "plank",
+                                  "burpee",
+                                  "mc",
+                                  "lunge",
+                                  "walk",
+                                  "jj",
+                                  "flex",
+                                  "thumb",
+                                  "victory",
+                                  "sleepy"
+                                ],
+                                "type": "string"
+                              },
+                              "hidden": {
+                                "type": "boolean"
+                              },
+                              "month": {
+                                "type": "string",
+                                "pattern": "^\\d{4}-\\d{2}$"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name",
+                              "story",
+                              "howToEarn",
+                              "group",
+                              "kind",
+                              "levels",
+                              "metric",
+                              "shape",
+                              "tone",
+                              "art",
+                              "hidden"
+                            ]
+                          },
+                          "level": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 3
+                          },
+                          "sourceKind": {
+                            "enum": [
+                              "practice_set",
+                              "challenge_set",
+                              "match_attempt",
+                              "match_settled",
+                              "streak",
+                              "deck_day"
+                            ],
+                            "type": "string"
+                          },
+                          "sourceId": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "proofClipId": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "rarity": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "holders": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "activeMembers": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "share": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 1
+                                  },
+                                  "band": {
+                                    "enum": [
+                                      "common",
+                                      "uncommon",
+                                      "rare",
+                                      "legendary"
+                                    ],
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "holders",
+                                  "activeMembers",
+                                  "share",
+                                  "band"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "stickerId",
+                          "sticker",
+                          "level",
+                          "sourceKind",
+                          "sourceId",
+                          "proofClipId",
+                          "createdAt",
+                          "rarity"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "events"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/stickers/seen": {
+      "post": {
+        "operationId": "stickers.markSeen",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "eventIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "minItems": 1,
+                    "maxItems": 50
+                  }
+                },
+                "required": [
+                  "eventIds"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "seenIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    }
+                  },
+                  "required": [
+                    "seenIds"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/stickers/pin": {
+      "put": {
+        "operationId": "stickers.pin",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "stickerId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64,
+                        "pattern": "^[a-z][a-z0-9_]*$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "stickerId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "pinnedStickerId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 64,
+                          "pattern": "^[a-z][a-z0-9_]*$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "pinnedStickerId"
                   ]
                 }
               }
