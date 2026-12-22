@@ -19,5 +19,5 @@ function goatAt(name, beat){
 }
 // framing: every clip has the same aspect (390:340); side views are framed wider. zoom < 1 adds headroom.
 function VB(n, zoom){ const side = MOVES[n].view === 'side', s = 1/zoom, w = (side ? 440 : 390)*s, h = w*340/390, cx = side ? 212 : 200;
-  return `${cx-w/2} ${384-h} ${w} ${h}`; }
+  return `${cx-w/2} ${392-h} ${w} ${h}`; }   // bottom at 392: room for the shadows under the feet (they reach ~391)
 </script></body></html>
