@@ -1,17 +1,16 @@
 import { darkDeckCards } from '@product/brand';
 import type { MatchMetric, StickerTone } from '@product/contract';
-import { DECK_KIND_BY_METRIC } from '@/components/deck';
 
 /**
  * Stickers are physical things, so they keep the night activity tones in both
  * modes. Amber is the streak tone, for stickers that are not one activity.
- * Contest honors take the contest activity's night tone.
+ *
+ * Contest honors are amber too. They repeat across contests of different
+ * activities (Champion ×4 can be push-ups, squats and walks), so the contest's
+ * activity cannot be the sticker's colour: the same sticker would change colour
+ * between the book, the detail page and the announcement.
  */
-export function stickerFill(tone: StickerTone, contestMetric?: MatchMetric): string {
-  if (tone === 'amber') {
-    return darkDeckCards.streakTone;
-  }
-
+export function stickerFill(tone: StickerTone, _contestMetric?: MatchMetric): string {
   if (tone === 'strength') {
     return darkDeckCards.tones.strength;
   }
@@ -20,18 +19,5 @@ export function stickerFill(tone: StickerTone, contestMetric?: MatchMetric): str
     return darkDeckCards.tones.walk;
   }
 
-  return contestActivityFill(contestMetric);
-}
-
-function contestActivityFill(contestMetric: MatchMetric | undefined): string {
-  if (!contestMetric) {
-    return darkDeckCards.tones.strength;
-  }
-
-  const kind = DECK_KIND_BY_METRIC[contestMetric];
-  if (!kind) {
-    throw new Error(`No sticker tone for contest activity ${contestMetric}`);
-  }
-
-  return darkDeckCards.tones[kind];
+  return darkDeckCards.streakTone;
 }

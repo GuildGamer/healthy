@@ -15,7 +15,8 @@ import type { DetailContent } from './detail-content';
 import { Sticker } from './Sticker';
 import type { StickerVisual } from './types';
 
-const CARD_HEIGHT = 360;
+/** Padding 40 + eyebrow, name gap, name, line, numeral and caption (~272) + foot 54, with room to breathe. */
+const CARD_HEIGHT = 392;
 const STICKER_TILT = '8deg';
 
 interface StickerDetailCardProps {
@@ -40,7 +41,8 @@ export function StickerDetailCard({
   const tone =
     content.kind === 'streak' ? theme.deckCards.streakTone : theme.deckCards.tones[content.kind];
   const glyph = content.kind === 'streak' ? undefined : DECK_KIND_GLYPH[content.kind];
-  const primaryLabel = content.earned && !content.nextOpen ? BOOK_COPY.showTheGroup : BOOK_COPY.startASet;
+  const primaryLabel =
+    content.earned && !content.nextOpen ? BOOK_COPY.showTheGroup : BOOK_COPY.startASet;
   const showShare = content.earned && !content.nextOpen;
 
   return (

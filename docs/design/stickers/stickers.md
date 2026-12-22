@@ -146,7 +146,7 @@ Chosen 22 Dec 2026 from three previews (jump and turn, hand it over, mat deliver
 - Proof: tick glyph, "Counted by the camera · Thu 17 Dec".
 - Foot: **Show the group** (primary, share glyph) and a round **Pin to my name** icon button. **Done** sits top right as quiet text; swipe down also closes.
 
-**The sticker on it:** fill in the **activity's tone** (strength purple here), white die-cut edge, stitch line; the **level is the foil rim** (bronze, silver or gold) and the ladder on the card. Stickers that are not on a ladder have no rim. Stickers that are not about one activity (runs, firsts, hidden, limited) take the streak amber; contest honors take the contest's tone.
+**The sticker on it:** fill in the **activity's tone** (strength purple here), white die-cut edge, stitch line; the **level is the foil rim** (bronze, silver or gold) and the ladder on the card. Stickers that are not on a ladder have no rim. Stickers that are not about one activity (runs, firsts, hidden, limited) take the streak amber, and so do contest honors: they repeat across contests of different activities, so one fixed colour keeps the sticker recognisable.
 
 **Rules:** no glow, no pills, no display type on screen, no second goat on the final screen, the goat has no shadow (nothing is under him). One announcement at a time: if a set earns two, the rarer comes first and the second deals in after Done.
 

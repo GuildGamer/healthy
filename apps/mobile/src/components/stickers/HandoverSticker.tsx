@@ -30,16 +30,21 @@ export function HandoverSticker({
   const restSize = HANDOVER.rest.size * scale;
 
   const style = useAnimatedStyle(() => {
-    const pose = layer === 'rest' ? sampleHandoverTrack(Number.POSITIVE_INFINITY) : sampleHandoverTrack(elapsedMs.value);
+    const pose =
+      layer === 'rest'
+        ? sampleHandoverTrack(Number.POSITIVE_INFINITY)
+        : sampleHandoverTrack(elapsedMs.value);
     const size = pose.size * scale;
     const visible =
-      layer === 'rest' || (layer === 'behind' ? !pose.front && pose.size > 0 : pose.front && pose.size > 0);
+      layer === 'rest' ||
+      (layer === 'behind' ? !pose.front && pose.size > 0 : pose.front && pose.size > 0);
 
     return {
       opacity: visible ? 1 : 0,
       transform: [
-        { translateX: pose.x * scale - size / 2 },
-        { translateY: originY + pose.y * scale - size / 2 },
+        // The view is a rest-size box scaled about its own centre, so centre that box on the track point.
+        { translateX: pose.x * scale - restSize / 2 },
+        { translateY: originY + pose.y * scale - restSize / 2 },
         { rotate: `${pose.rot}deg` },
         { scale: restSize === 0 ? 0 : size / restSize },
       ],
@@ -47,7 +52,10 @@ export function HandoverSticker({
   });
 
   return (
-    <Animated.View pointerEvents="none" style={[styles.base, { width: restSize, height: restSize }, style]}>
+    <Animated.View
+      pointerEvents="none"
+      style={[styles.base, { width: restSize, height: restSize }, style]}
+    >
       <Sticker
         contestMetric={contestMetric}
         level={level}

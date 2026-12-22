@@ -81,7 +81,7 @@ describe('Sticker', () => {
     expect(screen.UNSAFE_queryByType(Path)?.props.strokeDasharray).toEqual([4, 4]);
   });
 
-  it('paints a contest honor in the contest activity tone', () => {
+  it('keeps a contest honor amber whatever activity the contest was', () => {
     render(
       <ThemeProvider>
         <Sticker
@@ -95,7 +95,7 @@ describe('Sticker', () => {
       </ThemeProvider>,
     );
 
-    expect(pathFills()).toContain(darkDeckCards.tones.gym);
+    expect(pathFills()).toContain(darkDeckCards.streakTone);
   });
 
   it('runs the shine on an earned sticker', () => {

@@ -73,7 +73,7 @@ New module `apps/api/src/modules/user/stickers/` shaped like `streak` / `practic
 - Layers, in a 100-unit `viewBox` with `overflow: visible`: the shape filled white with a white stroke 9 (round joins) for the die-cut edge; the shape filled in the tone (`STICKER_LOCKED_FILL` when not earned); the foil rim for ladders (`STICKER_RIMS`, stroke 3.6, scaled .965 about 50,52); the stitch (white 70%, stroke 1, dash 2.6 2.2, scaled .86); the art image at `STICKER_ART_FRAME` (`expo-image`, desaturated and 35% opacity when locked); a drop shadow (night `rgba(0,0,0,.28)`, small).
 - Hidden: the shape outlined in a dashed track colour with a "?" and no art.
 - Props: `sticker`, `level`, `state: 'earned' | 'locked' | 'hidden'`, `size`, `shine` (a white band sweeping every 3.75 s, Reanimated, off under Reduce Motion).
-- **Colours:** a sticker about an activity takes that activity's tone from `deckCardPalettes.dark.tones` (the same in both modes: stickers are physical things); runs, firsts, hidden and limited take the streak amber `#E8A04E`; contest honors take the contest's activity tone. Never mint, never navy.
+- **Colours:** a sticker about an activity takes that activity's tone from `deckCardPalettes.dark.tones` (the same in both modes: stickers are physical things); everything else, contest honors included, takes the streak amber `#E8A04E`. Contest honors repeat across contests of different activities, so a contest's colour would make the same sticker change colour. Never mint, never navy.
 
 **Done when:** a story-style test screen (or jest snapshot) renders every state; sizes 92 (book) and 178 (card) look like the previews.
 
@@ -125,14 +125,14 @@ A modal route, e.g. `app/sticker/earned.tsx`, opened after a set's finish flow e
 | Long way round | scallop | walk | walk |
 | On a run | round | amber | victory |
 | Year one | scallop | amber | flex |
-| Champion | shield | contest tone | victory |
-| Comeback | blob | contest tone | flex |
-| Photo finish | blob | contest tone | thumb |
-| Fastest set | blob | contest tone | burpee |
-| Best set | blob | contest tone | flex |
-| Biggest day | blob | contest tone | victory |
-| First score | round | contest tone | thumb |
-| Iron week | shield | contest tone | plank |
+| Champion | shield | amber | victory |
+| Comeback | blob | amber | flex |
+| Photo finish | blob | amber | thumb |
+| Fastest set | blob | amber | burpee |
+| Best set | blob | amber | flex |
+| Biggest day | blob | amber | victory |
+| First score | round | amber | thumb |
+| Iron week | shield | amber | plank |
 | Early bird, After dark | blob | amber | sleepy |
 | Giant slayer, Double up | blob | amber | flex |
 | Last-minute, Run it back, Perfect week | blob | amber | victory |
