@@ -12,7 +12,7 @@
     // body
     x: 196, y: 204, rot: 0, sx: 1, sy: 1, // body centre, squash/stretch about the feet
     // face
-    lookX: .25, lookY: 0, lid: 0, squint: 0, brow: 0, browTilt: 0, mouth: 'smile', open: 0, wink: 0, blink: 0,
+    lookX: .25, lookY: 0, lid: 0, squint: 0, lidTilt: 0, lowLid: 0, pupil: 1, happy: 0, squeeze: 0, brow: 0, browTilt: 0, mouth: 'smile', open: 0, wink: 0, blink: 0,
     // secondary
     earL: 0, earR: 0, beard: 0, sweat: 0,
     // limbs (world points)
@@ -104,13 +104,14 @@
 
   // Hand placement rules (how a real hand sits, not just "end of the arm"):
   //  relaxed  hangs: the wrist lets go, so the hand falls half way toward straight down
+  //  forward  reaches ahead (arms out in a squat): back of the hand to the viewer, fingers along the arm
   //  hip      rests on the waist: fingers point down and in, back of the hand to the viewer
   //  open     palm out: wrist cocked back a little so the fingers lean toward upright
   //  fist/reach/thumb  follow the forearm; the thumbs-up fist stays upright, cuff toward the arm
   //  floor    flat on the ground, fingers forward, whatever the arm does; far hand a shade darker
   function glove(at, angle, kind, flip, s = 1, far = false) {
     if (kind === 'none') return '';
-    const map = { punch: 'punch', relaxed: 'relaxed', hip: 'relaxed', fist: 'fist', thumb: 'thumb', open: 'open', flat: 'flat', floor: 'flat', palm: 'flat', reach: 'reach' };
+    const map = { punch: 'punch', relaxed: 'relaxed', forward: 'relaxed', hip: 'relaxed', fist: 'fist', thumb: 'thumb', open: 'open', flat: 'flat', floor: 'flat', palm: 'flat', reach: 'reach' };
     const h = HANDS[map[kind] || 'relaxed'], sc = .46 * HAND_SIZE * s;
     const [wx, wy] = h.wrist;
     const norm = (d) => ((d + 540) % 360) - 180;
@@ -136,8 +137,9 @@
     let deg = A;
     if (kind === 'relaxed') deg = 90 + norm(A - 90) * .2;
     else if (kind === 'open') deg = A + norm(-90 - A) * .3;
+    else if (kind === 'forward') deg = A + 14;   // reaching ahead: the back of the hand to the viewer, fingers along the arm, drooping a little
     else if (kind === 'hip') deg = A + norm((flip ? 60 : 120) - A) * .4;
-    const fy = kind === 'relaxed' ? (flip ? 1 : -1) : (flip ? -1 : 1);
+    const fy = kind === 'relaxed' ? (flip ? 1 : -1) : kind === 'forward' ? (flip ? -1 : 1) : (flip ? -1 : 1);
     return `<g transform="translate(${at[0]} ${at[1]}) rotate(${deg}) scale(${sc} ${sc * fy}) rotate(${-h.dir}) translate(${-wx} ${-wy})">${handSvg(h, sc, far)}</g>`;
   }
 
@@ -224,36 +226,62 @@
 
   function eyes(p, sz, side) {
     // Conjoined pie eyes resting on the muzzle; the near eye is a touch larger. In profile, one eye.
-    const L = { x: -12, y: -14, rx: 22 * sz, ry: 29 * sz }, R = side ? { x: 50, y: -12, rx: 23 * sz, ry: 30 * sz } : { x: 32, y: -15, rx: 24.5 * sz, ry: 32 * sz };
-    const lid = clamp(p.lid + p.squint * .3 + p.blink, 0, 1);
+    // Expression lives in the eye SHAPE, not only the mouth:
+    //  lid      top lid coming down (sleepy, smug)          lidTilt  slants the lid: + inner corner down (determined), - outer down (sad)
+    //  lowLid   lower lid pushing up (smile, strain)        pupil    pupil size (.6 shocked, 1, 1.15 soft)
+    //  happy    >.5 closed smiling arcs  ^ ^                squeeze  >.5 squeezed shut  > <  (peak effort)
+    //  squint   shorthand for focus: slants the lids, lifts the lower lids, pinches the brows
+    const L = { x: -12, y: -14, rx: 22 * sz, ry: 29 * sz, inner: 1 }, R = side ? { x: 50, y: -12, rx: 23 * sz, ry: 30 * sz, inner: 1 } : { x: 32, y: -15, rx: 24.5 * sz, ry: 32 * sz, inner: -1 };
+    const sq = p.squint || 0;
+    const lid = clamp((p.lid || 0) + sq * .12 + p.blink, 0, 1);
+    const tilt = clamp((p.lidTilt || 0) + sq * .55, -1, 1);
+    const low = clamp((p.lowLid || 0) + sq * .3, 0, .8);
+    const pup = (p.pupil == null ? 1 : p.pupil);
     let defs = '', s = '';
+    const arc = (e, up) => `<path d="M${e.x - e.rx * .9} ${e.y + 10} Q${e.x} ${e.y + (up ? -22 : 18)} ${e.x + e.rx * .9} ${e.y + 10}" fill="none" stroke="${INK}" stroke-width="${LW * 1.6}" stroke-linecap="round"/>`;
     const one = (e, k, near) => {
       const id = `goat-eye-${k}-${uid}`;
-      defs += `<clipPath id="${id}"><ellipse cx="${e.x}" cy="${e.y}" rx="${e.rx}" ry="${e.ry}"/></clipPath>`;
-      if (near && p.wink > .5) {
-        return `<path d="M${e.x - e.rx * .8} ${e.y + 4} Q${e.x} ${e.y - 10} ${e.x + e.rx * .8} ${e.y + 4}" fill="none" stroke="${INK}" stroke-width="${LW * 1.3}" stroke-linecap="round"/>`;
+      if (near && p.wink > .5) return arc(e, true);
+      if ((p.happy || 0) > .5) return arc(e, true);
+      if ((p.squeeze || 0) > .5) { // a chevron pointing at the nose
+        const d = e.inner, w = e.rx * .72, h = e.ry * .42, tipX = e.x + d * w * .55, bx = e.x - d * w * .55;
+        return `<path d="M${bx} ${e.y - h} L${tipX} ${e.y + 2} L${bx} ${e.y + h}" fill="none" stroke="${INK}" stroke-width="${LW * 1.5}" stroke-linecap="round" stroke-linejoin="round"/>`;
       }
-      const px = e.x + p.lookX * e.rx * .34, py = e.y + 4 + p.lookY * e.ry * .3 + lid * e.ry * .25;
-      const prx = e.rx * .56, pry = e.ry * .6 * (1 - p.squint * .25);
-      // pie-cut: a wedge sliced from the upper right of the pupil
+      defs += `<clipPath id="${id}"><ellipse cx="${e.x}" cy="${e.y}" rx="${e.rx}" ry="${e.ry}"/></clipPath>`;
+      const px = e.x + p.lookX * e.rx * .34, py = e.y + 4 + p.lookY * e.ry * .3 + lid * e.ry * .25 - low * e.ry * .12;
+      const prx = e.rx * .56 * pup, pry = e.ry * .6 * pup;
       const wedge = `M${px + prx * .15} ${py - pry * .2} L${px + prx * 1.1} ${py - pry * .7} L${px + prx * 1.1} ${py - pry * .3} Z`;
       let t = `<ellipse cx="${e.x}" cy="${e.y}" rx="${e.rx}" ry="${e.ry}" fill="${WHITE}"/>`;
       t += `<g clip-path="url(#${id})"><ellipse cx="${px}" cy="${py}" rx="${prx}" ry="${pry}" fill="${INK}"/><path d="${wedge}" fill="${WHITE}"/>`;
-      if (lid > .01) {
-        const ly = e.y - e.ry + e.ry * 2 * lid;
-        t += `<path d="M${e.x - e.rx - 4} ${e.y - e.ry - 4} L${e.x + e.rx + 4} ${e.y - e.ry - 4} L${e.x + e.rx + 4} ${ly - 1} Q${e.x} ${ly + 5} ${e.x - e.rx - 4} ${ly + 1} Z" fill="${MINT}"/>
-              <path d="M${e.x - e.rx} ${ly + 1.5} Q${e.x} ${ly + 5.5} ${e.x + e.rx} ${ly - .5}" fill="none" stroke="${INK}" stroke-width="${LW}" stroke-linecap="round"/>`;
+      // top lid: a slanted line. inner end drops with +tilt.
+      const base = e.y - e.ry + e.ry * 2 * lid, sl = tilt * e.ry * .62;
+      const yIn = base + Math.max(0, sl) + (lid > .01 || Math.abs(tilt) > .02 ? 0 : -99), yOut = base + Math.max(0, -sl) + (lid > .01 || Math.abs(tilt) > .02 ? 0 : -99);
+      if (lid > .01 || Math.abs(tilt) > .02) {
+        const xi = e.x + e.inner * (e.rx + 4), xo = e.x - e.inner * (e.rx + 4);
+        const top = e.y - e.ry - 6, my = (yIn + yOut) / 2 + 3;
+        t += `<path d="M${xo} ${top} L${xi} ${top} L${xi} ${yIn} Q${e.x} ${my} ${xo} ${yOut} Z" fill="${MINT}"/>
+              <path d="M${xi} ${yIn} Q${e.x} ${my} ${xo} ${yOut}" fill="none" stroke="${INK}" stroke-width="${LW}" stroke-linecap="round"/>`;
+      }
+      // lower lid: pushed up from the cheek, curving up in the middle (a smile in the eyes)
+      if (low > .02) {
+        const ly = e.y + e.ry - e.ry * 1.25 * low, bot = e.y + e.ry + 6;
+        t += `<path d="M${e.x - e.rx - 4} ${bot} L${e.x - e.rx - 4} ${ly + 6} Q${e.x} ${ly - 8} ${e.x + e.rx + 4} ${ly + 6} L${e.x + e.rx + 4} ${bot} Z" fill="${CREAM}"/>
+              <path d="M${e.x - e.rx} ${ly + 5} Q${e.x} ${ly - 8} ${e.x + e.rx} ${ly + 5}" fill="none" stroke="${INK}" stroke-width="${LW * .9}" stroke-linecap="round"/>`;
       }
       t += `</g><ellipse cx="${e.x}" cy="${e.y}" rx="${e.rx}" ry="${e.ry}" fill="none" ${st()}/>`;
       return t;
     };
     s += (side ? '' : one(L, 'l', false)) + one(R, 'r', true);
-    // Floating brows: soft dashes, raised for hype, angled for effort.
-    const b = (e, tilt, w) => {
-      const y = e.y - e.ry - 8 - p.brow + p.squint * 5;
-      return `<path d="M${e.x - w} ${y + tilt} Q${e.x} ${y - 6} ${e.x + w} ${y - tilt}" fill="none" stroke="${INK}" stroke-width="${LW * 1.5}" stroke-linecap="round"/>`;
+    // Floating brows: raised for hype, pulled down and in for effort, up in the middle for worry.
+    const b = (e, w) => {
+      const knit = tilt * 9 + (p.browTilt || 0) * .8;               // + inner end down
+      // the headband sits just above: a raised brow can only climb a little, then it arches instead
+      const raise = Math.min(p.brow, 2.5), arch = Math.max(0, p.brow - 2.5) * 1.1;
+      const y = e.y - e.ry - 8 - raise + Math.max(0, tilt) * 9 + sq * 3 + arch * .35;
+      const xi = e.x + e.inner * w, xo = e.x - e.inner * w;
+      return `<path d="M${xo} ${y - knit * .5 + arch * .3} Q${e.x} ${y - 7 - arch - Math.abs(knit) * .15} ${xi} ${y + knit * .5 + arch * .3}" fill="none" stroke="${INK}" stroke-width="${LW * 1.6}" stroke-linecap="round"/>`;
     };
-    s += (side ? '' : b(L, p.browTilt * .8, 13)) + b(R, -p.browTilt * .8, 15);
+    s += (side ? '' : b(L, 13)) + b(R, 15);
     return `<defs>${defs}</defs>${s}`;
   }
 
@@ -330,6 +358,46 @@
     return s;
   }
 
+  // the snout again, to lay over a near arm that reaches forward at shoulder height (squat):
+  // the arm starts at the real shoulder on the cheek and passes behind the snout, so the mouth stays readable
+  function sideSnout(p, clip) {
+    let s = `<g clip-path="url(#${clip})"><ellipse cx="82" cy="44" rx="58" ry="44" fill="${CREAM}" ${st()}/></g><path d="${SIDE}" fill="none" ${st()} clip-path="url(#${clip}-snout)"/>`;
+    s = `<defs><clipPath id="${clip}-snout"><ellipse cx="82" cy="44" rx="62" ry="48"/></clipPath></defs>` + s;
+    s += `<path d="M106 18 Q112 14 116 20" fill="none" stroke="${INK}" stroke-width="${LW * 1.1}" stroke-linecap="round"/>`;
+    s += `<ellipse cx="64" cy="34" rx="9" ry="5.5" fill="${PINK}" opacity=".5"/>`;
+    s += `<g transform="translate(96 44) scale(.7 1) translate(-96 -44)">${mouth(p, 96, 44)}</g>`;
+    s += `<g transform="rotate(${p.beard} 80 78)"><path d="M66 76 Q66 102 78 120 Q90 100 92 72 Q80 80 66 76 Z" fill="${CREAM_SHADE}" ${st()}/></g>`;
+    return s;
+  }
+
+  // ---------- shadows ----------
+  // Light comes from the upper left, so shadows fall a little to the right on the floor (GROUND + 1).
+  // Two layers, only where there IS something under him. o.shadow: true (default) = on a floor, both layers;
+  // 'contact' = standing on something small (a numeral): only the patches where he touches;
+  // false = nothing below him (jumping in front of a card, heads, cut-outs, sticker art): none.
+  //  contact  a small dark shadow under each shoe or hand that touches the floor; it fades out within a few px of lift
+  //  body     a soft shadow under his mass; it shrinks and fades the higher he is, so a jump reads as a jump
+  const SHADE_DX = 7;
+  function shadows(o, contacts, bodyX, lift, bodyW) {
+    if (o.shadow === false) return '';
+    const fy = GROUND + 8;                                  // the floor, just below the soles and their cream sticker edge
+    const t = clamp(lift / 170, 0, 1);                      // 0 on the ground, 1 at the top of a big jump
+    const xs = contacts.map(c => c[0]), span = xs.length ? (Math.max(...xs) - Math.min(...xs)) / 2 + 34 : 0;
+    const rx = Math.max(bodyW, span) * (1 - t * .45), op = .26 * (1 - t * .55);
+    if (span && t < .05) bodyX = (Math.max(...xs) + Math.min(...xs)) / 2;   // grounded: the shadow sits under the stance
+    let s = o.shadow === 'contact' ? '' : `<ellipse cx="${bodyX + SHADE_DX + 6 + t * 10}" cy="${fy + 4}" rx="${rx}" ry="${Math.max(5, rx * .13)}" fill="url(#goat-shade)" opacity="${op.toFixed(3)}"/>`;
+    for (const [x, y, w] of contacts) {
+      const h = Math.max(0, fy - y);                        // gap between the sole (or palm) and the floor
+      const k = clamp(1 - h / 14, 0, 1);
+      if (k <= 0) continue;
+      s += `<ellipse cx="${x + SHADE_DX + 8}" cy="${fy + 3}" rx="${w * (1.5 + (1 - k) * .3)}" ry="6" fill="url(#goat-shade)" opacity="${(.55 * k).toFixed(3)}"/>`;
+    }
+    return s;
+  }
+  // where a shoe's sole meets the floor: the sole runs from -22 to 45 along the shoe, 11.5 below its origin
+  const soleOf = (at, rot) => { const a = rot * Math.PI / 180, mx = 11.5, my = 11.5;
+    const x = at[0] + mx * Math.cos(a) - my * Math.sin(a), y = at[1] + mx * Math.sin(a) + my * Math.cos(a); return [x, y, 30]; };
+
   // ---------- assemble ----------
   let uid = 0;
   function draw(pose, opts = {}) {
@@ -371,7 +439,7 @@
     const fL = footFit(hoseCtl(hipL, p.fl, p.lbl), p.fl, p.shoeL, true), fR = footFit(hoseCtl(hipR, p.fr, p.lbr), p.fr, p.shoeR, true);
     const legL = hose(hipL, fL.end, p.lbl, limbW, MINT), legR = hose(hipR, fR.end, p.lbr, limbW, MINT);
     const armL = hose(shL, p.hl, p.bl, limbW, MINT), armR = p.elR ? elbowArm(shR, p.elR, p.hr, limbW, MINT, p.bicep || 0) : hose(shR, p.hr, p.br, limbW, MINT);
-    const groundShadow = `<ellipse cx="${(p.fl[0] + p.fr[0]) / 2 + 6}" cy="372" rx="${78 - clamp(176 - p.y, 0, 80) * .4}" ry="7" fill="#000" opacity=".22"/>`;
+    const groundShadow = shadows(o, [soleOf(p.fl, fL.rot), soleOf(p.fr, fR.rot)], p.x, Math.max(0, (GROUND - 6) - Math.max(p.fl[1], p.fr[1])), 62);
     const figure =
       legL.svg + shoe(p.fl, fL.rot, true, fL.k) +
       (o.arms ? armR.svg + glove(p.hr, armR.angle, p.gr, false) : '') +
@@ -396,14 +464,18 @@
     const legF = p.knR ? elbowArm(hipF, p.knR, fF.end, W, MINT_SHADE, 0) : hose(hipF, fF.end, p.lbr, W, MINT_SHADE);
     const shadowX = (Math.min(p.fl[0], p.fr[0], p.hl[0]) + Math.max(p.fl[0], p.fr[0], p.hl[0], p.hr[0])) / 2 + 10;
     const shadowW = Math.max(70, (Math.max(p.fl[0], p.fr[0], p.hl[0], p.hr[0]) - Math.min(p.fl[0], p.fr[0], p.hl[0], p.hr[0])) / 2 + 30);
-    const groundShadow = `<ellipse cx="${shadowX}" cy="372" rx="${shadowW}" ry="7" fill="#000" opacity=".22"/>`;
+    const sideContacts = [soleOf(p.fl, fN.rot), soleOf(p.fr, fF.rot)];
+    if (p.gl === 'floor') sideContacts.push([p.hl[0] + 8, GROUND + 6, 22]);
+    if (p.gr === 'floor') sideContacts.push([p.hr[0] + 8, GROUND + 6, 22]);
+    const groundShadow = shadows(o, sideContacts, shadowX, Math.max(0, (GROUND - 6) - Math.max(p.fl[1], p.fr[1], p.gl === 'floor' ? GROUND : 0)), Math.min(shadowW, 110));
     const figure =
       legF.svg + shoe(p.fr, fF.rot, true, fF.k) +
       (o.arms ? armF.svg + glove(p.hr, armF.angle, p.gr, p.gr === 'relaxed', 1, true) : '') +
       (o.arms && p.behind ? armN.svg + glove(p.hl, armN.angle, p.gl, p.gl === 'relaxed') : '') +           // hands behind the head: the arm passes behind it, only the elbow shows
       head +
       legN.svg + shoe(p.fl, fN.rot, false, fN.k) +
-      (o.arms && !p.behind ? armN.svg + glove(p.hl, armN.angle, p.gl, p.gl === 'relaxed') : '');
+      (o.arms && !p.behind ? armN.svg + glove(p.hl, armN.angle, p.gl, p.gl === 'relaxed') : '') +
+      (o.arms && !p.behind && p.snoutOver > .5 ? `<g transform="${T}">${sideSnout(p, clip)}</g>` : '');
     return mat(o) + groundShadow + `<g ${o.sticker ? 'filter="url(#goat-sticker)"' : ''}>${figure}</g>`;
   }
   function mat(o) {
@@ -464,7 +536,7 @@
     if (p.gr === 'floor') p.hr = [p.hr[0], floorWristY()];
     const limb = (from, mid, to, bend, fill) => mid ? elbowArm(from, mid, to, limbW, fill, 0) : hose(from, to, bend, limbW, fill);
     const shadowX = p.pel[0] + 6;
-    const ground = `<ellipse cx="${shadowX}" cy="372" rx="${side ? 80 : 70}" ry="7" fill="#000" opacity=".22"/>`;
+    const ground = shadows(o, [[p.pel[0], p.pel[1] + 40, 40], soleOf(p.fl, p.shoeL || 0), soleOf(p.fr, p.shoeR || 0)], shadowX, 0, side ? 80 : 66);
     let fig;
     if (!side) {
       const hipL = T(-W * .22, -4), hipR = T(W * .22, -4), shL = T(-W * .4, -L * .8), shR = T(W * .4, -L * .8);
@@ -505,6 +577,7 @@
   }
 
   const DEFS = `<defs>
+    <radialGradient id="goat-shade"><stop offset="0" stop-color="#05070D" stop-opacity="1"/><stop offset=".55" stop-color="#05070D" stop-opacity=".75"/><stop offset="1" stop-color="#05070D" stop-opacity="0"/></radialGradient>
     <pattern id="goat-ht" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(30)"><circle cx="3.5" cy="3.5" r="1.6" fill="${INK}" opacity=".22"/></pattern>
     <filter id="goat-sticker" x="-25%" y="-25%" width="150%" height="150%" color-interpolation-filters="sRGB">
       <feGaussianBlur in="SourceAlpha" stdDeviation="5" result="b"/>

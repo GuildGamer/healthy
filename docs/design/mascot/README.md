@@ -101,6 +101,17 @@ Every hand has a cuff the arm goes into. The arm never pokes into the side or ba
 - In floor moves (push-ups, plank, burpees), he is **up on his toes** with the heel raised, and the foot pivots on the toes as the body tilts (`toeL`, `toeR`, `toeLift`).
 - No coloured "opening" on top of the shoe.
 
+## Shadows
+
+Shadows go only where something is under him, and they are drawn from the pose, never one stock oval. Light comes from the upper left, so they fall a little to the right.
+
+- **On a floor** (every workout loop, a stage): a small dark patch under each shoe or hand that touches the floor, plus a soft wide shadow for his mass. A foot or hand that lifts loses its patch within about 14 units; when he jumps the body shadow shrinks and fades with height. Grounded, the body shadow spans his whole stance.
+- **On something small** (a share card's numeral): contact patches only, `o.shadow = 'contact'`, and only where his feet are really over it; place him so both shoes land on it.
+- **Nothing below him** (jumping in front of other things, heads, cut-offs, sticker art that breaks out past the badge): none, `o.shadow = false`.
+- If he moves but his floor does not (a sway in place), put the shadow on the floor in the layout, not in his image, so it does not rock with him.
+
+`goat.js` draws these in `shadows()`. `tools/shade.py in.png out.png floor|contact|none` gives an already-baked still the same treatment (it strips the old flat oval first).
+
 ## Animation principles
 
 - **Timing: 128 bpm.** One beat is 468.75 ms. Loops are 2 or 4 beats long. The app plays them at speed 0.8.
