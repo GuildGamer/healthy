@@ -29,6 +29,26 @@ describe('goat activities', () => {
     }
   });
 
+  it.each([
+    'handover/goat-handover.webp',
+    'sticker-art/sticker-art-pushups.webp',
+    'sticker-art/sticker-art-squat.webp',
+    'sticker-art/sticker-art-plank.webp',
+    'sticker-art/sticker-art-burpee.webp',
+    'sticker-art/sticker-art-mc.webp',
+    'sticker-art/sticker-art-lunge.webp',
+    'sticker-art/sticker-art-walk.webp',
+    'sticker-art/sticker-art-jj.webp',
+    'sticker-art/sticker-art-flex.webp',
+    'sticker-art/sticker-art-thumb.webp',
+    'sticker-art/sticker-art-victory.webp',
+    'sticker-art/sticker-art-sleepy.webp',
+  ])('%s stays under 400 KB', (file) => {
+    const path = join(ASSETS, file);
+    expect(existsSync(path)).toBe(true);
+    expect(statSync(path).size).toBeLessThan(400_000);
+  });
+
   it('knows which capture metrics have a goat', () => {
     expect(isGoatActivity('squats')).toBe(true);
     expect(isGoatActivity('walk')).toBe(true);

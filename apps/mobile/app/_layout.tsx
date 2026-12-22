@@ -281,6 +281,10 @@ function RootStack() {
       <Stack.Screen name="proof/index" options={{ headerShown: false, title: 'Proof clips' }} />
       <Stack.Screen name="proof/[clipId]" options={{ headerShown: false, title: 'Proof clip' }} />
       <Stack.Screen name="v/[code]" options={{ headerShown: false, title: 'Verify a clip' }} />
+      <Stack.Screen
+        name="stickers/preview"
+        options={{ headerShown: false, title: 'Sticker states' }}
+      />
     </Stack>
   );
 }
