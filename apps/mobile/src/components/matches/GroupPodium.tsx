@@ -1,6 +1,7 @@
 import type { MatchStanding } from '@product/client';
 import { fontSize, fontWeight, spacing } from '@product/brand';
 import { StyleSheet, Text, View } from 'react-native';
+import { PinnedSticker } from '@/components/stickers/PinnedSticker';
 import { type Theme, useTheme, useThemedStyles, withAlpha } from '@/theme';
 import { GroupFace } from './GroupFace';
 import type { GroupRules } from './group-rule-copy';
@@ -56,9 +57,12 @@ export function GroupPodium({
               userId={standing.userId}
             />
             <Text style={styles.score}>{standing.score}</Text>
-            <Text numberOfLines={1} style={styles.name}>
-              {displayNameFor(standing)}
-            </Text>
+            <View style={styles.nameRow}>
+              <Text numberOfLines={1} style={styles.name}>
+                {displayNameFor(standing)}
+              </Text>
+              <PinnedSticker stickerId={standing.pinnedStickerId} />
+            </View>
           </View>
         );
       })}
@@ -95,8 +99,15 @@ const createStyles = (theme: Theme) =>
       fontSize: fontSize.sheetTitle,
       fontWeight: fontWeight.semibold,
     },
+    nameRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+      maxWidth: '100%',
+    },
     name: {
       color: theme.colors.muted,
       fontSize: fontSize.xs + 1,
+      flexShrink: 1,
     },
   });

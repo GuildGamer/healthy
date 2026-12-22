@@ -11,7 +11,7 @@ jest.mock('expo-router', () => ({
 
 jest.mock('@/lib/api', () => ({
   API_BASE_URL: 'http://localhost:3000',
-  apiClient: { me: jest.fn() },
+  apiClient: { me: jest.fn(), stickers: { book: jest.fn() } },
   apiQuery: {},
 }));
 
@@ -28,6 +28,12 @@ describe('ProfileScreen', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     jest.mocked(apiClient.me).mockResolvedValue(meFixture({ displayName: 'Gentle Moth' }));
+    jest.mocked(apiClient.stickers.book).mockResolvedValue({
+      earnedCount: 14,
+      totalCount: 30,
+      rarestHeld: null,
+      slots: [],
+    });
   });
 
   it('shows the name others see and opens Profile from it', async () => {
@@ -37,6 +43,15 @@ describe('ProfileScreen', () => {
     fireEvent.press(screen.getByTestId('you-open-profile'));
 
     expect(mockPush).toHaveBeenCalledWith('/settings/profile');
+  });
+
+  it('opens the sticker book from the You row', async () => {
+    renderWithProviders(<ProfileScreen />);
+
+    expect(await screen.findByText('14 of 30')).toBeOnTheScreen();
+    fireEvent.press(screen.getByTestId('you-open-sticker-book'));
+
+    expect(mockPush).toHaveBeenCalledWith('/stickers');
   });
 
   it('keeps Settings behind the gear', async () => {

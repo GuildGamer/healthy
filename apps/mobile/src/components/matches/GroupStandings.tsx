@@ -6,6 +6,7 @@ import Animated from 'react-native-reanimated';
 import { BuildUpFill, RollingNumber, usePop } from '@/components/celebration';
 import { DeckSectionTitle } from '@/components/deck';
 import { SyncStatusLine } from '@/components/feedback/SyncStatusLine';
+import { PinnedSticker } from '@/components/stickers/PinnedSticker';
 import { usePendingSync } from '@/lib/pending-sync-store';
 import { type Theme, useTheme, useThemedStyles } from '@/theme';
 import { GroupFace } from './GroupFace';
@@ -158,10 +159,13 @@ function StandingLane({
       />
       <View style={styles.body}>
         <View style={styles.top}>
-          <Text numberOfLines={1} style={styles.name}>
-            {displayNameFor(row)}
-            {row.isPending ? <Text style={styles.note}> {BOARD_COPY.invited}</Text> : null}
-          </Text>
+          <View style={styles.nameRow}>
+            <Text numberOfLines={1} style={styles.name}>
+              {displayNameFor(row)}
+              {row.isPending ? <Text style={styles.note}> {BOARD_COPY.invited}</Text> : null}
+            </Text>
+            <PinnedSticker stickerId={row.pinnedStickerId} />
+          </View>
           <View style={styles.scoreBlock}>
             <Text style={styles.score}>{laneScoreText(row, rules, displayScore)}</Text>
             {pendingBonus > 0 ? (
@@ -226,6 +230,13 @@ const createStyles = (theme: Theme) =>
       flexDirection: 'row',
       justifyContent: 'space-between',
       gap: spacing.sm,
+    },
+    nameRow: {
+      flex: 1,
+      minWidth: 0,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
     },
     name: {
       flexShrink: 1,

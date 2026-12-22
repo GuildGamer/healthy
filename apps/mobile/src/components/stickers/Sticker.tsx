@@ -51,7 +51,7 @@ interface StickerProps {
   size: number;
   /** White band sweeping the face. Off under Reduce Motion. */
   shine?: boolean;
-  /** Required when `sticker.tone` is `contest`: the contest's activity. */
+  /** The contest's activity, when this sticker is a contest honor. */
   contestMetric?: MatchMetric;
   accessibilityLabel?: string;
   testID?: string;

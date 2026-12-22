@@ -8,6 +8,22 @@ import { StickersService } from './stickers.service.js';
 export class StickersController {
   constructor(private readonly stickers: StickersService) {}
 
+  @Implement(appContract.stickers.book)
+  book(@Req() request: RequestWithAuth) {
+    const user = request.user ?? null;
+    return implement(appContract.stickers.book).handler(async () => {
+      return this.stickers.book(user);
+    });
+  }
+
+  @Implement(appContract.stickers.detail)
+  detail(@Req() request: RequestWithAuth) {
+    const user = request.user ?? null;
+    return implement(appContract.stickers.detail).handler(async ({ input }) => {
+      return this.stickers.detail(user, input.id);
+    });
+  }
+
   @Implement(appContract.stickers.pending)
   pending(@Req() request: RequestWithAuth) {
     const user = request.user ?? null;

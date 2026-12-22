@@ -15,9 +15,7 @@ describe('stickerFill', () => {
     expect(stickerFill('contest', 'walk')).toBe(darkDeckCards.tones.walk);
   });
 
-  it('refuses a contest tone with no contest activity', () => {
-    expect(() => stickerFill('contest')).toThrow(
-      'A contest sticker needs the contest activity to pick its tone',
-    );
+  it('falls back to strength when a contest honor has no activity yet', () => {
+    expect(stickerFill('contest')).toBe(darkDeckCards.tones.strength);
   });
 });
