@@ -285,6 +285,14 @@ function RootStack() {
         name="stickers/preview"
         options={{ headerShown: false, title: 'Sticker states' }}
       />
+      <Stack.Screen
+        name="stickers/earned"
+        options={{ headerShown: false, presentation: 'fullScreenModal', title: 'Sticker earned' }}
+      />
+      <Stack.Screen
+        name="stickers/share"
+        options={{ headerShown: false, presentation: 'fullScreenModal', title: 'Share' }}
+      />
     </Stack>
   );
 }

@@ -42,6 +42,9 @@ jest.mock('@/lib/api', () => ({
     reactToMatchMember: jest.fn(),
     listChallengeCatalog: jest.fn(),
     setChallengeEnrollment: jest.fn(),
+    stickers: {
+      pending: jest.fn(async () => ({ events: [] })),
+    },
   },
   apiQuery: {},
 }));

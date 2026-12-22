@@ -20,6 +20,8 @@ interface DeckCardFrameProps {
    * content above gives way rather than pushing the action out of the card.
    */
   footer?: ReactNode;
+  /** Override the dealt-card height when a screen needs a taller card. */
+  height?: number;
   testID?: string;
 }
 
@@ -33,10 +35,16 @@ export function DeckCardFrame({
   accessibilityHint,
   children,
   footer,
+  height,
   testID,
 }: DeckCardFrameProps) {
   const styles = useThemedStyles(createStyles);
-  const frameStyle = [styles.card, styles[variant], { backgroundColor: fill }];
+  const frameStyle = [
+    styles.card,
+    styles[variant],
+    { backgroundColor: fill },
+    height != null ? { height } : null,
+  ];
   const content = (
     <>
       {railColor ? (

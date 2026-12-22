@@ -12,6 +12,8 @@ interface DeckRoundButtonProps {
   disabled?: boolean;
   /** Sits on a sheet rather than on a card. */
   onSurface?: boolean;
+  /** Circular, for a pin or similar icon beside a primary. */
+  round?: boolean;
   testID?: string;
 }
 
@@ -22,6 +24,7 @@ export function DeckRoundButton({
   onPress,
   disabled = false,
   onSurface = false,
+  round = false,
   testID,
 }: DeckRoundButtonProps) {
   const theme = useTheme();
@@ -38,6 +41,7 @@ export function DeckRoundButton({
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
+        round ? styles.round : null,
         onSurface ? styles.onSurface : null,
         { opacity: disabled ? 0.4 : pressed ? 0.7 : 1 },
       ]}
@@ -53,11 +57,14 @@ const createStyles = (theme: Theme) =>
     button: {
       width: ROUND_BUTTON_SIZE,
       height: ROUND_BUTTON_SIZE,
-      borderRadius: radii.lg,
-      backgroundColor: theme.deckCards.track,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
+    borderRadius: radii.lg,
+    backgroundColor: theme.deckCards.track,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  round: {
+    borderRadius: ROUND_BUTTON_SIZE / 2,
+  },
     onSurface: {
       backgroundColor: theme.colors.surfaceRaised,
     },
