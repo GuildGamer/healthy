@@ -8,14 +8,9 @@ describe('stickerFill', () => {
     expect(stickerFill('walk')).toBe(darkDeckCards.tones.walk);
   });
 
-  it('paints a contest honor in the contest activity tone', () => {
-    expect(stickerFill('contest', 'squats')).toBe(darkDeckCards.tones.gym);
-    expect(stickerFill('contest', 'pushups')).toBe(darkDeckCards.tones.strength);
-    expect(stickerFill('contest', 'plank')).toBe(darkDeckCards.tones.mobility);
-    expect(stickerFill('contest', 'walk')).toBe(darkDeckCards.tones.walk);
-  });
-
-  it('falls back to strength when a contest honor has no activity yet', () => {
-    expect(stickerFill('contest')).toBe(darkDeckCards.tones.strength);
+  it('keeps a contest honor amber whatever activity the contest was', () => {
+    expect(stickerFill('contest')).toBe(darkDeckCards.streakTone);
+    expect(stickerFill('contest', 'squats')).toBe(darkDeckCards.streakTone);
+    expect(stickerFill('contest', 'walk')).toBe(darkDeckCards.streakTone);
   });
 });

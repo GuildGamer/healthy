@@ -73,18 +73,19 @@ function BookBody({
   }
 
   const sections = bookSections(book, currentMonthKey(), daysLeftInMonth());
+  const summary = bookSummary(book, formatRarityPercent);
+  const count = BOOK_COPY.ofTotal(book.earnedCount, book.totalCount);
 
   return (
     <View>
-      <Text style={styles.summary}>{bookSummary(book, formatRarityPercent)}</Text>
+      <Text style={styles.summary}>
+        <Text style={styles.summaryCount}>{count}</Text>
+        {summary.slice(count.length)}
+      </Text>
       {book.earnedCount === 0 ? <Text style={styles.empty}>{BOOK_COPY.emptyLead}</Text> : null}
       {sections.map((section, index) => (
         <View key={section.id}>
-          <DeckSectionTitle
-            corner={section.meta}
-            isFirst={index === 0}
-            label={section.title}
-          />
+          <DeckSectionTitle corner={section.meta} isFirst={index === 0} label={section.title} />
           <View style={styles.grid}>
             {section.tiles.map((tile) => (
               <StickerBookTile
@@ -120,6 +121,10 @@ const createStyles = (theme: Theme) =>
       color: theme.colors.muted,
       fontSize: fontSize.row,
       lineHeight: 21,
+    },
+    summaryCount: {
+      color: theme.colors.text,
+      fontWeight: fontWeight.semibold,
     },
     empty: {
       marginTop: spacing.xs,
