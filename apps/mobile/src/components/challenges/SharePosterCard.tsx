@@ -1,7 +1,14 @@
 import { fontSize, fontWeight, spacing } from '@product/brand';
-import { StyleSheet, type TextStyle, View } from 'react-native';
+import { useState } from 'react';
+import { type LayoutRectangle, StyleSheet, type TextStyle, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { RollingNumber } from '@/components/celebration';
+import {
+  PosterGoat,
+  posterHasGoatRoom,
+  type PosterGoatPose,
+  useNumeralAnchor,
+} from '@/components/share/PosterGoat';
 import { ShareBrandLockup } from '@/components/share/ShareBrandLockup';
 import { fitRouteToViewBox, type ShareRoutePoint } from '@/lib/share-route-path';
 import { useTheme } from '@/theme';
@@ -34,6 +41,7 @@ export function SharePosterCard({
   corners = 'round',
   width = SHARE_POSTER_WIDTH,
   height = SHARE_POSTER_HEIGHT,
+  goat,
   testID = 'share-poster-image',
 }: {
   poster: SharePoster;
@@ -49,6 +57,11 @@ export function SharePosterCard({
   corners?: ShareCorners;
   width?: number;
   height?: number;
+  /**
+   * The goat on the card. Default: standing on the numeral (flex) when it is a
+   * short number with room above it; `null` for none.
+   */
+  goat?: PosterGoatPose | null;
   testID?: string;
 }) {
   const { deckCards } = useTheme();
@@ -76,6 +89,20 @@ export function SharePosterCard({
   const radius = corners === 'round' ? SHARE_POSTER_RADIUS : 0;
   const pad = SHARE_POSTER_PADDING * layoutScale;
   const brandHeight = Math.round(40 * layoutScale);
+  const hasFacts = Boolean(poster.facts && poster.facts.length > 0);
+  const goatPose =
+    goat === null
+      ? null
+      : posterHasGoatRoom(poster.value, hasFacts, hasRoute)
+        ? (goat ?? 'flex')
+        : null;
+  const numeral = useNumeralAnchor(poster.value, valueMetrics.fontSize);
+  const [row, setRow] = useState({ x: 0, y: 0 });
+  const [labelBox, setLabelBox] = useState<LayoutRectangle | null>(null);
+  const [cornerBox, setCornerBox] = useState<LayoutRectangle | null>(null);
+  const obstacles = [labelBox, cornerBox]
+    .filter((b): b is LayoutRectangle => b !== null)
+    .map((b) => ({ x: row.x + b.x, width: b.width, bottom: row.y + b.y + b.height }));
 
   return (
     <View
@@ -88,20 +115,35 @@ export function SharePosterCard({
     >
       <View style={[styles.fill, { backgroundColor: fill, borderRadius: radius }]}>
         {hasRoute && routePoints ? (
-          <PosterRoute
-            height={height}
-            pathStroke={pathStroke}
-            points={routePoints}
-            width={width}
-          />
+          <PosterRoute height={height} pathStroke={pathStroke} points={routePoints} width={width} />
         ) : null}
       </View>
       <View style={[styles.type, { padding: pad }]}>
-        <View style={styles.posterTop}>
-          <SharePosterText style={labelStyle}>{poster.label}</SharePosterText>
-          <SharePosterText style={labelStyle}>{corner}</SharePosterText>
+        <View
+          onLayout={(event) => {
+            const { x, y } = event.nativeEvent.layout;
+            setRow({ x, y });
+          }}
+          style={styles.posterTop}
+        >
+          <SharePosterText
+            onLayout={(event) => setLabelBox(event.nativeEvent.layout)}
+            style={labelStyle}
+          >
+            {poster.label}
+          </SharePosterText>
+          <SharePosterText
+            onLayout={(event) => setCornerBox(event.nativeEvent.layout)}
+            style={labelStyle}
+          >
+            {corner}
+          </SharePosterText>
         </View>
-        <SharePosterText style={[styles.posterValue, { color: ink.text }, valueMetrics]}>
+        <SharePosterText
+          onLayout={numeral.onLayout}
+          onTextLayout={numeral.onTextLayout}
+          style={[styles.posterValue, { color: ink.text }, valueMetrics]}
+        >
           {poster.value}
         </SharePosterText>
         <SharePosterText
@@ -118,18 +160,12 @@ export function SharePosterCard({
         </SharePosterText>
         {poster.facts && poster.facts.length > 0 ? (
           <View
-            style={[
-              styles.posterFacts,
-              { gap: 12 * layoutScale, marginTop: 16 * layoutScale },
-            ]}
+            style={[styles.posterFacts, { gap: 12 * layoutScale, marginTop: 16 * layoutScale }]}
           >
             {poster.facts.map((fact) => (
               <View key={fact.label} style={styles.posterFact}>
                 <SharePosterText
-                  style={[
-                    styles.posterFactValue,
-                    { color: ink.text, fontSize: 16 * layoutScale },
-                  ]}
+                  style={[styles.posterFactValue, { color: ink.text, fontSize: 16 * layoutScale }]}
                 >
                   {fact.value}
                 </SharePosterText>
@@ -158,6 +194,16 @@ export function SharePosterCard({
           <ShareBrandLockup color={ink.text} height={brandHeight} />
           <PosterRunLine labelStyle={labelStyle} runDays={runDays} runLine={runLine} />
         </View>
+        {goatPose ? (
+          <PosterGoat
+            anchor={numeral.anchor}
+            boxWidth={width}
+            obstacles={obstacles}
+            inset={pad}
+            pose={goatPose}
+            width={(goatPose === 'flex' ? 88 : 84) * layoutScale}
+          />
+        ) : null}
       </View>
     </View>
   );

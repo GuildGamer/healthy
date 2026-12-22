@@ -1,5 +1,7 @@
 import type { MatchBoard, MatchHonor } from '@product/client';
 import { fontSize, fontWeight, spacing } from '@product/brand';
+import { stickerDefinitionById } from '@product/contract';
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import {
   SHARE_POSTER_HEIGHT,
@@ -9,6 +11,7 @@ import {
 } from '@/components/challenges/SharePosterCard';
 import { SharePosterText } from '@/components/challenges/SharePosterText';
 import { ShareBrandLockup } from '@/components/share/ShareBrandLockup';
+import { Sticker } from '@/components/stickers/Sticker';
 import { GroupFace } from './GroupFace';
 import { honorCardTitle, honorChallengeTitle, honorMetaLine } from './honor-copy';
 import { honorFillFor, honorInkFor } from './honor-palettes';
@@ -40,14 +43,25 @@ export function HonorShareCard({
   const layoutScale = width / SHARE_POSTER_WIDTH;
   const pad = SHARE_POSTER_PADDING * layoutScale;
   const faceSize = Math.round(40 * layoutScale);
+  // The honor's sticker is the hero: it fills the room between who and the title.
+  const sticker = stickerDefinitionById(honor.kind);
+  const [room, setRoom] = useState(0);
+  const stickerSize = Math.min(150 * layoutScale, room - 8 * layoutScale);
 
   return (
     <View
-      style={[styles.shell, { width, height }, corners === 'round' ? { borderRadius: radius } : null]}
+      style={[
+        styles.shell,
+        { width, height },
+        corners === 'round' ? { borderRadius: radius } : null,
+      ]}
       testID={`honor-share-card-${honor.kind}`}
     >
       <View
-        style={[styles.fill, { backgroundColor: honorFillFor(honor.palette), borderRadius: radius }]}
+        style={[
+          styles.fill,
+          { backgroundColor: honorFillFor(honor.palette), borderRadius: radius },
+        ]}
       />
       <View style={[styles.type, { padding: pad }]}>
         <View style={[styles.identity, { gap: 12 * layoutScale }]}>
@@ -59,9 +73,7 @@ export function HonorShareCard({
             userId={honor.userId}
           />
           <View style={styles.identityText}>
-            <SharePosterText
-              style={[styles.name, { color: ink.text, fontSize: 15 * layoutScale }]}
-            >
+            <SharePosterText style={[styles.name, { color: ink.text, fontSize: 15 * layoutScale }]}>
               {honor.displayName}
             </SharePosterText>
             {challenge ? (
@@ -80,7 +92,22 @@ export function HonorShareCard({
             ) : null}
           </View>
         </View>
-        <View style={[styles.spacer, { minHeight: 12 * layoutScale }]} />
+        <View
+          onLayout={(event) => setRoom(event.nativeEvent.layout.height)}
+          style={[styles.spacer, { minHeight: 12 * layoutScale }]}
+        >
+          {sticker && stickerSize >= 56 * layoutScale ? (
+            <View style={[styles.sticker, { transform: [{ rotate: '-8deg' }] }]}>
+              <Sticker
+                accessibilityLabel={`${sticker.name} sticker`}
+                size={stickerSize}
+                sticker={sticker}
+                state="earned"
+                testID={`honor-share-sticker-${honor.kind}`}
+              />
+            </View>
+          ) : null}
+        </View>
         <SharePosterText
           style={[
             styles.title,
@@ -171,6 +198,11 @@ const styles = StyleSheet.create({
   },
   spacer: {
     flex: 1,
+    alignItems: 'flex-end',
+    justifyContent: 'center',
+  },
+  sticker: {
+    marginRight: -6,
   },
   title: {
     fontWeight: fontWeight.bold,

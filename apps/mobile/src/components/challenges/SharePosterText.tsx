@@ -1,4 +1,11 @@
-import { Text, type StyleProp, type TextStyle } from 'react-native';
+import {
+  Text,
+  type LayoutChangeEvent,
+  type NativeSyntheticEvent,
+  type StyleProp,
+  type TextLayoutEventData,
+  type TextStyle,
+} from 'react-native';
 import { splitShareTextRuns } from './share-poster-text';
 
 type SharePosterTextProps = {
@@ -9,6 +16,9 @@ type SharePosterTextProps = {
   numberOfLines?: number;
   adjustsFontSizeToFit?: boolean;
   testID?: string;
+  /** For measuring the hero numeral (the share goat stands on it). */
+  onLayout?: (event: LayoutChangeEvent) => void;
+  onTextLayout?: (event: NativeSyntheticEvent<TextLayoutEventData>) => void;
 };
 
 /**
@@ -22,6 +32,8 @@ export function SharePosterText({
   numberOfLines,
   adjustsFontSizeToFit,
   testID,
+  onLayout,
+  onTextLayout,
 }: SharePosterTextProps) {
   const runs = splitShareTextRuns(children);
 
@@ -35,6 +47,8 @@ export function SharePosterText({
       <Text
         adjustsFontSizeToFit={adjustsFontSizeToFit}
         numberOfLines={numberOfLines}
+        onLayout={onLayout}
+        onTextLayout={onTextLayout}
         style={[style, plainStyle]}
         testID={testID}
       >
@@ -47,6 +61,8 @@ export function SharePosterText({
     <Text
       adjustsFontSizeToFit={adjustsFontSizeToFit}
       numberOfLines={numberOfLines}
+      onLayout={onLayout}
+      onTextLayout={onTextLayout}
       style={style}
       testID={testID}
     >

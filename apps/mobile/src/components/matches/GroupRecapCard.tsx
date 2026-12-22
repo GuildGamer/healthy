@@ -1,6 +1,14 @@
 import type { MatchBoard } from '@product/client';
 import { fontSize, fontWeight, spacing } from '@product/brand';
-import { StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import {
+  type LayoutChangeEvent,
+  type LayoutRectangle,
+  type NativeSyntheticEvent,
+  StyleSheet,
+  type TextLayoutEventData,
+  View,
+} from 'react-native';
 import {
   SHARE_POSTER_HEIGHT,
   SHARE_POSTER_PADDING,
@@ -9,6 +17,7 @@ import {
 } from '@/components/challenges/SharePosterCard';
 import { posterValueMetrics } from '@/components/challenges/share-poster';
 import { SharePosterText } from '@/components/challenges/SharePosterText';
+import { PosterGoat, posterHasGoatRoom, useNumeralAnchor } from '@/components/share/PosterGoat';
 import { ShareBrandLockup } from '@/components/share/ShareBrandLockup';
 import { useTheme } from '@/theme';
 import { GroupFace } from './GroupFace';
@@ -59,20 +68,46 @@ export function GroupRecapCard({
   const radius = corners === 'round' ? SHARE_POSTER_RADIUS : 0;
   const pad = SHARE_POSTER_PADDING * layoutScale;
   const faceSize = Math.round(36 * layoutScale);
-  const labelStyle = [
-    styles.label,
-    { color: ink.subtext, fontSize: fontSize.sm * layoutScale },
-  ];
+  const numeral = useNumeralAnchor(content.hero.value, valueMetrics.fontSize);
+  // What sits above the numeral: the face and name (or the kind and length).
+  const [top, setTop] = useState<LayoutRectangle | null>(null);
+  const [textX, setTextX] = useState(0);
+  const [textWidth, setTextWidth] = useState(0);
+  const measureTop = (event: LayoutChangeEvent) => setTop(event.nativeEvent.layout);
+  const measureLine = (event: NativeSyntheticEvent<TextLayoutEventData>) => {
+    const widest = Math.max(0, ...event.nativeEvent.lines.map((line) => line.width));
+    setTextWidth((current) => Math.max(current, widest));
+  };
+  const obstacles = top
+    ? [
+        {
+          x: top.x,
+          width: you ? textX + textWidth : top.width,
+          bottom: top.y + top.height,
+        },
+      ]
+    : [];
+  // One goat: the victory jump when you won, standing on your place otherwise.
+  const goatPose = !posterHasGoatRoom(content.hero.value, false, false)
+    ? null
+    : you && you.rank === 1 && you.score > 0
+      ? 'celebrate'
+      : 'flex';
+  const labelStyle = [styles.label, { color: ink.subtext, fontSize: fontSize.sm * layoutScale }];
 
   return (
     <View
-      style={[styles.shell, { width, height }, corners === 'round' ? { borderRadius: radius } : null]}
+      style={[
+        styles.shell,
+        { width, height },
+        corners === 'round' ? { borderRadius: radius } : null,
+      ]}
       testID={testID}
     >
       <View style={[styles.fill, { backgroundColor: tone.fill, borderRadius: radius }]} />
       <View style={[styles.type, { padding: pad }]}>
         {you ? (
-          <View style={[styles.identity, { gap: 10 * layoutScale }]}>
+          <View onLayout={measureTop} style={[styles.identity, { gap: 10 * layoutScale }]}>
             <GroupFace
               image={you.image}
               look="lit"
@@ -80,22 +115,25 @@ export function GroupRecapCard({
               size={faceSize}
               userId={you.userId}
             />
-            <View style={styles.identityText}>
+            <View
+              onLayout={(event) => setTextX(event.nativeEvent.layout.x)}
+              style={styles.identityText}
+            >
               <SharePosterText
-                style={[
-                  styles.name,
-                  { color: ink.text, fontSize: 15 * layoutScale },
-                ]}
+                onTextLayout={measureLine}
+                style={[styles.name, { color: ink.text, fontSize: 15 * layoutScale }]}
               >
                 {you.displayName}
               </SharePosterText>
               {challenge ? (
-                <SharePosterText style={labelStyle}>{challenge}</SharePosterText>
+                <SharePosterText onTextLayout={measureLine} style={labelStyle}>
+                  {challenge}
+                </SharePosterText>
               ) : null}
             </View>
           </View>
         ) : (
-          <View style={[styles.top, { gap: spacing.sm * layoutScale }]}>
+          <View onLayout={measureTop} style={[styles.top, { gap: spacing.sm * layoutScale }]}>
             <SharePosterText style={labelStyle}>{content.kind}</SharePosterText>
             <SharePosterText style={labelStyle}>{content.length}</SharePosterText>
           </View>
@@ -103,6 +141,8 @@ export function GroupRecapCard({
         <SharePosterText
           adjustsFontSizeToFit
           numberOfLines={1}
+          onLayout={numeral.onLayout}
+          onTextLayout={numeral.onTextLayout}
           style={[styles.value, { color: ink.text }, valueMetrics]}
         >
           {content.hero.value}
@@ -132,6 +172,16 @@ export function GroupRecapCard({
           <ShareBrandLockup color={ink.text} height={Math.round(40 * layoutScale)} />
           <SharePosterText style={labelStyle}>{brandMeta}</SharePosterText>
         </View>
+        {goatPose ? (
+          <PosterGoat
+            anchor={numeral.anchor}
+            boxWidth={width}
+            obstacles={obstacles}
+            inset={pad}
+            pose={goatPose}
+            width={(goatPose === 'flex' ? 88 : 84) * layoutScale}
+          />
+        ) : null}
       </View>
     </View>
   );
