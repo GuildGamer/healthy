@@ -1,5 +1,7 @@
 export const SUCCESS_COPY = {
   dayFinished: 'That’s the day.',
+  /** The word sticker on the share card when a set beats every earlier one. */
+  personalBestStamp: 'New PB',
   complete: 'Challenge complete',
   extraSet: 'Extra set',
   sharePrompt: 'Post it to your story or send it to a friend.',

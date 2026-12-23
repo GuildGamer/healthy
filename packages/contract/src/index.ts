@@ -64,10 +64,7 @@ import {
   syncGooglePurchaseContract,
 } from './membership.js';
 import { getPracticeTotalsContract, recordPracticeSessionContract } from './practice.js';
-import {
-  getPoseGateConfigContract,
-  poseGateByMetricSchema,
-} from './pose-gate.js';
+import { getPoseGateConfigContract, poseGateByMetricSchema } from './pose-gate.js';
 import {
   activityProofClipSchema,
   blockUserContract,
@@ -1446,6 +1443,7 @@ export {
   stickersDetailContract,
   stickersMarkSeenContract,
   stickersPendingContract,
+  stickersPersonalBestContract,
   stickersPinContract,
 } from './stickers.js';
 export type {
@@ -1471,6 +1469,8 @@ export type {
   StickersMarkSeenInput,
   StickersMarkSeenOutput,
   StickersPendingOutput,
+  StickersPersonalBestInput,
+  StickersPersonalBestOutput,
   StickersPinInput,
   StickersPinOutput,
 } from './stickers.js';

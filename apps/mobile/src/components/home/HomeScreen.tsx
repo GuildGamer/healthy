@@ -272,6 +272,7 @@ function useDeckItemRenderer(
         totalCount: deck.win.target,
         pointsToday: deck.pointsToday,
         streakDays,
+        kinds: deck.done.map((item) => item.kind),
       }),
     });
   }

@@ -16,9 +16,7 @@ export function sharePosterParams(poster: SharePoster): Record<string, string> {
     unit: poster.unit,
     ...(poster.when ? { when: poster.when } : {}),
     ...(poster.corner ? { corner: poster.corner } : {}),
-    ...(poster.facts && poster.facts.length > 0
-      ? { facts: encodeShareFacts(poster.facts) }
-      : {}),
+    ...(poster.facts && poster.facts.length > 0 ? { facts: encodeShareFacts(poster.facts) } : {}),
   };
 }
 
@@ -40,9 +38,7 @@ export function parseSharePoster(
   }
 
   const when = keptWhen(params.when);
-  const facts = parseShareFacts(
-    typeof params.facts === 'string' ? params.facts : undefined,
-  );
+  const facts = parseShareFacts(typeof params.facts === 'string' ? params.facts : undefined);
   return {
     kind,
     label,
@@ -117,12 +113,16 @@ export function posterShareText(poster: SharePoster): string {
 }
 
 /** Short results stay huge. A word such as "Logged" has to fit the card. */
-export function posterValueMetrics(value: string): {
+export function posterValueMetrics(
+  value: string,
+  /** A scene above the numeral needs the room: short values drop to the 72 pt size. */
+  compact = false,
+): {
   fontSize: number;
   letterSpacing: number;
   lineHeight: number;
 } {
-  if (value.length <= 3) {
+  if (value.length <= 3 && !compact) {
     return { fontSize: 120, letterSpacing: -6, lineHeight: 120 };
   }
 

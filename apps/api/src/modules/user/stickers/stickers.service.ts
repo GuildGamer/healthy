@@ -8,14 +8,16 @@ import {
   type StickersDetailOutput,
   type StickersMarkSeenOutput,
   type StickersPendingOutput,
+  type StickersPersonalBestOutput,
   type StickersPinOutput,
 } from '@product/contract';
-import type { PrismaClient } from '@product/db';
+import type { DeviceMetric, PrismaClient } from '@product/db';
 import { type AuthenticatedUser, requireUser } from '../../../shared/types/authenticated-user.js';
 import { dayKeyFor } from '../../../shared/utils/day-key.js';
 import { PRISMA } from '../../shared-modules/database/prisma.tokens.js';
 import { STICKER_HIDDEN, STICKER_NOT_HELD, STICKER_UNKNOWN } from './errors/stickers.errors.js';
 import { rarityFromStat } from './rarity-from-stat.js';
+import { personalBestFrom } from './rules/personal-best.js';
 import { buildStickerBook, statKey, type BookAward } from './sticker-book.js';
 import { buildStickerDetail, type ProofSource } from './sticker-detail.js';
 import {
@@ -172,6 +174,28 @@ export class StickersService {
     return { pinnedStickerId: stickerId };
   }
 
+  /** Whether a set just finished beats the person's earlier camera-counted sets (the share card's "New PB"). */
+  async personalBest(
+    currentUser: AuthenticatedUser | null,
+    metric: DeviceMetric,
+    amount: number,
+  ): Promise<StickersPersonalBestOutput> {
+    const user = requireUser(currentUser);
+    const rows = await this.prisma.deviceActivityLog.findMany({
+      where: { userId: user.id, metric },
+      select: {
+        metric: true,
+        source: true,
+        count: true,
+        durationSeconds: true,
+        distanceMeters: true,
+        endedAt: true,
+        createdAt: true,
+      },
+    });
+    return personalBestFrom(rows, metric, amount, new Date());
+  }
+
   private async loadAwards(userId: string): Promise<BookAward[]> {
     return this.prisma.stickerAward.findMany({
       where: { userId },
@@ -190,9 +214,7 @@ export class StickersService {
       select: { stickerId: true, level: true, holders: true, activeMembers: true },
     });
 
-    return new Map(
-      rows.map((row) => [statKey(row.stickerId, row.level), row] as const),
-    );
+    return new Map(rows.map((row) => [statKey(row.stickerId, row.level), row] as const));
   }
 
   private async loadFacts(userId: string): Promise<BookFacts> {

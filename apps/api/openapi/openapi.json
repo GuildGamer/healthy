@@ -17946,6 +17946,83 @@
         }
       }
     },
+    "/stickers/personal-best": {
+      "get": {
+        "operationId": "stickers.personalBest",
+        "parameters": [
+          {
+            "name": "metric",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "enum": [
+                "walk",
+                "run",
+                "cycle",
+                "steps",
+                "sleep",
+                "weight",
+                "heart_rate",
+                "pushups",
+                "squats",
+                "plank",
+                "jumping_jacks",
+                "burpees",
+                "sit_ups",
+                "mountain_climbers",
+                "lunges"
+              ],
+              "type": "string"
+            },
+            "allowEmptyValue": true,
+            "allowReserved": true
+          },
+          {
+            "name": "amount",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "allowEmptyValue": true,
+            "allowReserved": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "previousBest": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "isPersonalBest": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "previousBest",
+                    "isPersonalBest"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/admin/me": {
       "get": {
         "operationId": "me",

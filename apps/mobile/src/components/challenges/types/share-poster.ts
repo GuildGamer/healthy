@@ -24,4 +24,6 @@ export type SharePoster = {
   corner?: string;
   /** Optional Best day / Days on / Avg strip above the brand hairline. */
   facts?: SharePosterFact[];
+  /** A word sticker slapped on the numeral, such as "New PB". */
+  stamp?: string;
 };
