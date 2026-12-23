@@ -7,7 +7,11 @@ const FRAME_MS = 32;
  * Counts from 100% down to `share`, slowing as it lands (ease-out quart).
  * Reduce Motion snaps to the final figure.
  */
-export function useRarityCountdown(share: number | null, active: boolean, durationMs: number): number | null {
+export function useRarityCountdown(
+  share: number | null,
+  active: boolean,
+  durationMs: number,
+): number | null {
   const reduceMotion = useReduceMotion();
   const [value, setValue] = useState<number | null>(share);
 

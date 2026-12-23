@@ -27,7 +27,7 @@ describe('announcementContent', () => {
     expect(content.name).toBe('Push-up power');
     expect(content.eyebrow).toBe('Push-ups');
     expect(content.numeral).toEqual({
-      value: '2.4%',
+      value: '3%',
       caption: 'of members have this one',
       rarityShare: 0.024,
     });
@@ -44,8 +44,18 @@ describe('announcementContent', () => {
 });
 
 describe('formatRarityPercent', () => {
-  it('keeps one decimal under 10%', () => {
-    expect(formatRarityPercent(0.024)).toBe('2.4%');
+  it('rounds up to a whole percentage', () => {
+    expect(formatRarityPercent(0.024)).toBe('3%');
     expect(formatRarityPercent(0.12)).toBe('12%');
+    expect(formatRarityPercent(0.121)).toBe('13%');
+    expect(formatRarityPercent(0.001)).toBe('1%');
+  });
+
+  it('keeps exact figures exact', () => {
+    expect(formatRarityPercent(0.03)).toBe('3%');
+    expect(formatRarityPercent(0.07)).toBe('7%');
+    expect(formatRarityPercent(0.29)).toBe('29%');
+    expect(formatRarityPercent(1)).toBe('100%');
+    expect(formatRarityPercent(0)).toBe('0%');
   });
 });

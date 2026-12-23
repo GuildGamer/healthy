@@ -5,7 +5,20 @@ import { ANNOUNCEMENT_COPY } from './constants/announcement-copy';
 import type { StickerLevel } from './types';
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const;
+const MONTHS = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+] as const;
 
 export type AnnouncementNumeral = {
   value: string;
@@ -53,13 +66,14 @@ export function announcementContent(
   };
 }
 
+/**
+ * Rarity as a whole percentage, rounded up: 2.4% shows as 3%, and anything
+ * above 0 shows at least 1%. The small allowance keeps float noise
+ * (0.03 * 100 = 3.0000000000000004) from tipping an exact figure up a point.
+ */
 export function formatRarityPercent(share: number): string {
-  const percent = share * 100;
-  if (percent >= 10) {
-    return `${Math.round(percent)}%`;
-  }
-
-  return `${percent.toFixed(1)}%`;
+  const percent = Math.min(Math.max(share, 0), 1) * 100;
+  return `${Math.ceil(percent - 1e-9)}%`;
 }
 
 function cardKindFor(

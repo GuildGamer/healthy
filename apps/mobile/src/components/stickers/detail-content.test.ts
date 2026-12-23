@@ -49,7 +49,7 @@ describe('detailContent', () => {
       }),
     );
 
-    expect(content.numeral).toBe('2.4%');
+    expect(content.numeral).toBe('3%');
     expect(content.nextOpen).toBe(false);
     expect(content.canPin).toBe(true);
   });
