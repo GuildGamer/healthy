@@ -11,7 +11,7 @@ import {
   type StickersPersonalBestOutput,
   type StickersPinOutput,
 } from '@product/contract';
-import type { PrismaClient } from '@product/db';
+import type { DeviceMetric, PrismaClient } from '@product/db';
 import { type AuthenticatedUser, requireUser } from '../../../shared/types/authenticated-user.js';
 import { dayKeyFor } from '../../../shared/utils/day-key.js';
 import { PRISMA } from '../../shared-modules/database/prisma.tokens.js';
@@ -177,7 +177,7 @@ export class StickersService {
   /** Whether a set just finished beats the person's earlier camera-counted sets (the share card's "New PB"). */
   async personalBest(
     currentUser: AuthenticatedUser | null,
-    metric: string,
+    metric: DeviceMetric,
     amount: number,
   ): Promise<StickersPersonalBestOutput> {
     const user = requireUser(currentUser);

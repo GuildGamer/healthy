@@ -1,5 +1,6 @@
 import { oc } from '@orpc/contract';
 import { z } from 'zod';
+import { deviceMetricSchema } from './challenge-capture.js';
 import { matchMetricSchema } from './match-board.js';
 
 /** Launch book size: on-ramp, strength, runs, contests, and hidden. Limited editions sit outside this count. */
@@ -851,7 +852,7 @@ export const stickersPinOutputSchema = z.object({
 
 /** Whether a set just finished is a personal best, for the share card's "New PB" sticker. */
 export const stickersPersonalBestInputSchema = z.object({
-  metric: z.string().min(1).max(40),
+  metric: deviceMetricSchema,
   /** The set's amount: reps, or seconds for a plank. */
   amount: z.number().int().positive(),
 });

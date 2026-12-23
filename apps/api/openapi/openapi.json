@@ -17955,9 +17955,24 @@
             "in": "query",
             "required": true,
             "schema": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 40
+              "enum": [
+                "walk",
+                "run",
+                "cycle",
+                "steps",
+                "sleep",
+                "weight",
+                "heart_rate",
+                "pushups",
+                "squats",
+                "plank",
+                "jumping_jacks",
+                "burpees",
+                "sit_ups",
+                "mountain_climbers",
+                "lunges"
+              ],
+              "type": "string"
             },
             "allowEmptyValue": true,
             "allowReserved": true

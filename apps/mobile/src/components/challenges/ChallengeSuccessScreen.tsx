@@ -1,6 +1,7 @@
 import type { MatchMetric } from '@product/client';
 import { fontSize, fontWeight, radii, spacing } from '@product/brand';
 import { useRouter } from 'expo-router';
+import { deviceMetricSchema } from '@product/contract';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { RollingNumber } from '@/components/celebration';
@@ -1024,10 +1025,12 @@ const createStyles = (theme: Theme) =>
  */
 function usePersonalBest(metric: string | null | undefined, count: number | undefined): boolean {
   const amount = count ?? 0;
-  const asks = Boolean(metric) && metric !== 'plank' && amount > 0;
+  const parsed = deviceMetricSchema.safeParse(metric);
+  const deviceMetric = parsed.success ? parsed.data : null;
+  const asks = deviceMetric != null && deviceMetric !== 'plank' && amount > 0;
   const query = useQuery({
-    queryKey: ['stickers', 'personal-best', metric, amount],
-    queryFn: () => apiClient.stickers.personalBest({ metric: metric ?? '', amount }),
+    queryKey: ['stickers', 'personal-best', deviceMetric, amount],
+    queryFn: () => apiClient.stickers.personalBest({ metric: deviceMetric ?? 'pushups', amount }),
     enabled: asks,
     staleTime: Infinity,
     retry: false,
