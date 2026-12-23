@@ -156,11 +156,11 @@ Key frames of each are in `sheets/move-*.webp`.
 
 | Asset                  | Size       | fps                    | Quality | Typical size |
 | ---------------------- | ---------- | ---------------------- | ------- | ------------ |
-| Tile loop              | 200 × 175  | 12 (cartoon "on twos") | 50      | 60–140 KB    |
-| Sheet loop             | 480 × 419  | 15                     | 55      | 150–400 KB   |
+| Tile loop              | 330 × 288  | 12 (cartoon "on twos") | 70      | 110–270 KB   |
+| Sheet loop             | 900 × 786  | 15                     | 72      | 400–900 KB   |
 | Stills (Reduce Motion) | both sizes | n/a                    | 70      | small        |
 
-All ten activities with both sizes and stills come to about 3.4 MB. The test fails if any file passes 400 KB. Every clip shares the same 390:340 frame, so tiles line up. Side views are framed wider, and `ZOOM` adds headroom per activity.
+Every image is baked at **3× the size it is drawn** (the sheet goat is 300 pt, a tile about 110 pt), so outlines, halftone and the sweatband stitching stay sharp on a phone. All ten activities with both sizes and stills come to about 7.8 MB. The test fails if a sheet loop passes 1 MB or a tile loop 400 KB. Every clip shares the same 390:340 frame, so tiles line up. Side views are framed wider, and `ZOOM` adds headroom per activity.
 
 In the app, `GoatLoop` plays a clip with `expo-image`, shows the still when Reduce Motion is on or when paused, and is hidden from screen readers (the activity name is read instead).
 

@@ -5,7 +5,7 @@ import { GOAT_CLIPS } from './goat-assets';
 import type { GoatActivity } from './goat-activity';
 
 /** Width over height of every baked clip. */
-export const GOAT_CLIP_ASPECT = 480 / 419;
+export const GOAT_CLIP_ASPECT = 900 / 786;
 
 interface GoatLoopProps {
   activity: GoatActivity;

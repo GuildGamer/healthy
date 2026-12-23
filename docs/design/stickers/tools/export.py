@@ -20,7 +20,8 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[4]
 HERE = Path(__file__).resolve().parents[1]
 B = 60000 / 128
-X0, Y0, W, H, SC = 60, 470, 240, 270, 2          # the clip's box on the 360-wide reference screen
+X0, Y0, W, H, SC = 60, 470, 240, 270, 3          # the clip's box on the 360-wide reference screen; 3x for phones
+ART = 720                                          # the art is drawn about 235 pt on the detail card: 3x
 POSES = ['pushups', 'squat', 'plank', 'burpee', 'mc', 'lunge', 'walk', 'jj', 'flex', 'thumb', 'victory', 'sleepy']
 
 def clip(pg):
@@ -37,7 +38,8 @@ def clip(pg):
             p = Path(tempfile.mkstemp(suffix='.png')[1])
             pg.screenshot(path=str(p), clip={'x': bx['x'] + X0, 'y': bx['y'] + Y0, 'width': W, 'height': H}, omit_background=True)
             frames.append(Image.open(p).convert('RGBA'))
-    cfg = webp.WebPConfig.new(quality=55, method=6)
+    cfg = webp.WebPConfig.new(quality=72, method=6)
+    cfg.ptr.alpha_quality = 70
     enc = webp.WebPAnimEncoder.new(frames[0].width, frames[0].height, webp.WebPAnimEncoderOptions.new(minimize_size=True, allow_mixed=True))
     t = 0
     for f in frames: enc.encode_frame(webp.WebPPicture.from_pil(f), t, cfg); t += round(1000 / 15)
@@ -50,14 +52,14 @@ def art(pg):
     pg.evaluate("document.body.innerHTML='';document.body.style.background='transparent';document.documentElement.style.background='transparent'")
     cfg = webp.WebPConfig.new(quality=75, method=6)
     for p in POSES:
-        pg.evaluate(f"""document.body.innerHTML='<svg width=320 height=320 viewBox="-16 -26 132 132" style="position:absolute;left:0;top:0">'+Goat.DEFS+art('{p}')+'</svg>'""")
+        pg.evaluate(f"""document.body.innerHTML='<svg width={ART} height={ART} viewBox="-16 -26 132 132" style="position:absolute;left:0;top:0">'+Goat.DEFS+art('{p}')+'</svg>'""")
         pg.wait_for_timeout(60)
         tmp = Path(tempfile.mkstemp(suffix='.png')[1])
-        pg.screenshot(path=str(tmp), clip={'x': 0, 'y': 0, 'width': 320, 'height': 320}, omit_background=True)
+        pg.screenshot(path=str(tmp), clip={'x': 0, 'y': 0, 'width': ART, 'height': ART}, omit_background=True)
         (ROOT / f'apps/mobile/assets/mascot/sticker-art/sticker-art-{p}.webp').write_bytes(webp.WebPPicture.from_pil(Image.open(tmp).convert('RGBA')).encode(cfg).buffer())
 
 with sync_playwright() as pw:
     b = pw.chromium.launch()
     clip(b.new_page(viewport={'width': 1100, 'height': 1000}, device_scale_factor=SC))
-    art(b.new_page(viewport={'width': 600, 'height': 600}))
+    art(b.new_page(viewport={'width': ART + 40, 'height': ART + 40}))
     b.close()

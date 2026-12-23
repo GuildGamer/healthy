@@ -32,14 +32,14 @@ ZOOM = {'jumping_jacks': .82}
 DEFAULT_ZOOM = .93
 SPEED = .8                      # loop speed in the app (1 = 128 bpm)
 SIZES = {                       # (width, height), frames per second, WebP quality
-    'sheet': ((480, 419), 15, 55),
-    'tile': ((200, 175), 12, 50),   # 12 fps: cartoon "on twos", and keeps tiles ~100 KB
+    'sheet': ((900, 786), 15, 72),  # 300 pt wide in the app: 3x for sharp lines and halftone
+    'tile': ((330, 288), 12, 70),   # about 110 pt in a tile; 12 fps: cartoon "on twos"
 }
 
 
 def encode(frames, fps, quality, path):
     cfg = webp.WebPConfig.new(quality=quality, method=6)
-    cfg.ptr.alpha_quality = 60
+    cfg.ptr.alpha_quality = 70
     enc = webp.WebPAnimEncoder.new(frames[0].width, frames[0].height,
                                    webp.WebPAnimEncoderOptions.new(minimize_size=True, allow_mixed=True))
     t, step = 0, round(1000 / fps)
