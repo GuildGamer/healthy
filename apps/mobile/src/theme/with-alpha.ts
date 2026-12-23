@@ -10,3 +10,18 @@ export function withAlpha(hexColor: string, opacity: number): string {
     .toUpperCase();
   return `${hexColor}${alpha}`;
 }
+
+/**
+ * Two brand hexes mixed, `amount` of the first: the workout mat's top is its
+ * activity tone mixed into the sheet surface. Six-digit `#RRGGBB` in and out.
+ */
+export function mixHex(first: string, second: string, amount: number): string {
+  const weight = Math.min(Math.max(amount, 0), 1);
+  const channel = (hex: string, at: number) => Number.parseInt(hex.slice(at, at + 2), 16);
+  const mixed = [1, 3, 5].map((at) =>
+    Math.round(channel(first, at) * weight + channel(second, at) * (1 - weight))
+      .toString(16)
+      .padStart(2, '0'),
+  );
+  return `#${mixed.join('').toUpperCase()}`;
+}

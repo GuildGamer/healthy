@@ -1,7 +1,23 @@
-import { existsSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { MATCH_METRIC_LABEL } from '@/components/matches/match-metric';
-import { GOAT_ACTIVITIES, isGoatActivity, WORKOUT_GUIDE } from './goat-activity';
+import {
+  GOAT_ACTIVITIES,
+  isGoatActivity,
+  WORKOUT_GUIDE,
+  workoutStepAt,
+  workoutStepsFollowLoop,
+} from './goat-activity';
+
+/** Frames in an animated WebP: one ANMF chunk each. */
+function webpFrameCount(path: string): number {
+  const bytes = readFileSync(path);
+  let count = 0;
+  for (let at = bytes.indexOf('ANMF'); at >= 0; at = bytes.indexOf('ANMF', at + 4)) {
+    count += 1;
+  }
+  return count;
+}
 
 const ASSETS = join(__dirname, '../../../assets/mascot');
 
@@ -11,9 +27,52 @@ describe('goat activities', () => {
     expect([...GOAT_ACTIVITIES].sort()).toEqual([...metrics, 'any_daily'].sort());
   });
 
-  it.each(GOAT_ACTIVITIES)('%s has how-to and why copy', (activity) => {
-    expect(WORKOUT_GUIDE[activity].how.length).toBeGreaterThan(20);
-    expect(WORKOUT_GUIDE[activity].why.length).toBeGreaterThan(20);
+  it.each(GOAT_ACTIVITIES)('%s has a why line and steps or a paragraph', (activity) => {
+    const entry = WORKOUT_GUIDE[activity];
+    expect(entry.why.length).toBeGreaterThan(20);
+    expect(entry.counted.length).toBeGreaterThan(5);
+    const steps = entry.steps ?? [];
+    expect(steps.length > 0 || Boolean(entry.paragraph)).toBe(true);
+    expect(steps.length).toBeLessThanOrEqual(4);
+    for (const text of [
+      entry.why,
+      entry.tip ?? '',
+      entry.paragraph ?? '',
+      ...steps.map((s) => s.text),
+    ]) {
+      expect(text).not.toMatch(/\u2014/);
+    }
+  });
+
+  it.each(GOAT_ACTIVITIES)('%s steps are timed to its own baked loop', (activity) => {
+    const entry = WORKOUT_GUIDE[activity];
+    expect(webpFrameCount(join(ASSETS, `sheet/${activity}.webp`))).toBe(entry.frameCount);
+
+    if (!workoutStepsFollowLoop(entry)) {
+      return;
+    }
+
+    // Every frame lights exactly one step, so the highlight never blinks off or doubles up.
+    for (let frame = 0; frame < entry.frameCount; frame += 1) {
+      const lit = (entry.steps ?? []).filter((step) =>
+        step.frames.some(([from, to]) => frame >= from && frame <= to),
+      );
+      expect(lit).toHaveLength(1);
+      expect(workoutStepAt(entry, frame)).not.toBeNull();
+    }
+  });
+
+  it('lights push-ups in the order he moves', () => {
+    const entry = WORKOUT_GUIDE.pushups;
+    expect(workoutStepAt(entry, 0)).toBe(2);
+    expect(workoutStepAt(entry, 5)).toBe(0);
+    expect(workoutStepAt(entry, 11)).toBe(1);
+  });
+
+  it('never lights a hold or a walk', () => {
+    expect(workoutStepsFollowLoop(WORKOUT_GUIDE.plank)).toBe(false);
+    expect(workoutStepsFollowLoop(WORKOUT_GUIDE.walk)).toBe(false);
+    expect(workoutStepAt(WORKOUT_GUIDE.plank, 4)).toBeNull();
   });
 
   it.each(GOAT_ACTIVITIES)('%s has its loops and stills, kept small', (activity) => {

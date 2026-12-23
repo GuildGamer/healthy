@@ -117,9 +117,9 @@ describe('AddChallengeScreen', () => {
 
     fireEvent.press(await screen.findByTestId('catalog-suggestion-push'));
     const guide = await screen.findByTestId('preview-workout-guide');
-    expect(within(guide).getByText('How to do it')).toBeOnTheScreen();
     expect(within(guide).getByText(/Lower your chest/)).toBeOnTheScreen();
-    expect(within(guide).getByText(/Builds your chest/)).toBeOnTheScreen();
+    expect(within(guide).getByText(/Press back up/)).toBeOnTheScreen();
+    expect(within(guide).getByText(/with your core holding the line/)).toBeOnTheScreen();
     await view.settle();
   });
 

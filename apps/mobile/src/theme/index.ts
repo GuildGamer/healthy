@@ -11,4 +11,4 @@ export {
   useTheme,
 } from './ThemeProvider';
 export { useThemedStyles } from './use-themed-styles';
-export { withAlpha } from './with-alpha';
+export { mixHex, withAlpha } from './with-alpha';

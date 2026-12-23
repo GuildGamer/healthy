@@ -73,8 +73,11 @@ describe('MatchCreateScreen', () => {
 
     const guide = await screen.findByTestId('match-activity-guide');
     expect(within(guide).getByText('Squats')).toBeOnTheScreen();
-    expect(within(guide).getByText('How to do it')).toBeOnTheScreen();
-    expect(within(guide).getByText('Why it helps')).toBeOnTheScreen();
+    expect(within(guide).getByText(/Drive back up through your heels/)).toBeOnTheScreen();
+    expect(within(guide).getByText('The camera counts every rep')).toBeOnTheScreen();
+    expect(
+      within(screen.getByTestId('match-guide-choose')).getByText('Pick this one'),
+    ).toBeOnTheScreen();
 
     fireEvent.press(screen.getByTestId('match-guide-choose'));
     expect(

@@ -14,6 +14,8 @@ interface GoatLoopProps {
   /** Hold the key pose instead of looping, such as an off-screen or inactive tile. */
   isPaused?: boolean;
   style?: StyleProp<ImageStyle>;
+  /** When the clip has loaded and starts playing, for anything timed to its frames. */
+  onLoad?: () => void;
   testID?: string;
 }
 
@@ -21,7 +23,14 @@ interface GoatLoopProps {
  * The goat doing an activity, on a loop. Decorative: the activity's name sits
  * beside it, so screen readers skip it. Reduce Motion shows the key pose.
  */
-export function GoatLoop({ activity, size, isPaused = false, style, testID }: GoatLoopProps) {
+export function GoatLoop({
+  activity,
+  size,
+  isPaused = false,
+  style,
+  onLoad,
+  testID,
+}: GoatLoopProps) {
   const isReduceMotionEnabled = useReduceMotion();
   const clips = GOAT_CLIPS[activity];
   const isStill = isPaused || isReduceMotionEnabled;
@@ -40,6 +49,7 @@ export function GoatLoop({ activity, size, isPaused = false, style, testID }: Go
       autoplay={!isStill}
       contentFit="contain"
       importantForAccessibility="no-hide-descendants"
+      onLoad={onLoad}
       source={source}
       style={[{ width: '100%', aspectRatio: GOAT_CLIP_ASPECT }, style]}
       testID={testID}

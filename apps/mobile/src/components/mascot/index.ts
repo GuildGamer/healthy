@@ -6,5 +6,6 @@ export {
   isGoatActivity,
   WORKOUT_GUIDE,
   WORKOUT_GUIDE_COPY,
+  workoutStepAt,
 } from './goat-activity';
 export { WorkoutGuide } from './WorkoutGuide';
