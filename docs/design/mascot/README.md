@@ -182,3 +182,26 @@ In the app, `GoatLoop` plays a clip with `expo-image`, shows the still when Redu
 - Head-body kept; the hidden hip only for bending moves; no mat under sit-ups.
 - Picker: three columns, all goats moving, no hints; an i button opens the workout sheet; tapping the tile selects.
 - App playback: baked animated WebP with expo-image, not live drawing or Lottie.
+
+### The worried goat (Load failed card)
+
+`apps/mobile/assets/mascot/heads/goat-worried-body.webp`, 600 × 669 (3× its 190 pt), no shadow. Drawn from the rig's standing pose in the front view with arms, hands hanging relaxed:
+
+```js
+Object.assign({}, STAND, {
+  mouth: 'frown',
+  brow: 3,
+  browTilt: 3,
+  lookX: -0.35,
+  lookY: 0.35,
+  lid: 0.15,
+  lidTilt: -0.6,
+  hl: [100, 310],
+  hr: [292, 310],
+  gl: 'relaxed',
+  gr: 'relaxed',
+  bl: 0.25,
+  br: -0.25,
+});
+// options: { view: 'front', arms: true, shadow: false, sticker: true, halftone: true }
+```
