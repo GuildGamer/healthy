@@ -8,7 +8,7 @@
 export const HANDOVER_BEAT_MS = 60000 / 128;
 
 export const HANDOVER = {
-  /** The goat clip (assets/mascot/handover/goat-handover.webp, 480 x 540 px, 15 fps, plays once, ends empty) covers this box. */
+  /** The goat clip (assets/mascot/handover/goat-handover.webp, 720 x 810 px, 15 fps, plays once, ends empty) covers this box. */
   goatClip: { x: 60, y: 470, width: 240, height: 270, durationMs: 1608 },
   /** The deal: the card rises 520 pt into place on the pop spring over beats 0 to 0.6. */
   card: { x: 16, y: 196, width: 328, height: 456, radius: 30, dealFromY: 520, dealBeats: 0.6 },

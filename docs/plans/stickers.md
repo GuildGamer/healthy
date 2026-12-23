@@ -19,10 +19,10 @@ Where the previews and this plan disagree with the code's conventions, the conve
 
 | File | What |
 |---|---|
-| `apps/mobile/assets/mascot/handover/goat-handover.webp` | The goat's part of "Hand it over": hop in, show, throw, wink, drop out. 480×540 px, 15 fps, 1608 ms, plays **once**, last frame empty. No sticker in it. |
+| `apps/mobile/assets/mascot/handover/goat-handover.webp` | The goat's part of "Hand it over": hop in, show, throw, wink, drop out. 720×810 px (3×), 15 fps, 1608 ms, plays **once**, last frame empty. No sticker in it. |
 | `apps/mobile/src/components/stickers/handover-track.ts` | `HANDOVER` (layout and beats) and `HANDOVER_TRACK` (the sticker's flight every 1/30 s: x, y, size, rot, lift, front). Generated; do not edit by hand. |
 | `apps/mobile/src/components/stickers/sticker-shapes.ts` | `STICKER_SHAPES` (scallop, blob, shield, round paths in a 100 box), `STICKER_RIMS` (bronze, silver, gold), `STICKER_LOCKED_FILL`, `STICKER_ART_FRAME`. |
-| `apps/mobile/assets/mascot/sticker-art/sticker-art-<pose>.webp` | The goat art for stickers, 320 px, transparent, framed on `STICKER_ART_FRAME`. Poses: `pushups squat plank burpee mc lunge walk jj flex thumb victory sleepy`. |
+| `apps/mobile/assets/mascot/sticker-art/sticker-art-<pose>.webp` | The goat art for stickers, 720 px (3× its size on the detail card), transparent, framed on `STICKER_ART_FRAME`. Poses: `pushups squat plank burpee mc lunge walk jj flex thumb victory sleepy`. |
 | `docs/design/stickers/tools/export.py` | Regenerates the clip, the track and the art from the previews. |
 
 Missing art, to add later with the same frame: a sit-up pose (Core memory uses `pushups` until then).

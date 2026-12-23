@@ -75,16 +75,18 @@ describe('goat activities', () => {
     expect(workoutStepAt(WORKOUT_GUIDE.plank, 4)).toBeNull();
   });
 
-  it.each(GOAT_ACTIVITIES)('%s has its loops and stills, kept small', (activity) => {
-    for (const file of [
-      `tile/${activity}.webp`,
-      `tile/${activity}-still.webp`,
-      `sheet/${activity}.webp`,
-      `sheet/${activity}-still.webp`,
-    ]) {
+  // Baked at 3x their drawn size so lines and halftone stay sharp. The big sheet
+  // loops get a larger budget; the longest (plank, 35 frames) is about 900 KB.
+  it.each(GOAT_ACTIVITIES)('%s has its loops and stills, sharp and kept in budget', (activity) => {
+    for (const [file, budget] of [
+      [`tile/${activity}.webp`, 400_000],
+      [`tile/${activity}-still.webp`, 100_000],
+      [`sheet/${activity}.webp`, 1_000_000],
+      [`sheet/${activity}-still.webp`, 150_000],
+    ] as const) {
       const path = join(ASSETS, file);
       expect(existsSync(path)).toBe(true);
-      expect(statSync(path).size).toBeLessThan(400_000);
+      expect(statSync(path).size).toBeLessThan(budget);
     }
   });
 
