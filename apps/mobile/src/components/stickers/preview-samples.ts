@@ -1,8 +1,4 @@
-import {
-  stickerDefinitionById,
-  type MatchMetric,
-  type StickerDefinition,
-} from '@product/contract';
+import { stickerDefinitionById, type MatchMetric, type StickerDefinition } from '@product/contract';
 import type { StickerLevel, StickerState, StickerVisual } from './types';
 
 export interface StickerPreviewSample {

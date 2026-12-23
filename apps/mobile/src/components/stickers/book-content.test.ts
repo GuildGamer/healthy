@@ -1,5 +1,6 @@
 import type { StickersBookOutput } from '@product/contract';
 import { stickerDefinitionById } from '@product/contract';
+import { formatRarityPercent } from './announcement-content';
 import { bookSections, bookSummary } from './book-content';
 
 function entry(
@@ -58,9 +59,9 @@ describe('bookSummary', () => {
             rarity: { holders: 24, activeMembers: 1_000, share: 0.024, band: 'rare' },
           },
         },
-        (share) => `${(share * 100).toFixed(1)}%`,
+        formatRarityPercent,
       ),
-    ).toBe('14 of 30 · your rarest is Push-up power, held by 2.4%');
+    ).toBe('14 of 30 · your rarest is Push-up power, held by 3%');
   });
 });
 
@@ -92,8 +93,7 @@ describe('bookSections', () => {
       ],
     };
 
-    const tile = bookSections(book, '2026-12', 9)
-      .find((section) => section.id === 'strength')
+    const tile = bookSections(book, '2026-12', 9).find((section) => section.id === 'strength')
       ?.tiles[0];
 
     expect(tile?.stateLine).toBe('Gold');

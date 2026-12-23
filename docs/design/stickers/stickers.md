@@ -142,7 +142,7 @@ Chosen 22 Dec 2026 from three previews (jump and turn, hand it over, mat deliver
 - The ladder: three 26 px discs, bronze, silver, gold with ticks for levels held; the level just earned has a gold ring, its number in text colour.
 - Title: the sticker's name, system sans semibold 30, tracking -1.
 - One line in voice ("A hundred, unbroken. Gold.").
-- **The numeral:** the rarity ("2.4%"), system sans semibold 92, tracking -4 (the deck numeral), with "of members have this one" under it. Below 1,000 active members there is no rarity: the numeral is the level's number instead ("100", "push-ups in one set").
+- **The numeral:** the rarity as a whole percentage, **rounded up** ("3%" for 2.4%, never a decimal; anything above zero shows at least 1%), system sans semibold 92, tracking -4 (the deck numeral), with "of members have this one" under it. Below 1,000 active members there is no rarity: the numeral is the level's number instead ("100", "push-ups in one set").
 - Proof: tick glyph, "Counted by the camera · Thu 17 Dec".
 - Foot: **Show the group** (primary, share glyph) and a round **Pin to my name** icon button. **Done** sits top right as quiet text; swipe down also closes.
 

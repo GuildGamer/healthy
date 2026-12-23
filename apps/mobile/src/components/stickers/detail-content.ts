@@ -71,7 +71,11 @@ function numeralFor(
   if (nextOpen && detail.remaining != null) {
     return {
       numeral: formatAmount(detail.remaining, detail.sticker),
-      caption: BOOK_COPY.moreFor(String(detail.remaining), unitFor(detail), nextLevelName(detail.level)),
+      caption: BOOK_COPY.moreFor(
+        String(detail.remaining),
+        unitFor(detail),
+        nextLevelName(detail.level),
+      ),
     };
   }
 

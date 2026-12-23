@@ -948,7 +948,7 @@ const BOOK = [
 ];
 function book() {
   let h = `<div class="clock">9:41</div><div class="scroll"><div class="nav"><span>${ic.back}You</span></div>
-    <div class="ttl">Sticker book</div><div class="sum"><b>14 of 30</b> · your rarest is Push-up power, held by 2.4%</div>`;
+    <div class="ttl">Sticker book</div><div class="sum"><b>14 of 30</b> · your rarest is Push-up power, held by 3%</div>`;
   for (const [title, meta, items] of BOOK) {
     h += `<div class="sec">${title}<span>${title === 'This month' ? ic.clock + ' ' : ''}${meta}</span></div><div class="grid">`;
     for (const it of items) {
@@ -977,7 +977,7 @@ function detail(o) {
 }
 const GOLD = detail({
   top: 138, sx: 262, sy: 154, activity: 'Push-ups', name: 'Push-up power', line: 'A hundred, unbroken. Gold.',
-  num: '2.4%', numSub: 'of members have this one', rowsTop: 470,
+  num: '3%', numSub: 'of members have this one', rowsTop: 470,
   sticker: { fill: TONE.strength, art: 'pushups', rim: 'gold' },
   levels: [{ name: 'Bronze', need: '25', held: 1, c: '#B8774A', when: '2 Dec' }, { name: 'Silver', need: '50', held: 1, c: '#A9B3C2', when: '9 Dec' }, { name: 'Gold', need: '100', held: 1, c: '#E0A526', when: '17 Dec' }],
   proof: ['The set: 100 push-ups', 'Thu 17 Dec · 3:41 · watch the clip'],

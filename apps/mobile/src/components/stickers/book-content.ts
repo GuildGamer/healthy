@@ -9,13 +9,7 @@ import { formatLongDay, formatHold, formatKm } from './sticker-format';
 import type { StickerLevel, StickerState } from './types';
 
 export type BookSectionId =
-  | 'this_month'
-  | 'firsts'
-  | 'strength'
-  | 'runs'
-  | 'contests'
-  | 'hidden'
-  | 'limited';
+  'this_month' | 'firsts' | 'strength' | 'runs' | 'contests' | 'hidden' | 'limited';
 
 export type BookTile = {
   key: string;
@@ -41,7 +35,10 @@ export type BookSection = {
 
 const LEVEL_NAME = ['', BOOK_COPY.bronze, BOOK_COPY.silver, BOOK_COPY.gold] as const;
 
-export function bookSummary(book: StickersBookOutput, formatPercent: (share: number) => string): string {
+export function bookSummary(
+  book: StickersBookOutput,
+  formatPercent: (share: number) => string,
+): string {
   const count = BOOK_COPY.ofTotal(book.earnedCount, book.totalCount);
   if (!book.rarestHeld) {
     return count;
@@ -65,7 +62,9 @@ export function bookSections(
       id: 'this_month',
       title: BOOK_COPY.thisMonth,
       meta: BOOK_COPY.daysLeft(daysLeft),
-      tiles: thisMonth.map((slot, index) => tileFromSlot(slot, newestId, `month-${index}`, currentMonth)),
+      tiles: thisMonth.map((slot, index) =>
+        tileFromSlot(slot, newestId, `month-${index}`, currentMonth),
+      ),
     });
   }
 
@@ -107,7 +106,9 @@ function groupSection(
     id: group,
     title,
     meta: BOOK_COPY.groupCount(earnedCount(entries), entries.length),
-    tiles: entries.map((slot, index) => tileFromSlot(slot, newestId, `${group}-${index}`, currentMonth)),
+    tiles: entries.map((slot, index) =>
+      tileFromSlot(slot, newestId, `${group}-${index}`, currentMonth),
+    ),
   };
 }
 
@@ -248,7 +249,8 @@ function accessibilityFor(slot: StickerBookEntry): string {
     return `${slot.sticker.name}, not yet`;
   }
 
-  const level = slot.sticker.kind === 'ladder' ? `, ${LEVEL_NAME[asLevel(slot.level)]?.toLowerCase()}` : '';
+  const level =
+    slot.sticker.kind === 'ladder' ? `, ${LEVEL_NAME[asLevel(slot.level)]?.toLowerCase()}` : '';
   return `${slot.sticker.name}${level}, earned ${formatLongDay(slot.earnedAt)}`;
 }
 
