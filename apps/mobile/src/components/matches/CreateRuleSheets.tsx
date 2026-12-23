@@ -110,7 +110,7 @@ export function ActivitySheet({
   const footer = guideFor ? (
     <View style={styles.done}>
       <DeckButton
-        label={WORKOUT_GUIDE_COPY.choose(activityTitle(guideFor).toLowerCase())}
+        label={WORKOUT_GUIDE_COPY.choose}
         onPress={() => {
           onChoose(guideFor);
           setGuideFor(null);
@@ -139,7 +139,6 @@ export function ActivitySheet({
       {guideFor ? (
         <WorkoutGuide
           activity={guideFor}
-          countedBy={ACTIVITY_HINT[guideFor]}
           testID="match-activity-guide"
           title={activityTitle(guideFor)}
         />
