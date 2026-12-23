@@ -1,3 +1,5 @@
+import type { DeckCardKind } from '@/components/deck';
+
 /** Everything the day's share card may say. Counts only, by construction. */
 export type DayShareContent = {
   weekday: string;
@@ -6,4 +8,6 @@ export type DayShareContent = {
   totalCount: number;
   pointsToday: number;
   streakDays: number;
+  /** The activities of the cards finished today, for the fan (up to four). */
+  kinds?: DeckCardKind[];
 };

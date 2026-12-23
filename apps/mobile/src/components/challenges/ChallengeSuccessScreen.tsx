@@ -5,14 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { RollingNumber } from '@/components/celebration';
 import { playDoneHaptic } from '@/lib/haptics';
-import {
-  ActivityIndicator,
-  Pressable,
-  StyleSheet,
-  Switch,
-  Text,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { captureRef } from 'react-native-view-shot';
 import { DeckButton, DeckNavButton, DeckSheetMessage } from '@/components/deck';
@@ -122,7 +115,12 @@ function successFace(input: {
   minutes?: number;
   glasses?: number;
 }): SuccessFace {
-  if (input.face === 'minutes' || input.face === 'glasses' || input.face === 'gym' || input.face === 'logged') {
+  if (
+    input.face === 'minutes' ||
+    input.face === 'glasses' ||
+    input.face === 'gym' ||
+    input.face === 'logged'
+  ) {
     return input.face;
   }
 
@@ -229,8 +227,7 @@ export function ChallengeSuccessScreen(props: ChallengeSuccessScreenProps) {
       props.friendSource ?? {
         kind: 'reps',
         count: completedCount ?? 0,
-        metric:
-          props.matchMetric && props.matchMetric !== 'walk' ? props.matchMetric : 'pushups',
+        metric: props.matchMetric && props.matchMetric !== 'walk' ? props.matchMetric : 'pushups',
       },
     ),
     isEligible: canInviteFriend(props, wasPenalized),
@@ -245,7 +242,9 @@ export function ChallengeSuccessScreen(props: ChallengeSuccessScreenProps) {
     queryFn: () => apiClient.me(),
     staleTime: 60_000,
   });
-  const proofMaxDurationSeconds = proofClipMaxDurationSeconds(meForProofLimits.data?.proofClipLimits);
+  const proofMaxDurationSeconds = proofClipMaxDurationSeconds(
+    meForProofLimits.data?.proofClipLimits,
+  );
   const { me, leave } = useLeaveSuccess(matchId);
   const benefitTip = useSuccessBenefitTip({ challengeId, activityKey, practice, isMatch });
   const [photoUri] = useState(() => pendingSharePhotoFor(userChallengeId));
@@ -268,6 +267,12 @@ export function ChallengeSuccessScreen(props: ChallengeSuccessScreenProps) {
         ? SUCCESS_COPY.backToGroup
         : SUCCESS_COPY.seeNext;
 
+  // Asked before any early return: hooks run in the same order every render.
+  const personalBest = usePersonalBest(
+    poseShareCopy(activityKey ?? matchMetric).metric,
+    completedCount,
+  );
+
   if (wasPenalized) {
     return (
       <SafeAreaView style={styles.container} testID="challenge-success-screen">
@@ -285,14 +290,17 @@ export function ChallengeSuccessScreen(props: ChallengeSuccessScreenProps) {
 
   if (proof.isLoading || proof.clip || Boolean(photoUri)) {
     const clipPose = poseShareCopy(activityKey ?? matchMetric);
-    const clipPoster = posterForSuccess({
-      title,
-      face: successFace({ face, completedCount, matchMetric, minutes, glasses }),
-      count: completedCount,
-      minutes,
-      glasses,
-      metric: clipPose.metric,
-    });
+    const clipPoster = withPersonalBest(
+      posterForSuccess({
+        title,
+        face: successFace({ face, completedCount, matchMetric, minutes, glasses }),
+        count: completedCount,
+        minutes,
+        glasses,
+        metric: clipPose.metric,
+      }),
+      personalBest,
+    );
     const clipFill = fillId ?? defaultShareFillId(clipPoster.kind);
 
     return (
@@ -327,14 +335,17 @@ export function ChallengeSuccessScreen(props: ChallengeSuccessScreenProps) {
         })
       : null;
   const pose = poseShareCopy(activityKey ?? matchMetric);
-  const poster = posterForSuccess({
-    title,
-    face: successFace({ face, completedCount, matchMetric, minutes, glasses }),
-    count: completedCount,
-    minutes,
-    glasses,
-    metric: pose.metric,
-  });
+  const poster = withPersonalBest(
+    posterForSuccess({
+      title,
+      face: successFace({ face, completedCount, matchMetric, minutes, glasses }),
+      count: completedCount,
+      minutes,
+      glasses,
+      metric: pose.metric,
+    }),
+    personalBest,
+  );
   const showMembershipLink =
     friend.isReady && !(me?.hasMembership ?? false) && !isMatch && !practice && !friend.isOffered;
   const selectedFill = fillId ?? defaultShareFillId(poster.kind);
@@ -360,9 +371,7 @@ export function ChallengeSuccessScreen(props: ChallengeSuccessScreenProps) {
               height={size.height}
               poster={poster}
               runDays={activityRun.runDays}
-              testID={
-                corners === 'round' ? 'share-poster-image' : 'share-poster-image-capture'
-              }
+              testID={corners === 'round' ? 'share-poster-image' : 'share-poster-image-capture'}
               width={size.width}
             />
           )}
@@ -758,7 +767,8 @@ function useSuccessBenefitTip(input: {
   practice: boolean;
   isMatch: boolean;
 }) {
-  const canMatch = !input.practice && !input.isMatch && Boolean(input.challengeId || input.activityKey);
+  const canMatch =
+    !input.practice && !input.isMatch && Boolean(input.challengeId || input.activityKey);
   const tipsQuery = useQuery({
     queryKey: ['tips'],
     queryFn: () => apiClient.listTips(),
@@ -1007,3 +1017,24 @@ const createStyles = (theme: Theme) =>
       backgroundColor: theme.colors.border,
     },
   });
+
+/**
+ * Asks once whether this camera-counted set beats the person's earlier ones.
+ * Offline or unsure, the answer is no: the card simply has no "New PB" sticker.
+ */
+function usePersonalBest(metric: string | null | undefined, count: number | undefined): boolean {
+  const amount = count ?? 0;
+  const asks = Boolean(metric) && metric !== 'plank' && amount > 0;
+  const query = useQuery({
+    queryKey: ['stickers', 'personal-best', metric, amount],
+    queryFn: () => apiClient.stickers.personalBest({ metric: metric ?? '', amount }),
+    enabled: asks,
+    staleTime: Infinity,
+    retry: false,
+  });
+  return asks && query.data?.isPersonalBest === true;
+}
+
+function withPersonalBest<T extends { stamp?: string }>(poster: T, isPersonalBest: boolean): T {
+  return isPersonalBest ? { ...poster, stamp: SUCCESS_COPY.personalBestStamp } : poster;
+}

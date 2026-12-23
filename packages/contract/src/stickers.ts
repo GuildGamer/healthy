@@ -489,7 +489,7 @@ const launchStickers = [
     id: 'giant_slayer',
     name: 'Giant slayer',
     story: 'They had double your best. You won anyway.',
-    howToEarn: "Beat someone whose best was at least twice yours, in a contest",
+    howToEarn: 'Beat someone whose best was at least twice yours, in a contest',
     group: 'hidden',
     kind: 'once',
     levels: null,
@@ -849,6 +849,20 @@ export const stickersPinOutputSchema = z.object({
   pinnedStickerId: stickerIdSchema.nullable(),
 });
 
+/** Whether a set just finished is a personal best, for the share card's "New PB" sticker. */
+export const stickersPersonalBestInputSchema = z.object({
+  metric: z.string().min(1).max(40),
+  /** The set's amount: reps, or seconds for a plank. */
+  amount: z.number().int().positive(),
+});
+
+export const stickersPersonalBestOutputSchema = z.object({
+  /** The best camera-counted set before this one; null when this is the first. */
+  previousBest: z.number().int().nonnegative().nullable(),
+  /** True when the set beats a previous best. A first-ever set is not a personal best. */
+  isPersonalBest: z.boolean(),
+});
+
 export const stickersBookContract = oc
   .route({ method: 'GET', path: '/stickers/book' })
   .output(stickersBookOutputSchema);
@@ -872,12 +886,18 @@ export const stickersPinContract = oc
   .input(stickersPinInputSchema)
   .output(stickersPinOutputSchema);
 
+export const stickersPersonalBestContract = oc
+  .route({ method: 'GET', path: '/stickers/personal-best' })
+  .input(stickersPersonalBestInputSchema)
+  .output(stickersPersonalBestOutputSchema);
+
 export const stickersContract = {
   book: stickersBookContract,
   detail: stickersDetailContract,
   pending: stickersPendingContract,
   markSeen: stickersMarkSeenContract,
   pin: stickersPinContract,
+  personalBest: stickersPersonalBestContract,
 };
 
 export type StickerRarityBand = z.infer<typeof stickerRarityBandSchema>;
@@ -896,3 +916,5 @@ export type StickersMarkSeenInput = z.infer<typeof stickersMarkSeenInputSchema>;
 export type StickersMarkSeenOutput = z.infer<typeof stickersMarkSeenOutputSchema>;
 export type StickersPinInput = z.infer<typeof stickersPinInputSchema>;
 export type StickersPinOutput = z.infer<typeof stickersPinOutputSchema>;
+export type StickersPersonalBestInput = z.infer<typeof stickersPersonalBestInputSchema>;
+export type StickersPersonalBestOutput = z.infer<typeof stickersPersonalBestOutputSchema>;

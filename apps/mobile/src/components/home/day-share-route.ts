@@ -1,3 +1,5 @@
+import { darkDeckCards } from '@product/brand';
+import type { DeckCardKind } from '@/components/deck';
 import type { DayShareContent } from './types/day-share';
 
 /** Route params for `/share/day` — all strings, as a URL carries them. */
@@ -9,6 +11,7 @@ export function dayShareParams(content: DayShareContent): Record<string, string>
     totalCount: String(content.totalCount),
     pointsToday: String(content.pointsToday),
     streakDays: String(content.streakDays),
+    ...(content.kinds && content.kinds.length > 0 ? { kinds: content.kinds.join(',') } : {}),
   };
 }
 
@@ -41,5 +44,14 @@ export function parseDayShareContent(
     totalCount: total,
     pointsToday: points,
     streakDays: streak,
+    ...(params.kinds ? { kinds: parseKinds(params.kinds) } : {}),
   };
+}
+
+/** Only kinds the deck knows; anything else in a link is dropped. */
+function parseKinds(raw: string): DeckCardKind[] {
+  return raw
+    .split(',')
+    .filter((kind): kind is DeckCardKind => kind in darkDeckCards.tones)
+    .slice(0, 4);
 }

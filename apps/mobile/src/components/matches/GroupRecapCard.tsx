@@ -17,6 +17,7 @@ import {
 } from '@/components/challenges/SharePosterCard';
 import { posterValueMetrics } from '@/components/challenges/share-poster';
 import { SharePosterText } from '@/components/challenges/SharePosterText';
+import { GroupPodium } from '@/components/share/GroupPodium';
 import { PosterGoat, posterHasGoatRoom, useNumeralAnchor } from '@/components/share/PosterGoat';
 import { ShareBrandLockup } from '@/components/share/ShareBrandLockup';
 import { useTheme } from '@/theme';
@@ -51,7 +52,9 @@ export function GroupRecapCard({
   const content = groupRecapContent(board);
   const tone = groupToneFor(theme, board);
   const layoutScale = width / SHARE_POSTER_WIDTH;
-  const baseValue = posterValueMetrics(content.hero.value);
+  // The podium needs two people on the board; with it, the numeral is compact.
+  const showPodium = board.standings.length >= 2;
+  const baseValue = posterValueMetrics(content.hero.value, showPodium);
   const valueMetrics = {
     fontSize: baseValue.fontSize * layoutScale,
     letterSpacing: baseValue.letterSpacing * layoutScale,
@@ -71,6 +74,7 @@ export function GroupRecapCard({
   const numeral = useNumeralAnchor(content.hero.value, valueMetrics.fontSize);
   // What sits above the numeral: the face and name (or the kind and length).
   const [top, setTop] = useState<LayoutRectangle | null>(null);
+  const [podium, setPodium] = useState<{ width: number; height: number } | null>(null);
   const [textX, setTextX] = useState(0);
   const [textWidth, setTextWidth] = useState(0);
   const measureTop = (event: LayoutChangeEvent) => setTop(event.nativeEvent.layout);
@@ -88,11 +92,12 @@ export function GroupRecapCard({
       ]
     : [];
   // One goat: the victory jump when you won, standing on your place otherwise.
-  const goatPose = !posterHasGoatRoom(content.hero.value, false, false)
-    ? null
-    : you && you.rank === 1 && you.score > 0
-      ? 'celebrate'
-      : 'flex';
+  const goatPose =
+    showPodium || !posterHasGoatRoom(content.hero.value, false, false)
+      ? null
+      : you && you.rank === 1 && you.score > 0
+        ? 'celebrate'
+        : 'flex';
   const labelStyle = [styles.label, { color: ink.subtext, fontSize: fontSize.sm * layoutScale }];
 
   return (
@@ -138,6 +143,27 @@ export function GroupRecapCard({
             <SharePosterText style={labelStyle}>{content.length}</SharePosterText>
           </View>
         )}
+        {showPodium ? (
+          <View
+            onLayout={(event) => {
+              const { width: w, height: h } = event.nativeEvent.layout;
+              setPodium({ width: w, height: h });
+            }}
+            style={[styles.podium, { marginTop: 12 * layoutScale, marginBottom: 8 * layoutScale }]}
+          >
+            {podium ? (
+              <GroupPodium
+                height={podium.height}
+                ink={ink}
+                scale={layoutScale}
+                standings={board.standings}
+                testID="match-recap-podium"
+                tone={tone.tone}
+                width={podium.width}
+              />
+            ) : null}
+          </View>
+        ) : null}
         <SharePosterText
           adjustsFontSizeToFit
           numberOfLines={1}
@@ -188,6 +214,11 @@ export function GroupRecapCard({
 }
 
 const styles = StyleSheet.create({
+  podium: {
+    flex: 1,
+    minHeight: 0,
+    justifyContent: 'flex-end',
+  },
   shell: {},
   fill: {
     ...StyleSheet.absoluteFillObject,

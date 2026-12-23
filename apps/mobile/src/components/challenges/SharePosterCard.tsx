@@ -1,5 +1,5 @@
 import { fontSize, fontWeight, spacing } from '@product/brand';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { type LayoutRectangle, StyleSheet, type TextStyle, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { RollingNumber } from '@/components/celebration';
@@ -10,6 +10,7 @@ import {
   useNumeralAnchor,
 } from '@/components/share/PosterGoat';
 import { ShareBrandLockup } from '@/components/share/ShareBrandLockup';
+import { WordSticker } from '@/components/share/WordSticker';
 import { fitRouteToViewBox, type ShareRoutePoint } from '@/lib/share-route-path';
 import { useTheme } from '@/theme';
 import type { ShareCorners } from './GymPhotoShareCard';
@@ -42,6 +43,8 @@ export function SharePosterCard({
   width = SHARE_POSTER_WIDTH,
   height = SHARE_POSTER_HEIGHT,
   goat,
+  scene,
+  stamp = poster.stamp ?? null,
   testID = 'share-poster-image',
 }: {
   poster: SharePoster;
@@ -62,6 +65,14 @@ export function SharePosterCard({
    * short number with room above it; `null` for none.
    */
   goat?: PosterGoatPose | null;
+  /**
+   * A scene between the top row and the numeral (the day's fan of cards). It is
+   * given the measured space; the numeral drops to its compact size and the
+   * scene carries the goat.
+   */
+  scene?: (size: { width: number; height: number }) => ReactNode;
+  /** A word sticker slapped over the numeral's right edge ("New PB"). */
+  stamp?: string | null;
   testID?: string;
 }) {
   const { deckCards } = useTheme();
@@ -73,7 +84,7 @@ export function SharePosterCard({
     ? { text: chosen.text, subtext: chosen.subtext, track: chosen.track }
     : deckCards;
   const layoutScale = width / SHARE_POSTER_WIDTH;
-  const baseValue = posterValueMetrics(poster.value);
+  const baseValue = posterValueMetrics(poster.value, Boolean(scene));
   const valueMetrics = {
     fontSize: baseValue.fontSize * layoutScale,
     letterSpacing: baseValue.letterSpacing * layoutScale,
@@ -91,12 +102,13 @@ export function SharePosterCard({
   const brandHeight = Math.round(40 * layoutScale);
   const hasFacts = Boolean(poster.facts && poster.facts.length > 0);
   const goatPose =
-    goat === null
+    goat === null || scene
       ? null
       : posterHasGoatRoom(poster.value, hasFacts, hasRoute)
         ? (goat ?? 'flex')
         : null;
   const numeral = useNumeralAnchor(poster.value, valueMetrics.fontSize);
+  const [sceneSize, setSceneSize] = useState<{ width: number; height: number } | null>(null);
   const [row, setRow] = useState({ x: 0, y: 0 });
   const [labelBox, setLabelBox] = useState<LayoutRectangle | null>(null);
   const [cornerBox, setCornerBox] = useState<LayoutRectangle | null>(null);
@@ -139,6 +151,17 @@ export function SharePosterCard({
             {corner}
           </SharePosterText>
         </View>
+        {scene ? (
+          <View
+            onLayout={(event) => {
+              const { width: w, height: h } = event.nativeEvent.layout;
+              setSceneSize({ width: w, height: h });
+            }}
+            style={[styles.scene, { marginTop: 10 * layoutScale, marginBottom: 6 * layoutScale }]}
+          >
+            {sceneSize ? scene(sceneSize) : null}
+          </View>
+        ) : null}
         <SharePosterText
           onLayout={numeral.onLayout}
           onTextLayout={numeral.onTextLayout}
@@ -194,6 +217,23 @@ export function SharePosterCard({
           <ShareBrandLockup color={ink.text} height={brandHeight} />
           <PosterRunLine labelStyle={labelStyle} runDays={runDays} runLine={runLine} />
         </View>
+        {stamp && numeral.anchor ? (
+          <View
+            pointerEvents="none"
+            style={[
+              styles.stamp,
+              {
+                left: Math.min(
+                  numeral.anchor.right - 30 * layoutScale,
+                  width - pad - 70 * layoutScale,
+                ),
+                top: numeral.anchor.capTop + 12 * layoutScale,
+              },
+            ]}
+          >
+            <WordSticker size={76 * layoutScale} testID="share-poster-stamp" word={stamp} />
+          </View>
+        ) : null}
         {goatPose ? (
           <PosterGoat
             anchor={numeral.anchor}
@@ -291,6 +331,14 @@ function PosterRoute({
 }
 
 const styles = StyleSheet.create({
+  scene: {
+    flex: 1,
+    minHeight: 0,
+  },
+  stamp: {
+    position: 'absolute',
+    zIndex: 3,
+  },
   /**
    * Outer shell keeps type outside a hard clip so emoji paint on iOS. Round
    * preview still gets a soft silhouette via fill radius + shell radius.

@@ -40,6 +40,14 @@ export class StickersController {
     });
   }
 
+  @Implement(appContract.stickers.personalBest)
+  personalBest(@Req() request: RequestWithAuth) {
+    const user = request.user ?? null;
+    return implement(appContract.stickers.personalBest).handler(async ({ input }) => {
+      return this.stickers.personalBest(user, input.metric, input.amount);
+    });
+  }
+
   @Implement(appContract.stickers.pin)
   pin(@Req() request: RequestWithAuth) {
     const user = request.user ?? null;
