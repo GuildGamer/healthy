@@ -50,9 +50,9 @@ export function BadgeBookTile({ tile, onPress }: BadgeBookTileProps) {
 const createStyles = (theme: Theme) =>
   StyleSheet.create({
     tile: {
-      flex: 1,
+      width: '33.333%',
       alignItems: 'center',
-      maxWidth: '33.33%',
+      paddingHorizontal: 4,
     },
     pressed: {
       opacity: 0.7,

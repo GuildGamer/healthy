@@ -22,6 +22,7 @@ export const BOOK_COPY = {
   earned: 'Earned',
   gone: 'Gone',
   keepPlaying: 'Keep playing',
+  notYet: 'Not yet',
   bronze: 'Bronze',
   silver: 'Silver',
   gold: 'Gold',
