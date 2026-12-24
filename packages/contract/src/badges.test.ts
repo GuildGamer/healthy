@@ -12,7 +12,7 @@ import {
 } from './badges.js';
 
 describe('BADGE_LAUNCH_CATALOGUE', () => {
-  it('holds the 30 launch badges with unique ids', () => {
+  it('holds the 26 launch badges with unique ids', () => {
     expect(BADGE_LAUNCH_CATALOGUE).toHaveLength(BADGE_LAUNCH_COUNT);
     const ids = BADGE_LAUNCH_CATALOGUE.map((badge) => badge.id);
     expect(new Set(ids).size).toBe(ids.length);
@@ -36,15 +36,15 @@ describe('BADGE_LAUNCH_CATALOGUE', () => {
     expect(ladders).toHaveLength(9);
     expect(badgeDefinitionById('pushup_power')?.levels).toEqual({
       unit: 'reps',
-      thresholds: [25, 50, 100],
+      thresholds: [40, 75, 100],
     });
     expect(badgeDefinitionById('iron_plank')?.levels).toEqual({
       unit: 'seconds',
-      thresholds: [60, 120, 300],
+      thresholds: [120, 180, 300],
     });
     expect(badgeDefinitionById('long_way_round')?.levels).toEqual({
       unit: 'metres',
-      thresholds: [5_000, 10_000, 21_000],
+      thresholds: [10_000, 15_000, 21_000],
     });
   });
 });
@@ -66,7 +66,7 @@ describe('BADGE_LIMITED_CATALOGUE', () => {
 describe('badge procedure inputs', () => {
   it('accepts a catalogue id on detail and pin, and a null pin to clear', () => {
     expect(badgesDetailInputSchema.parse({ id: 'pushup_power' }).id).toBe('pushup_power');
-    expect(badgesPinInputSchema.parse({ badgeId: 'first_rep' }).badgeId).toBe('first_rep');
+    expect(badgesPinInputSchema.parse({ badgeId: 'champion' }).badgeId).toBe('champion');
     expect(badgesPinInputSchema.parse({ badgeId: null }).badgeId).toBeNull();
   });
 
