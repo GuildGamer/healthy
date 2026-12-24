@@ -57,7 +57,6 @@ export function HandoverBadge({
       style={[styles.base, { width: restSize, height: restSize }, style]}
     >
       <Badge
-        contestMetric={contestMetric}
         level={level}
         shine={shine}
         size={restSize}

@@ -13,6 +13,7 @@ import { ShareBrandLockup } from '@/components/share/ShareBrandLockup';
 import { useTheme } from '@/theme';
 import { Badge } from './Badge';
 import type { BadgeLevel } from './types';
+import { visualOf } from './types';
 
 interface BadgeShareCardProps {
   badge: BadgeDefinition;
@@ -47,11 +48,10 @@ export function BadgeShareCard({
     >
       <View style={[styles.body, { padding: pad }]}>
         <Badge
-          contestMetric={contestMetric}
           level={level}
           size={Math.round(120 * layoutScale)}
           state="earned"
-          badge={{ shape: badge.shape, tone: badge.tone, art: badge.art }}
+          badge={visualOf(badge)}
         />
         <SharePosterText
           style={[styles.name, { color: ink, fontSize: 28 * layoutScale, marginTop: spacing.md * layoutScale }]}

@@ -70,7 +70,6 @@ export function BadgeShareScreen({ badgeId, level, contestMetric }: BadgeShareSc
       <ShareCapture fitToSlot shotRef={destinations.shotRef}>
         {(corners, size) => (
           <BadgeShareCard
-            contestMetric={contestMetric}
             corners={corners}
             height={size.height}
             level={level}

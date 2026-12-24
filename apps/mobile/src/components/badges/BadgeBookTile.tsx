@@ -14,7 +14,6 @@ interface BadgeBookTileProps {
 export function BadgeBookTile({ tile, onPress }: BadgeBookTileProps) {
   const theme = useTheme();
   const styles = useThemedStyles(createStyles);
-  const visual = tile.visual ?? { shape: tile.shape, tone: 'amber' as const, art: 'thumb' as const };
 
   return (
     <Pressable
@@ -25,12 +24,12 @@ export function BadgeBookTile({ tile, onPress }: BadgeBookTileProps) {
       testID={`badge-tile-${tile.key}`}
     >
       <Badge
-        contestMetric={tile.contestMetric ?? undefined}
+        badge={tile.visual}
+        count={tile.count}
         level={tile.level}
         shine={tile.isNew}
         size={BADGE_BOOK_SIZE}
         state={tile.state}
-        badge={visual}
       />
       <View style={styles.nameRow}>
         <Text numberOfLines={1} style={styles.name}>

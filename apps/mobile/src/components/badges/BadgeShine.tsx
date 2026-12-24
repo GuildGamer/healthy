@@ -19,12 +19,11 @@ import {
   BADGE_SHINE_WIDTH,
   BADGE_SHINE_Y,
 } from './constants';
-import { BADGE_SHAPES, type BadgeShape } from './badge-shapes';
+import { BADGE_ASPECT, BADGE_VIEW_BOX, badgeFacePath } from './badge-svg';
 
 const AnimatedRect = Animated.createAnimatedComponent(Rect);
 
 interface BadgeShineProps {
-  shape: BadgeShape;
   size: number;
   testID?: string;
 }
@@ -33,7 +32,7 @@ interface BadgeShineProps {
  * A white band that sweeps the badge face every 3.75 s.
  * Off under Reduce Motion.
  */
-export function BadgeShine({ shape, size, testID = 'badge-shine' }: BadgeShineProps) {
+export function BadgeShine({ size, testID = 'badge-shine' }: BadgeShineProps) {
   const reduceMotion = useReduceMotion();
   const clipId = `badge-shine-${useId().replace(/:/g, '')}`;
   const cycle = useSharedValue(0);
@@ -69,16 +68,16 @@ export function BadgeShine({ shape, size, testID = 'badge-shine' }: BadgeShinePr
 
   return (
     <Svg
-      height={size}
+      height={size / BADGE_ASPECT}
       pointerEvents="none"
       style={{ position: 'absolute', left: 0, top: 0 }}
       testID={testID}
-      viewBox="0 0 100 100"
+      viewBox={BADGE_VIEW_BOX}
       width={size}
     >
       <Defs>
         <ClipPath id={clipId}>
-          <Path d={BADGE_SHAPES[shape]} />
+          <Path d={badgeFacePath()} />
         </ClipPath>
       </Defs>
       <G clipPath={`url(#${clipId})`}>

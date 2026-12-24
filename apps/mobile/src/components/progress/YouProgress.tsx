@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { type Href, useFocusEffect, useRouter } from 'expo-router';
-import { useCallback } from 'react';
+import { type ReactNode, useCallback } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { DeckDisc, DeckListRow, DeckNoteCard } from '@/components/deck';
 import { boardLinkMeta, boardStanding, type BoardStanding } from '@/components/leaderboard';
@@ -52,7 +52,7 @@ function useYouProgress() {
 }
 
 /** You opens on how you're doing: this week, three figures, and the ways to look back. */
-export function YouProgress() {
+export function YouProgress({ afterStats = null }: { afterStats?: ReactNode } = {}) {
   const router = useRouter();
   const { me, days, daysQuery, standing, todayTip, isPending } = useYouProgress();
 
@@ -74,6 +74,7 @@ export function YouProgress() {
             weekStartKey={days.weekStartKey}
           />
           {me ? <ProgressStats stats={youStats(me, standing ?? { kind: 'unranked' })} /> : null}
+          {afterStats}
         </>
       ) : (
         <DeckNoteCard

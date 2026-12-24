@@ -1,7 +1,7 @@
 import type { BadgesBookOutput } from '@product/contract';
 import { badgeDefinitionById } from '@product/contract';
 import { formatRarityPercent } from './announcement-content';
-import { bookSections, bookSummary } from './book-content';
+import { bookSections, bookSummary, newestTiles, sheetBadgeIds } from './book-content';
 
 function entry(
   id: string,
@@ -35,12 +35,12 @@ function entry(
 
 const emptyBook: BadgesBookOutput = {
   earnedCount: 0,
-  totalCount: 30,
+  totalCount: 26,
   rarestHeld: null,
   slots: [
-    entry('first_rep'),
-    entry('in_the_game'),
-    entry('got_em'),
+    entry('champion'),
+    entry('comeback'),
+    entry('photo_finish'),
     entry('squad_up'),
     { hidden: true, shape: 'blob' },
   ],
@@ -61,19 +61,20 @@ describe('bookSummary', () => {
         },
         formatRarityPercent,
       ),
-    ).toBe('14 of 30 · your rarest is Push-up power, held by 3%');
+    ).toBe('14 of 26 · your rarest is Push-up power, held by 3%');
   });
 });
 
 describe('bookSections', () => {
-  it('shows the on-ramp as not yet and hidden slots as keep playing', () => {
+  it('shows unearned badges as not yet and hidden slots as keep playing', () => {
     const sections = bookSections(emptyBook, '2026-12', 9);
-    const firsts = sections.find((section) => section.id === 'firsts');
+    const contests = sections.find((section) => section.id === 'contests');
     const hidden = sections.find((section) => section.id === 'hidden');
 
-    expect(firsts?.tiles).toHaveLength(4);
-    expect(firsts?.tiles[0]?.state).toBe('locked');
-    expect(firsts?.tiles[0]?.accessibilityLabel).toContain('First rep, not yet');
+    expect(sections.map((section) => section.id)).not.toContain('firsts');
+    expect(contests?.tiles).toHaveLength(4);
+    expect(contests?.tiles[0]?.state).toBe('locked');
+    expect(contests?.tiles[0]?.accessibilityLabel).toContain('Champion, not yet');
     expect(hidden?.tiles[0]?.state).toBe('hidden');
     expect(hidden?.tiles[0]?.stateLine).toBe('Keep playing');
   });
@@ -81,7 +82,7 @@ describe('bookSections', () => {
   it('labels a gold ladder the way VoiceOver should read it', () => {
     const book: BadgesBookOutput = {
       earnedCount: 1,
-      totalCount: 30,
+      totalCount: 26,
       rarestHeld: null,
       slots: [
         entry('pushup_power', {
@@ -99,5 +100,35 @@ describe('bookSections', () => {
     expect(tile?.stateLine).toBe('Gold');
     expect(tile?.isNew).toBe(true);
     expect(tile?.accessibilityLabel).toBe('Push-up power, gold, earned 17 December');
+  });
+});
+
+describe('the strip and the sheet', () => {
+  const earnedAt = (day: number) => `2026-12-${String(day).padStart(2, '0')}T10:00:00.000Z`;
+  const book: BadgesBookOutput = {
+    earnedCount: 3,
+    totalCount: 26,
+    rarestHeld: null,
+    slots: [
+      entry('pushup_power', { level: 2, earnedAt: earnedAt(10), best: 80, next: 100 }),
+      entry('leg_day'),
+      entry('champion', { earnedAt: earnedAt(14) }),
+      entry('comeback', { earnedAt: earnedAt(2) }),
+      { hidden: true, shape: 'blob' },
+    ],
+  };
+
+  it('puts your newest earned badges first on the strip', () => {
+    const newest = newestTiles(bookSections(book, '2026-12', 9), 5);
+    expect(newest.map((tile) => tile.badgeId)).toEqual(['champion', 'pushup_power', 'comeback']);
+  });
+
+  it('pages through every badge you can open, hidden ones left out', () => {
+    expect(sheetBadgeIds(bookSections(book, '2026-12', 9))).toEqual([
+      'pushup_power',
+      'leg_day',
+      'champion',
+      'comeback',
+    ]);
   });
 });

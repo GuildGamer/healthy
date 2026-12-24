@@ -1,15 +1,12 @@
-import type {
-  BadgeBookEntry,
-  BadgeBookSlot,
-  BadgeShape,
-  BadgesBookOutput,
-} from '@product/contract';
+import type { BadgeBookEntry, BadgeBookSlot, BadgesBookOutput } from '@product/contract';
 import { BOOK_COPY } from './constants/book-copy';
 import { formatLongDay, formatHold, formatKm } from './badge-format';
-import type { BadgeLevel, BadgeState } from './types';
+import { type BadgeLevel, type BadgeState, type BadgeVisual, visualOf } from './types';
 
-export type BookSectionId =
-  'this_month' | 'firsts' | 'strength' | 'runs' | 'contests' | 'hidden' | 'limited';
+export type BookSectionId = 'this_month' | 'strength' | 'runs' | 'contests' | 'hidden' | 'limited';
+
+/** What a hidden, unfound badge draws: a dark hexagon with a "?". */
+export const HIDDEN_VISUAL: BadgeVisual = { id: 'hidden', group: 'hidden', levels: null };
 
 export type BookTile = {
   key: string;
@@ -18,12 +15,14 @@ export type BookTile = {
   stateLine: string;
   state: BadgeState;
   level: BadgeLevel;
-  shape: BadgeShape;
-  visual: BadgeBookEntry['badge'] | null;
+  visual: BadgeVisual;
+  /** Times earned, for repeatable badges. */
+  count: number;
+  /** Earned date, ISO, for sorting the newest. */
+  earnedAt: string | null;
   progress: number | null;
   isNew: boolean;
   accessibilityLabel: string;
-  contestMetric?: BadgeBookEntry['badge']['metric'];
 };
 
 export type BookSection = {
@@ -69,7 +68,6 @@ export function bookSections(
   }
 
   sections.push(
-    groupSection('firsts', BOOK_COPY.firsts, book.slots, newestId, currentMonth),
     groupSection('strength', BOOK_COPY.strength, book.slots, newestId, currentMonth),
     groupSection('runs', BOOK_COPY.runs, book.slots, newestId, currentMonth),
     groupSection('contests', BOOK_COPY.contests, book.slots, newestId, currentMonth),
@@ -120,7 +118,7 @@ function hiddenSection(slots: readonly BadgeBookSlot[], newestId: string | null)
   slots.forEach((slot, index) => {
     if (slot.hidden) {
       total += 1;
-      tiles.push(hiddenTile(slot.shape, `hidden-${index}`));
+      tiles.push(hiddenTile(`hidden-${index}`));
       return;
     }
 
@@ -150,7 +148,7 @@ function tileFromSlot(
   currentMonth: string,
 ): BookTile {
   if (slot.hidden) {
-    return hiddenTile(slot.shape, key);
+    return hiddenTile(key);
   }
 
   const earned = slot.earnedAt !== null;
@@ -164,16 +162,16 @@ function tileFromSlot(
     stateLine: stateLineFor(slot, gone),
     state,
     level: asLevel(slot.level),
-    shape: slot.badge.shape,
-    visual: slot.badge,
+    visual: visualOf(slot.badge),
+    count: slot.count,
+    earnedAt: slot.earnedAt,
     progress: progressFraction(slot, earned, gone),
     isNew: earned && slot.badge.id === newestId,
     accessibilityLabel: accessibilityFor(slot),
-    contestMetric: slot.badge.metric ?? undefined,
   };
 }
 
-function hiddenTile(shape: BookTile['shape'], key: string): BookTile {
+function hiddenTile(key: string): BookTile {
   return {
     key,
     badgeId: null,
@@ -181,8 +179,9 @@ function hiddenTile(shape: BookTile['shape'], key: string): BookTile {
     stateLine: BOOK_COPY.keepPlaying,
     state: 'hidden',
     level: 0,
-    shape,
-    visual: null,
+    visual: HIDDEN_VISUAL,
+    count: 0,
+    earnedAt: null,
     progress: null,
     isNew: false,
     accessibilityLabel: BOOK_COPY.hiddenLabel,
@@ -316,4 +315,27 @@ export function formatProgressValue(
   }
 
   return String(value);
+}
+
+/** Every badge you can open, in book order: the pages of the badge sheet. */
+export function sheetBadgeIds(sections: readonly BookSection[]): string[] {
+  return sections.flatMap((section) =>
+    section.tiles.flatMap((tile) => (tile.badgeId ? [tile.badgeId] : [])),
+  );
+}
+
+/** Your newest earned badges, newest first: the strip on You. */
+export function newestTiles(sections: readonly BookSection[], limit: number): BookTile[] {
+  const seen = new Set<string>();
+  return sections
+    .flatMap((section) => section.tiles)
+    .filter((tile) => {
+      if (!tile.earnedAt || !tile.badgeId || seen.has(tile.badgeId)) {
+        return false;
+      }
+      seen.add(tile.badgeId);
+      return true;
+    })
+    .sort((a, b) => (b.earnedAt ?? '').localeCompare(a.earnedAt ?? ''))
+    .slice(0, limit);
 }

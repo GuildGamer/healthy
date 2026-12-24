@@ -90,7 +90,7 @@ function BookBody({
             {section.tiles.map((tile) => (
               <BadgeBookTile
                 key={tile.key}
-                onPress={() => openTile(router, tile.badgeId, tile.shape)}
+                onPress={() => openTile(router, tile.badgeId)}
                 tile={tile}
               />
             ))}
@@ -101,13 +101,9 @@ function BookBody({
   );
 }
 
-function openTile(
-  router: ReturnType<typeof useRouter>,
-  badgeId: string | null,
-  shape: string,
-): void {
+function openTile(router: ReturnType<typeof useRouter>, badgeId: string | null): void {
   if (!badgeId) {
-    router.push({ pathname: '/badges/hidden', params: { shape } } as unknown as Href);
+    router.push('/badges/hidden' as Href);
     return;
   }
 

@@ -1,5 +1,6 @@
 import { badgeDefinitionById, type MatchMetric, type BadgeDefinition } from '@product/contract';
 import type { BadgeLevel, BadgeState, BadgeVisual } from './types';
+import { visualOf } from './types';
 
 export interface BadgePreviewSample {
   id: string;
@@ -21,7 +22,7 @@ function visual(id: string): BadgeVisual {
 }
 
 function visualFromDefinition(badge: BadgeDefinition): BadgeVisual {
-  return { shape: badge.shape, tone: badge.tone, art: badge.art };
+  return visualOf(badge);
 }
 
 /** Every badge state the book and the card need, for the preview screen. */
@@ -84,9 +85,9 @@ export const BADGE_PREVIEW_SAMPLES: readonly BadgePreviewSample[] = [
     state: 'hidden',
   },
   {
-    id: 'shape-round',
-    label: 'Round · amber',
-    badge: visual('first_rep'),
+    id: 'runs',
+    label: 'Runs',
+    badge: visual('on_a_run'),
     level: 0,
     state: 'earned',
   },
@@ -107,9 +108,9 @@ export const BADGE_PREVIEW_SAMPLES: readonly BadgePreviewSample[] = [
     state: 'earned',
   },
   {
-    id: 'contest-mobility',
-    label: 'Contest · mobility',
-    badge: visual('first_score'),
+    id: 'contest-squad',
+    label: 'Contest · squad up',
+    badge: visual('squad_up'),
     contestMetric: 'plank',
     level: 0,
     state: 'earned',

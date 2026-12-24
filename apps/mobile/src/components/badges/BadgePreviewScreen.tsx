@@ -67,7 +67,6 @@ function PreviewCell({ sample, size }: { sample: BadgePreviewSample; size: numbe
       <View style={styles.badgeSlot}>
         <Badge
           accessibilityLabel={sample.label}
-          contestMetric={sample.contestMetric}
           level={sample.level}
           shine={sample.shine}
           size={size}

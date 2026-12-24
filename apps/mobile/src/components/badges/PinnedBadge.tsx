@@ -17,7 +17,6 @@ export function PinnedBadge({ badgeId }: { badgeId: string | null | undefined })
   return (
     <Badge
       accessibilityLabel={badge.name}
-      contestMetric={badge.metric ?? undefined}
       level={0}
       size={PINNED_SIZE}
       state="earned"

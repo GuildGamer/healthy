@@ -1,4 +1,3 @@
-import type { BadgeShape } from '@product/contract';
 import { fontSize, fontWeight, spacing } from '@product/brand';
 import { type Href } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
@@ -9,6 +8,7 @@ import { type Theme, useTheme, useThemedStyles } from '@/theme';
 import { BOOK_COPY } from './constants/book-copy';
 import { BADGE_CARD_SIZE } from './constants';
 import { Badge } from './Badge';
+import { HIDDEN_VISUAL } from './book-content';
 
 const BOOK_HREF = '/badges' as Href;
 /** Padding 40 + eyebrow, the gap under the badge, the name and one line. */
@@ -19,7 +19,7 @@ const BADGE_TILT = '8deg';
  * Hidden and not yet earned: the same card as a detail page, with the
  * silhouette on its corner, no rule and no action.
  */
-export function BadgeHiddenScreen({ shape }: { shape: BadgeShape }) {
+export function BadgeHiddenScreen() {
   const theme = useTheme();
   const styles = useThemedStyles(createStyles);
 
@@ -45,7 +45,7 @@ export function BadgeHiddenScreen({ shape }: { shape: BadgeShape }) {
               accessibilityLabel={BOOK_COPY.hiddenLabel}
               size={BADGE_CARD_SIZE}
               state="hidden"
-              badge={{ shape, tone: 'amber', art: 'thumb' }}
+              badge={HIDDEN_VISUAL}
             />
           </View>
         </View>

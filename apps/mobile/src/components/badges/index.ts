@@ -8,22 +8,11 @@ export { BadgeHiddenScreen } from './BadgeHiddenScreen';
 export { BadgePreviewScreen } from './BadgePreviewScreen';
 export { BadgeShareScreen } from './BadgeShareScreen';
 export { PinnedBadge } from './PinnedBadge';
-export { BADGE_ART } from './badge-art';
-export { rimForLevel } from './badge-rim';
-export {
-  BADGE_ART_FRAME,
-  BADGE_LOCKED_FILL,
-  BADGE_RIMS,
-  BADGE_SHAPES,
-} from './badge-shapes';
-export { badgeFill } from './badge-tone';
+export { BADGE_GROUP_FACE } from './badge-svg';
 export type {
   MatchMetric,
-  BadgeArt,
   BadgeLevel,
   BadgeRim,
-  BadgeShape,
   BadgeState,
-  BadgeTone,
   BadgeVisual,
 } from './types';

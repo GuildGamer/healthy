@@ -20,7 +20,7 @@ jest.mock('@/lib/auth-client', () => ({
 }));
 
 jest.mock('@/components/progress', () => ({
-  YouProgress: () => null,
+  YouProgress: ({ afterStats }: { afterStats?: unknown }) => afterStats ?? null,
   useRefreshProgress: () => async () => undefined,
 }));
 
@@ -30,7 +30,7 @@ describe('ProfileScreen', () => {
     jest.mocked(apiClient.me).mockResolvedValue(meFixture({ displayName: 'Gentle Moth' }));
     jest.mocked(apiClient.badges.book).mockResolvedValue({
       earnedCount: 14,
-      totalCount: 30,
+      totalCount: 26,
       rarestHeld: null,
       slots: [],
     });
@@ -45,11 +45,11 @@ describe('ProfileScreen', () => {
     expect(mockPush).toHaveBeenCalledWith('/settings/profile');
   });
 
-  it('opens the badge book from the You row', async () => {
+  it('opens your badges from the strip under your week', async () => {
     renderWithProviders(<ProfileScreen />);
 
-    expect(await screen.findByText('14 of 30')).toBeOnTheScreen();
-    fireEvent.press(screen.getByTestId('you-open-badge-book'));
+    expect(await screen.findByText('14 of 26')).toBeOnTheScreen();
+    fireEvent.press(screen.getByTestId('you-open-badges'));
 
     expect(mockPush).toHaveBeenCalledWith('/badges');
   });

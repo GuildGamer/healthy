@@ -86,7 +86,6 @@ export function BadgeDetailCard({
       </DeckCardFrame>
       <View pointerEvents="none" style={styles.badge}>
         <Badge
-          contestMetric={content.contestMetric}
           level={content.level}
           shine={!locked}
           size={BADGE_CARD_SIZE}

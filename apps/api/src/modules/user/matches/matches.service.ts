@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { Inject, Injectable, Logger, Optional, forwardRef } from '@nestjs/common';
 import { ORPCError } from '@orpc/server';
 import {
+  badgeDefinitionById,
   MATCH_ATTEMPT_MAX_BY_METRIC,
   MATCH_ATTEMPT_SOURCE_BY_METRIC,
   MATCH_PARTICIPANT_CAP,
@@ -89,7 +90,9 @@ function scoringRulesFor(match: LoadedMatch): MatchScoringRules {
 
 function pinnedBadgeIdFor(match: LoadedMatch, userId: string): string | null {
   const participant = match.participants.find((row) => row.userId === userId);
-  return participant?.user.profile?.pinnedBadgeId ?? null;
+  const pinned = participant?.user.profile?.pinnedBadgeId ?? null;
+  // A badge cut from the catalogue stops showing next to the name.
+  return pinned && badgeDefinitionById(pinned) ? pinned : null;
 }
 
 const CLIENT_ATTEMPT_ID_MAX = 128;

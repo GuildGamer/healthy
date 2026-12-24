@@ -1,3 +1,4 @@
+import { visualOf } from './types';
 import type { MatchMetric, BadgePendingEvent } from '@product/contract';
 import { fontSize, fontWeight, stagger } from '@product/brand';
 import { type Href, useRouter } from 'expo-router';
@@ -121,7 +122,6 @@ export function BadgeAnnouncementScreen() {
       {...pan.panHandlers}
     >
       <HandoverMoment
-        contestMetric={contestMetric}
         event={event}
         key={`${event.id}-${playKey}`}
         onDone={() => void closeAndAdvance()}
@@ -188,11 +188,7 @@ function HandoverMoment({
   const restY = originY + HANDOVER.rest.y * scale;
   const slapMs = HANDOVER.slapBeat * HANDOVER_BEAT_MS;
   const textMs = HANDOVER.textBeat * HANDOVER_BEAT_MS;
-  const visual = {
-    shape: event.badge.shape,
-    tone: event.badge.tone,
-    art: event.badge.art,
-  };
+  const visual = visualOf(event.badge);
 
   useEffect(() => {
     if (reduceMotion) {
@@ -263,7 +259,6 @@ function HandoverMoment({
         ]}
       >
         <BadgeAnnouncementCard
-          contestMetric={contestMetric}
           event={event}
           height={HANDOVER.card.height * scale}
           onPin={onPin}
@@ -274,7 +269,6 @@ function HandoverMoment({
       </Animated.View>
       {reduceMotion ? (
         <HandoverBadge
-          contestMetric={contestMetric}
           elapsedMs={elapsedMs}
           layer="rest"
           level={content.level}
@@ -286,7 +280,6 @@ function HandoverMoment({
       ) : (
         <>
           <HandoverBadge
-            contestMetric={contestMetric}
             elapsedMs={elapsedMs}
             layer="behind"
             level={content.level}
@@ -297,7 +290,6 @@ function HandoverMoment({
           />
           <HandoverGoat originY={originY} play scale={scale} />
           <HandoverBadge
-            contestMetric={contestMetric}
             elapsedMs={elapsedMs}
             layer="front"
             level={content.level}
