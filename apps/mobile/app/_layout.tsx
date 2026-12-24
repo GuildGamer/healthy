@@ -282,18 +282,28 @@ function RootStack() {
       <Stack.Screen name="proof/[clipId]" options={{ headerShown: false, title: 'Proof clip' }} />
       <Stack.Screen name="v/[code]" options={{ headerShown: false, title: 'Verify a clip' }} />
       <Stack.Screen
-        name="stickers/preview"
-        options={{ headerShown: false, title: 'Sticker states' }}
+        name="badges/preview"
+        options={{ headerShown: false, title: 'Badge states' }}
       />
-      <Stack.Screen name="stickers/index" options={{ headerShown: false, title: 'Sticker book' }} />
-      <Stack.Screen name="stickers/hidden" options={{ headerShown: false, title: 'Hidden sticker' }} />
-      <Stack.Screen name="stickers/[id]" options={{ headerShown: false, title: 'Sticker' }} />
+      <Stack.Screen name="badges/index" options={{ headerShown: false, title: 'Badges' }} />
+      <Stack.Screen name="badges/hidden" options={{ headerShown: false, title: 'Hidden badge' }} />
       <Stack.Screen
-        name="stickers/earned"
-        options={{ headerShown: false, presentation: 'fullScreenModal', title: 'Sticker earned' }}
+        name="badges/[id]"
+        options={{
+          headerShown: false,
+          presentation: 'formSheet',
+          sheetAllowedDetents: [0.94],
+          sheetCornerRadius: 30,
+          sheetGrabberVisible: true,
+          title: 'Badge',
+        }}
       />
       <Stack.Screen
-        name="stickers/share"
+        name="badges/earned"
+        options={{ headerShown: false, presentation: 'fullScreenModal', title: 'Badge earned' }}
+      />
+      <Stack.Screen
+        name="badges/share"
         options={{ headerShown: false, presentation: 'fullScreenModal', title: 'Share' }}
       />
     </Stack>

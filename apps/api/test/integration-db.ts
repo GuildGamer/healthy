@@ -40,9 +40,9 @@ const TABLES_IN_DELETE_ORDER = [
   'entitlements',
   'subscriptions',
   'membership_products',
-  'sticker_award_events',
-  'sticker_awards',
-  'sticker_stats',
+  'badge_award_events',
+  'badge_awards',
+  'badge_stats',
   'user_profiles',
   'user',
 ] as const;

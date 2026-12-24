@@ -3,11 +3,12 @@ import { useQuery } from '@tanstack/react-query';
 import { type Href, useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { DeckListRow, DeckNavButton } from '@/components/deck';
+import { DeckNavButton } from '@/components/deck';
 import { RefreshableScroll } from '@/components/feedback';
 import { Glyph } from '@/components/icons';
 import { useRefreshProgress, YouProgress } from '@/components/progress';
-import { BOOK_COPY, BOOK_QUERY_KEY } from '@/components/stickers/constants/book-copy';
+import { BadgeStrip } from '@/components/badges/BadgeStrip';
+import { BOOK_QUERY_KEY } from '@/components/badges/constants/book-copy';
 import { apiClient } from '@/lib/api';
 import { useSession } from '@/lib/auth-client';
 import { type Theme, useTheme, useThemedStyles } from '@/theme';
@@ -25,11 +26,8 @@ export function ProfileScreen() {
   const refreshProgress = useRefreshProgress();
   const bookQuery = useQuery({
     queryKey: BOOK_QUERY_KEY,
-    queryFn: () => apiClient.stickers.book(),
+    queryFn: () => apiClient.badges.book(),
   });
-  const bookMeta = bookQuery.data
-    ? BOOK_COPY.ofTotal(bookQuery.data.earnedCount, bookQuery.data.totalCount)
-    : null;
 
   return (
     <View style={styles.container}>
@@ -51,16 +49,13 @@ export function ProfileScreen() {
           />
         </View>
         <IdentityRow onPress={() => router.push('/settings/profile')} />
-        <View style={styles.bookRow}>
-          <DeckListRow
-            isFirst
-            meta={bookMeta}
-            onPress={() => router.push('/stickers' as Href)}
-            testID="you-open-sticker-book"
-            title={BOOK_COPY.title}
-          />
-        </View>
-        <YouProgress />
+        <YouProgress
+          afterStats={
+            bookQuery.data ? (
+              <BadgeStrip book={bookQuery.data} onPress={() => router.push('/badges' as Href)} />
+            ) : null
+          }
+        />
       </RefreshableScroll>
     </View>
   );
@@ -143,8 +138,5 @@ const createStyles = (theme: Theme) =>
       color: theme.colors.muted,
       fontSize: fontSize.xs,
       marginTop: 2,
-    },
-    bookRow: {
-      marginTop: spacing.md,
     },
   });

@@ -43,7 +43,7 @@ import {
 } from './today-labels';
 import { TodayTally } from './TodayTally';
 import type { DeckItem, TallySegment, TodayFocus } from './types/today-deck';
-import { usePendingStickerAnnouncement } from './usePendingStickerAnnouncement';
+import { usePendingBadgeAnnouncement } from './usePendingBadgeAnnouncement';
 import { useDayFinishedPage } from './useDayFinishedPage';
 import { useFinishedCard } from './useFinishedCard';
 import { useFirstRunSuggestions } from './useFirstRunSuggestions';
@@ -190,7 +190,7 @@ function DeckSection({
   const finished = useFinishedCard();
   const renderItem = useDeckItemRenderer(today, weekday, finished, onGroupToast);
   const opensDayPage = useDayFinishedPage(finished.finish, deck.items, finished.dismiss);
-  usePendingStickerAnnouncement(finished.finish == null && !opensDayPage);
+  usePendingBadgeAnnouncement(finished.finish == null && !opensDayPage);
   const items =
     finished.finish && !opensDayPage ? withFinishedCard(deck.items, finished.finish) : deck.items;
   const openDoneChallenge = useOpenDoneChallenge(today.liveGroups);

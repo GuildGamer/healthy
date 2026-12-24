@@ -35,7 +35,7 @@ import {
   useShareDestinations,
 } from '@/components/share';
 import { apiClient } from '@/lib/api';
-import { openPendingStickerAnnouncement } from '@/lib/open-pending-stickers';
+import { openPendingBadgeAnnouncement } from '@/lib/open-pending-badges';
 import { markMatchResultSeen } from '@/lib/seen-match-results';
 import { type Theme, useTheme, useThemedStyles } from '@/theme';
 import { ShareSentPill } from '@/components/share/ShareSentPill';
@@ -76,7 +76,7 @@ export function MatchResultScreen({ matchId }: { matchId: string }) {
   }, [matchId, queryClient]);
 
   const close = () => {
-    void openPendingStickerAnnouncement().then((opened) => {
+    void openPendingBadgeAnnouncement().then((opened) => {
       if (!opened) {
         router.replace(`/matches/${matchId}`);
       }

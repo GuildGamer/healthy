@@ -6,7 +6,7 @@ import Animated from 'react-native-reanimated';
 import { BuildUpFill, RollingNumber, usePop } from '@/components/celebration';
 import { DeckSectionTitle } from '@/components/deck';
 import { SyncStatusLine } from '@/components/feedback/SyncStatusLine';
-import { PinnedSticker } from '@/components/stickers/PinnedSticker';
+import { PinnedBadge } from '@/components/badges/PinnedBadge';
 import { usePendingSync } from '@/lib/pending-sync-store';
 import { type Theme, useTheme, useThemedStyles } from '@/theme';
 import { GroupFace } from './GroupFace';
@@ -164,7 +164,7 @@ function StandingLane({
               {displayNameFor(row)}
               {row.isPending ? <Text style={styles.note}> {BOARD_COPY.invited}</Text> : null}
             </Text>
-            <PinnedSticker stickerId={row.pinnedStickerId} />
+            <PinnedBadge badgeId={row.pinnedBadgeId} />
           </View>
           <View style={styles.scoreBlock}>
             <Text style={styles.score}>{laneScoreText(row, rules, displayScore)}</Text>

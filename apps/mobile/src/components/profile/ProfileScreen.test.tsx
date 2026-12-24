@@ -11,7 +11,7 @@ jest.mock('expo-router', () => ({
 
 jest.mock('@/lib/api', () => ({
   API_BASE_URL: 'http://localhost:3000',
-  apiClient: { me: jest.fn(), stickers: { book: jest.fn() } },
+  apiClient: { me: jest.fn(), badges: { book: jest.fn() } },
   apiQuery: {},
 }));
 
@@ -20,7 +20,7 @@ jest.mock('@/lib/auth-client', () => ({
 }));
 
 jest.mock('@/components/progress', () => ({
-  YouProgress: () => null,
+  YouProgress: ({ afterStats }: { afterStats?: unknown }) => afterStats ?? null,
   useRefreshProgress: () => async () => undefined,
 }));
 
@@ -28,9 +28,9 @@ describe('ProfileScreen', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     jest.mocked(apiClient.me).mockResolvedValue(meFixture({ displayName: 'Gentle Moth' }));
-    jest.mocked(apiClient.stickers.book).mockResolvedValue({
+    jest.mocked(apiClient.badges.book).mockResolvedValue({
       earnedCount: 14,
-      totalCount: 30,
+      totalCount: 26,
       rarestHeld: null,
       slots: [],
     });
@@ -45,13 +45,13 @@ describe('ProfileScreen', () => {
     expect(mockPush).toHaveBeenCalledWith('/settings/profile');
   });
 
-  it('opens the sticker book from the You row', async () => {
+  it('opens your badges from the strip under your week', async () => {
     renderWithProviders(<ProfileScreen />);
 
-    expect(await screen.findByText('14 of 30')).toBeOnTheScreen();
-    fireEvent.press(screen.getByTestId('you-open-sticker-book'));
+    expect(await screen.findByText('14 of 26')).toBeOnTheScreen();
+    fireEvent.press(screen.getByTestId('you-open-badges'));
 
-    expect(mockPush).toHaveBeenCalledWith('/stickers');
+    expect(mockPush).toHaveBeenCalledWith('/badges');
   });
 
   it('keeps Settings behind the gear', async () => {

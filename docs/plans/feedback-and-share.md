@@ -1,6 +1,6 @@
 # Notices, share cards and motion tokens: build plan
 
-A handoff, like `docs/plans/stickers.md`. The design is done in the Beatset design system; this is how to build it here.
+A handoff, like `docs/plans/badges.md`. The design is done in the Beatset design system; this is how to build it here.
 Read `AGENTS.md` and the rules it lists first (`02-architecture`, `05-testing`, `06-mobile`, `10-typescript`; `07-website` for phase 4).
 
 ## Sources of truth

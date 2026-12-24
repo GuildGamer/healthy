@@ -46,8 +46,8 @@ model User {
   blocksInitiated        UserBlock[]             @relation("UserBlockBlocker")
   blocksReceived         UserBlock[]             @relation("UserBlockBlocked")
   cameraCountingStarts   CameraCountingStart[]
-  stickerAwards          StickerAward[]
-  stickerAwardEvents     StickerAwardEvent[]
+  badgeAwards            BadgeAward[]
+  badgeAwardEvents       BadgeAwardEvent[]
 
   @@map("user")
 }
@@ -173,8 +173,8 @@ model UserProfile {
   /// anonymous tombstone so finished group standings and the points ledger
   /// keep adding up; everything that identified them is gone.
   deletedAt                   DateTime?
-  /// Catalogue id of the sticker pinned next to this member's name. Null when none.
-  pinnedStickerId             String?
+  /// Catalogue id of the badge pinned next to this member's name. Null when none.
+  pinnedBadgeId               String?
   createdAt                   DateTime         @default(now())
   updatedAt                   DateTime         @updatedAt
 
@@ -1247,7 +1247,7 @@ model ProofClip {
   createdAt       DateTime         @default(now())
   updatedAt       DateTime         @updatedAt
   reports         ProofClipReport[]
-  stickerAwardEvents StickerAwardEvent[]
+  badgeAwardEvents   BadgeAwardEvent[]
 
   @@index([status, expiresAt])
   @@index([matchId, userId])
@@ -1374,8 +1374,8 @@ model AnalyticsEvent {
   @@map("analytics_events")
 }
 
-/// What produced a sticker award. Used to make awarding idempotent with sourceId.
-enum StickerAwardSourceKind {
+/// What produced a badge award. Used to make awarding idempotent with sourceId.
+enum BadgeAwardSourceKind {
   practice_set
   challenge_set
   match_attempt
@@ -1384,14 +1384,14 @@ enum StickerAwardSourceKind {
   deck_day
 }
 
-/// One row per sticker a member holds. Level is 0 for non-ladder stickers,
+/// One row per badge a member holds. Level is 0 for non-ladder badges,
 /// 1 bronze, 2 silver, 3 gold. Count is how many times a repeatable honor landed.
-model StickerAward {
+model BadgeAward {
   id            String   @id @default(cuid())
   userId        String
   user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   /// Catalogue id from `@product/contract` (`pushup_power`, …).
-  stickerId     String
+  badgeId       String
   level         Int      @default(0)
   count         Int      @default(1)
   firstEarnedAt DateTime
@@ -1399,37 +1399,37 @@ model StickerAward {
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
-  @@unique([userId, stickerId])
+  @@unique([userId, badgeId])
   @@index([userId])
-  @@index([stickerId, level])
-  @@map("sticker_awards")
+  @@index([badgeId, level])
+  @@map("badge_awards")
 }
 
 /// One award moment, for the announcement queue and history. Unique on
-/// (userId, stickerId, level, sourceId) so the same fact cannot award twice.
-model StickerAwardEvent {
+/// (userId, badgeId, level, sourceId) so the same fact cannot award twice.
+model BadgeAwardEvent {
   id          String                 @id @default(cuid())
   userId      String
   user        User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
-  stickerId   String
+  badgeId     String
   level       Int                    @default(0)
-  sourceKind  StickerAwardSourceKind
+  sourceKind  BadgeAwardSourceKind
   sourceId    String
   proofClipId String?
   proofClip   ProofClip?             @relation(fields: [proofClipId], references: [id], onDelete: SetNull)
   createdAt   DateTime               @default(now())
   seenAt      DateTime?
 
-  @@unique([userId, stickerId, level, sourceId])
+  @@unique([userId, badgeId, level, sourceId])
   @@index([userId, seenAt])
   @@index([proofClipId])
-  @@map("sticker_award_events")
+  @@map("badge_award_events")
 }
 
-/// Daily rarity snapshot: holders of a sticker at a level, over active members.
-model StickerStat {
+/// Daily rarity snapshot: holders of a badge at a level, over active members.
+model BadgeStat {
   id            String   @id @default(cuid())
-  stickerId     String
+  badgeId       String
   level         Int
   holders       Int
   activeMembers Int
@@ -1437,6 +1437,6 @@ model StickerStat {
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
-  @@unique([stickerId, level])
-  @@map("sticker_stats")
+  @@unique([badgeId, level])
+  @@map("badge_stats")
 }

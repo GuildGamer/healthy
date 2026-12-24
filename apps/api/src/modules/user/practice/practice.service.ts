@@ -9,7 +9,7 @@ import { DEFAULT_TIME_ZONE, dayKeyFor } from '../../../shared/utils/day-key.js';
 import { PRISMA } from '../../shared-modules/database/prisma.tokens.js';
 import { ChallengesService } from '../challenges/index.js';
 import { MatchesService } from '../matches/index.js';
-import { StickerAwardService } from '../stickers/index.js';
+import { BadgeAwardService } from '../badges/index.js';
 import { StreakService } from '../streak/index.js';
 import { PRACTICE_TALLY_LOOKBACK_MS } from './constants/practice.js';
 import { PRACTICE_MEMBERSHIP_REQUIRED } from './errors/practice.errors.js';
@@ -67,7 +67,7 @@ export class PracticeService {
     private readonly streak: StreakService,
     private readonly matches: MatchesService,
     private readonly challenges: ChallengesService,
-    @Optional() private readonly stickers?: StickerAwardService,
+    @Optional() private readonly badges?: BadgeAwardService,
   ) {}
 
   async record(
@@ -88,7 +88,7 @@ export class PracticeService {
       Number.isNaN(activeAt.getTime()) ? new Date() : activeAt,
     );
     void this.streak.announceMilestone(user.id, streak);
-    await this.stickers?.evaluateQuiet(user.id, {
+    await this.badges?.evaluateQuiet(user.id, {
       kind: 'camera_set',
       sourceKind: 'practice_set',
       sourceId: session.id,
@@ -101,7 +101,7 @@ export class PracticeService {
       proofClipId: input.proofClipId ?? null,
     });
     if (streak.advanced) {
-      await this.stickers?.evaluateQuiet(user.id, {
+      await this.badges?.evaluateQuiet(user.id, {
         kind: 'streak',
         sourceId: `${user.id}:${streak.currentStreakDays}`,
         currentStreakDays: streak.currentStreakDays,

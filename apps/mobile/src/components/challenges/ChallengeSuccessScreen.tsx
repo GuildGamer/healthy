@@ -27,7 +27,7 @@ import { proofClipMaxDurationSeconds } from '@/lib/proof-clip-max-duration';
 import { markMembershipCtaShownThisSession, markSuccessWasPenalty } from '@/lib/app-review-session';
 import { getSessionData, isEmailVerified } from '@/lib/auth-client';
 import { goBackOrHome } from '@/lib/go-back';
-import { openPendingStickerAnnouncement } from '@/lib/open-pending-stickers';
+import { openPendingBadgeAnnouncement } from '@/lib/open-pending-badges';
 import { usePendingSync } from '@/lib/pending-sync-store';
 import { hasDeferredOnboarding } from '@/lib/post-auth-route';
 import { resolvePostAuthHref } from '@/lib/resolve-post-auth';
@@ -175,7 +175,7 @@ function useLeaveSuccess(matchId: string | undefined) {
       }
     }
 
-    const opened = await openPendingStickerAnnouncement();
+    const opened = await openPendingBadgeAnnouncement();
     if (opened) {
       return;
     }
@@ -1021,7 +1021,7 @@ const createStyles = (theme: Theme) =>
 
 /**
  * Asks once whether this camera-counted set beats the person's earlier ones.
- * Offline or unsure, the answer is no: the card simply has no "New PB" sticker.
+ * Offline or unsure, the answer is no: the card simply has no "New PB" badge.
  */
 function usePersonalBest(metric: string | null | undefined, count: number | undefined): boolean {
   const amount = count ?? 0;
@@ -1029,8 +1029,8 @@ function usePersonalBest(metric: string | null | undefined, count: number | unde
   const deviceMetric = parsed.success ? parsed.data : null;
   const asks = deviceMetric != null && deviceMetric !== 'plank' && amount > 0;
   const query = useQuery({
-    queryKey: ['stickers', 'personal-best', deviceMetric, amount],
-    queryFn: () => apiClient.stickers.personalBest({ metric: deviceMetric ?? 'pushups', amount }),
+    queryKey: ['badges', 'personal-best', deviceMetric, amount],
+    queryFn: () => apiClient.badges.personalBest({ metric: deviceMetric ?? 'pushups', amount }),
     enabled: asks,
     staleTime: Infinity,
     retry: false,

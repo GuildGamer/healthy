@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { Inject, Injectable, Logger, Optional, forwardRef } from '@nestjs/common';
 import { ORPCError } from '@orpc/server';
 import {
+  badgeDefinitionById,
   MATCH_ATTEMPT_MAX_BY_METRIC,
   MATCH_ATTEMPT_SOURCE_BY_METRIC,
   MATCH_PARTICIPANT_CAP,
@@ -30,7 +31,7 @@ import { PRISMA } from '../../shared-modules/database/prisma.tokens.js';
 import { AnalyticsService } from '../analytics/index.js';
 import { ChallengesService } from '../challenges/challenges.service.js';
 import { CrewSeatNotifierService, CrewsService } from '../crews/index.js';
-import { StickerAwardService } from '../stickers/index.js';
+import { BadgeAwardService } from '../badges/index.js';
 import { StreakService } from '../streak/index.js';
 import { groupNameFor } from '../../../shared/utils/group-name.js';
 import { activityProofClipFrom } from '../../../shared/utils/activity-proof-clip.js';
@@ -87,9 +88,11 @@ function scoringRulesFor(match: LoadedMatch): MatchScoringRules {
   return { scoringMode: match.scoringMode, metric: match.metric };
 }
 
-function pinnedStickerIdFor(match: LoadedMatch, userId: string): string | null {
+function pinnedBadgeIdFor(match: LoadedMatch, userId: string): string | null {
   const participant = match.participants.find((row) => row.userId === userId);
-  return participant?.user.profile?.pinnedStickerId ?? null;
+  const pinned = participant?.user.profile?.pinnedBadgeId ?? null;
+  // A badge cut from the catalogue stops showing next to the name.
+  return pinned && badgeDefinitionById(pinned) ? pinned : null;
 }
 
 const CLIENT_ATTEMPT_ID_MAX = 128;
@@ -195,7 +198,7 @@ export class MatchesService {
     private readonly matchSettledNotifier: MatchSettledNotifierService,
     @Inject(forwardRef(() => ChallengesService))
     private readonly challenges: ChallengesService,
-    @Optional() private readonly stickers?: StickerAwardService,
+    @Optional() private readonly badges?: BadgeAwardService,
   ) {}
 
   private trackMatchEvent(
@@ -970,7 +973,7 @@ export class MatchesService {
       performedAt: activeAt,
     });
     if (streak.advanced) {
-      await this.stickers?.evaluateQuiet(user.id, {
+      await this.badges?.evaluateQuiet(user.id, {
         kind: 'streak',
         sourceId: `${user.id}:${streak.currentStreakDays}`,
         currentStreakDays: streak.currentStreakDays,
@@ -1309,7 +1312,7 @@ export class MatchesService {
       void this.notifySettled(settled).catch((error: unknown) => {
         this.logger.error(`Could not notify settlement for match ${match.id}`, error);
       });
-      void this.stickers?.evaluateSettledMatch(match.id);
+      void this.badges?.evaluateSettledMatch(match.id);
     }
 
     return settled;
@@ -1840,7 +1843,7 @@ export class MatchesService {
         isYou: row.userId === viewerId,
         doneToday: doneToday.has(row.userId),
         yourReactionsToday: reactionsByRecipient.get(row.userId) ?? [],
-        pinnedStickerId: pinnedStickerIdFor(match, row.userId),
+        pinnedBadgeId: pinnedBadgeIdFor(match, row.userId),
         ...(dayStrip ? { movedDayKeys: scored.movedDayKeysByUser.get(row.userId) ?? [] } : {}),
       })),
       canSaveCrew: this.canSaveCrew(match),
@@ -1874,7 +1877,7 @@ export class MatchesService {
   ): Promise<void> {
     const occurredAt = input.performedAt ?? new Date();
     if (input.source === 'in_app_pose') {
-      await this.stickers?.evaluateQuiet(userId, {
+      await this.badges?.evaluateQuiet(userId, {
         kind: 'camera_set',
         sourceKind: 'match_attempt',
         sourceId: attempt.id,
@@ -1888,7 +1891,7 @@ export class MatchesService {
       });
     }
 
-    await this.stickers?.evaluateQuiet(userId, {
+    await this.badges?.evaluateQuiet(userId, {
       kind: 'match_attempt',
       sourceId: attempt.id,
       matchId,

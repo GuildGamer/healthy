@@ -4,7 +4,7 @@ import { MailModule } from '../../shared-modules/mail/mail.module.js';
 import { AnalyticsModule } from '../analytics/index.js';
 import { ChallengesModule } from '../challenges/challenges.module.js';
 import { CrewsModule } from '../crews/index.js';
-import { StickersModule } from '../stickers/index.js';
+import { BadgesModule } from '../badges/index.js';
 import { StreakModule } from '../streak/index.js';
 import { BoardMoveNotifierService } from './board-move-notifier.service.js';
 import { GroupBoardPushContextService } from './group-board-push-context.service.js';
@@ -24,7 +24,7 @@ import { MATCHES_SERVICE } from './matches.tokens.js';
     MailModule,
     StreakModule,
     forwardRef(() => ChallengesModule),
-    StickersModule,
+    BadgesModule,
   ],
   controllers: [MatchesController],
   providers: [
