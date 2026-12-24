@@ -8,7 +8,7 @@ import { apiClient } from '@/lib/api';
 import { goBackOrHome } from '@/lib/go-back';
 import { type Theme, useThemedStyles } from '@/theme';
 import { formatRarityPercent } from './announcement-content';
-import { bookSections, bookSummary } from './book-content';
+import { bookSections } from './book-content';
 import { BOOK_COPY, BOOK_QUERY_KEY } from './constants/book-copy';
 import { currentMonthKey, daysLeftInMonth } from './badge-format';
 import { BadgeBookTile } from './BadgeBookTile';
@@ -73,14 +73,19 @@ function BookBody({
   }
 
   const sections = bookSections(book, currentMonthKey(), daysLeftInMonth());
-  const summary = bookSummary(book, formatRarityPercent);
   const count = BOOK_COPY.ofTotal(book.earnedCount, book.totalCount);
+  const rarest = book.rarestHeld
+    ? BOOK_COPY.rarest(
+        book.rarestHeld.name,
+        book.rarestHeld.rarity ? formatRarityPercent(book.rarestHeld.rarity.share) : null,
+      )
+    : null;
 
   return (
     <View>
       <Text style={styles.summary}>
         <Text style={styles.summaryCount}>{count}</Text>
-        {summary.slice(count.length)}
+        {rarest ? ` · ${rarest}` : ''}
       </Text>
       {book.earnedCount === 0 ? <Text style={styles.empty}>{BOOK_COPY.emptyLead}</Text> : null}
       {sections.map((section, index) => (

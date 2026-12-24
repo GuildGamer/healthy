@@ -7639,6 +7639,18 @@
                                     "type": "null"
                                   }
                                 ]
+                              },
+                              "pinnedBadgeLevel": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 3
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
                               }
                             },
                             "required": [
@@ -8000,6 +8012,18 @@
                                       "type": "null"
                                     }
                                   ]
+                                },
+                                "pinnedBadgeLevel": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 3
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
                                 }
                               },
                               "required": [
@@ -8133,6 +8157,18 @@
                                     {
                                       "type": "string",
                                       "minLength": 1
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "pinnedBadgeLevel": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 3
                                     },
                                     {
                                       "type": "null"
@@ -8357,6 +8393,18 @@
                                       "type": "null"
                                     }
                                   ]
+                                },
+                                "pinnedBadgeLevel": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 3
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
                                 }
                               },
                               "required": [
@@ -8490,6 +8538,18 @@
                                     {
                                       "type": "string",
                                       "minLength": 1
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "pinnedBadgeLevel": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 3
                                     },
                                     {
                                       "type": "null"
@@ -9078,6 +9138,18 @@
                                 "type": "null"
                               }
                             ]
+                          },
+                          "pinnedBadgeLevel": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 3
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           }
                         },
                         "required": [
@@ -9437,6 +9509,18 @@
                               {
                                 "type": "string",
                                 "minLength": 1
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "pinnedBadgeLevel": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 3
                               },
                               {
                                 "type": "null"
@@ -9845,6 +9929,18 @@
                                 "type": "null"
                               }
                             ]
+                          },
+                          "pinnedBadgeLevel": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 3
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           }
                         },
                         "required": [
@@ -10210,6 +10306,18 @@
                               {
                                 "type": "string",
                                 "minLength": 1
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "pinnedBadgeLevel": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 3
                               },
                               {
                                 "type": "null"
@@ -10598,6 +10706,18 @@
                                 "type": "null"
                               }
                             ]
+                          },
+                          "pinnedBadgeLevel": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 3
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           }
                         },
                         "required": [
@@ -10957,6 +11077,18 @@
                                       "type": "null"
                                     }
                                   ]
+                                },
+                                "pinnedBadgeLevel": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 3
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
                                 }
                               },
                               "required": [
@@ -11090,6 +11222,18 @@
                                     {
                                       "type": "string",
                                       "minLength": 1
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "pinnedBadgeLevel": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 3
                                     },
                                     {
                                       "type": "null"
@@ -11314,6 +11458,18 @@
                                       "type": "null"
                                     }
                                   ]
+                                },
+                                "pinnedBadgeLevel": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 3
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
                                 }
                               },
                               "required": [
@@ -11447,6 +11603,18 @@
                                     {
                                       "type": "string",
                                       "minLength": 1
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "pinnedBadgeLevel": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 3
                                     },
                                     {
                                       "type": "null"
@@ -13578,6 +13746,18 @@
                                       "type": "null"
                                     }
                                   ]
+                                },
+                                "pinnedBadgeLevel": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 3
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
                                 }
                               },
                               "required": [
@@ -13711,6 +13891,18 @@
                                     {
                                       "type": "string",
                                       "minLength": 1
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "pinnedBadgeLevel": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 3
                                     },
                                     {
                                       "type": "null"
@@ -17173,6 +17365,19 @@
                           }
                         ]
                       }
+                    },
+                    "pinnedBadgeId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 64,
+                          "pattern": "^[a-z][a-z0-9_]*$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [

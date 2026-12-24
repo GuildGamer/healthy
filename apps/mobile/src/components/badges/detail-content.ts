@@ -34,6 +34,7 @@ export type DetailContent = {
   gone: boolean;
   canPin: boolean;
   level: BadgeLevel;
+  count: number;
   contestMetric?: MatchMetric;
 };
 
@@ -60,6 +61,7 @@ export function detailContent(detail: BadgesDetailOutput, now: Date = new Date()
     gone,
     canPin: earned,
     level: asLevel(detail.level),
+    count: detail.count,
     contestMetric: metric ?? undefined,
   };
 }
@@ -182,7 +184,7 @@ function cardKindFor(
   metric: MatchMetric | null,
   tone: BadgesDetailOutput['badge']['tone'],
 ): DeckCardKind | 'streak' {
-  if (tone === 'amber') {
+  if (tone === 'amber' || tone === 'contest') {
     return 'streak';
   }
 

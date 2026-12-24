@@ -164,7 +164,7 @@ function StandingLane({
               {displayNameFor(row)}
               {row.isPending ? <Text style={styles.note}> {BOARD_COPY.invited}</Text> : null}
             </Text>
-            <PinnedBadge badgeId={row.pinnedBadgeId} />
+            <PinnedBadge badgeId={row.pinnedBadgeId} level={row.pinnedBadgeLevel} />
           </View>
           <View style={styles.scoreBlock}>
             <Text style={styles.score}>{laneScoreText(row, rules, displayScore)}</Text>

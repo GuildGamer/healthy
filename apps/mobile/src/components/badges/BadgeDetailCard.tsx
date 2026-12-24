@@ -23,6 +23,7 @@ interface BadgeDetailCardProps {
   content: DetailContent;
   visual: BadgeVisual;
   locked: boolean;
+  pinned: boolean;
   onPrimary: () => void;
   onPin: () => void;
 }
@@ -32,6 +33,7 @@ export function BadgeDetailCard({
   content,
   visual,
   locked,
+  pinned,
   onPrimary,
   onPin,
 }: BadgeDetailCardProps) {
@@ -62,7 +64,7 @@ export function BadgeDetailCard({
               </View>
               {content.canPin ? (
                 <DeckRoundButton
-                  accessibilityLabel={BOOK_COPY.pin}
+                  accessibilityLabel={pinned ? BOOK_COPY.unpin : BOOK_COPY.pin}
                   glyph="pin"
                   onPress={onPin}
                   round
@@ -86,6 +88,7 @@ export function BadgeDetailCard({
       </DeckCardFrame>
       <View pointerEvents="none" style={styles.badge}>
         <Badge
+          count={content.count}
           level={content.level}
           shine={!locked}
           size={BADGE_CARD_SIZE}

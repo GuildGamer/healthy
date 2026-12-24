@@ -34,6 +34,18 @@ describe('announcementContent', () => {
     expect(content.ladder?.map((disc) => disc.held)).toEqual([true, true, true]);
     expect(content.ladder?.[2]?.isNew).toBe(true);
     expect(content.proof).toContain('Counted by the camera');
+    expect(content.kind).toBe('strength');
+  });
+
+  it('paints a contest honor on the streak card', () => {
+    const badge = badgeDefinitionById('champion');
+    if (!badge) {
+      throw new Error('missing champion');
+    }
+
+    const content = announcementContent(event({ badgeId: badge.id, badge, level: 0 }));
+    expect(content.kind).toBe('streak');
+    expect(content.eyebrow).toBe('Contest');
   });
 
   it('falls back to the level number when there is no rarity', () => {

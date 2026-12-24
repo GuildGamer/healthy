@@ -36,11 +36,15 @@ export class BadgesService {
 
   async book(currentUser: AuthenticatedUser | null): Promise<BadgesBookOutput> {
     const user = requireUser(currentUser);
-    const [awards, stats, facts, timeZone] = await Promise.all([
+    const [awards, stats, facts, timeZone, profile] = await Promise.all([
       this.loadAwards(user.id),
       this.loadStats(),
       this.loadFacts(user.id),
       loadTimeZone(this.prisma, user.id),
+      this.prisma.userProfile.findUnique({
+        where: { userId: user.id },
+        select: { pinnedBadgeId: true },
+      }),
     ]);
 
     return buildBadgeBook({
@@ -48,6 +52,7 @@ export class BadgesService {
       stats,
       facts,
       currentMonth: dayKeyFor(timeZone, new Date()).slice(0, 7),
+      pinnedBadgeId: profile?.pinnedBadgeId ?? null,
     });
   }
 

@@ -95,6 +95,23 @@ function pinnedBadgeIdFor(match: LoadedMatch, userId: string): string | null {
   return pinned && badgeDefinitionById(pinned) ? pinned : null;
 }
 
+function pinnedBadgeLevelFor(
+  match: LoadedMatch,
+  userId: string,
+  pinnedLevels: ReadonlyMap<string, number>,
+): number | null {
+  if (!pinnedBadgeIdFor(match, userId)) {
+    return null;
+  }
+
+  const level = pinnedLevels.get(userId) ?? 0;
+  if (level === 1 || level === 2 || level === 3) {
+    return level;
+  }
+
+  return 0;
+}
+
 const CLIENT_ATTEMPT_ID_MAX = 128;
 /** Sets that sync later than this after they finished are rejected. */
 const PERFORMED_AT_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
@@ -1799,11 +1816,32 @@ export class MatchesService {
   private async buildBoard(match: LoadedMatch, viewerId: string): Promise<MatchBoard> {
     const scored = await this.scoreMatch(match);
     const todayKey = this.todayKeyFor(match);
-    const [reactions, cheersToYouToday] = await Promise.all([
+    const [reactions, cheersToYouToday, pinnedLevels] = await Promise.all([
       this.matchReactions.sentBy(match.id, viewerId, todayKey),
       this.matchReactions.receivedBy(match.id, viewerId, todayKey),
+      this.pinnedBadgeLevels(match),
     ]);
-    return this.boardFrom(match, viewerId, scored, reactions, cheersToYouToday);
+    return this.boardFrom(match, viewerId, scored, reactions, cheersToYouToday, pinnedLevels);
+  }
+
+  private async pinnedBadgeLevels(match: LoadedMatch): Promise<Map<string, number>> {
+    const pins = match.participants.flatMap((participant) => {
+      const badgeId = participant.user.profile?.pinnedBadgeId;
+      return badgeId ? [{ userId: participant.userId, badgeId }] : [];
+    });
+
+    if (pins.length === 0) {
+      return new Map();
+    }
+
+    const awards = await this.prisma.badgeAward.findMany({
+      where: {
+        OR: pins.map((pin) => ({ userId: pin.userId, badgeId: pin.badgeId })),
+      },
+      select: { userId: true, badgeId: true, level: true },
+    });
+
+    return new Map(awards.map((award) => [award.userId, award.level]));
   }
 
   private boardFrom(
@@ -1812,6 +1850,7 @@ export class MatchesService {
     scored: ScoredMatch,
     reactionsByRecipient: ReadonlyMap<string, MatchReactionSent[]>,
     cheersToYouToday: MatchReactionReceived[] = [],
+    pinnedLevels: ReadonlyMap<string, number> = new Map(),
   ): MatchBoard {
     const { result, doneTodayUserIds: doneToday, dayStrip } = scored;
     const { standings } = result;
@@ -1844,6 +1883,7 @@ export class MatchesService {
         doneToday: doneToday.has(row.userId),
         yourReactionsToday: reactionsByRecipient.get(row.userId) ?? [],
         pinnedBadgeId: pinnedBadgeIdFor(match, row.userId),
+        pinnedBadgeLevel: pinnedBadgeLevelFor(match, row.userId, pinnedLevels),
         ...(dayStrip ? { movedDayKeys: scored.movedDayKeysByUser.get(row.userId) ?? [] } : {}),
       })),
       canSaveCrew: this.canSaveCrew(match),

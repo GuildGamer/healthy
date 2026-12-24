@@ -11,6 +11,7 @@ export const BOOK_COPY = {
   stripEmpty: 'Your first badge is a hard set away.',
   stripHint: 'Opens your badges',
   closeSheet: 'Close',
+  sheetPage: (page: number, total: number) => `${page} of ${total}`,
   thisMonth: 'This month',
   strength: 'Strength',
   runs: 'Runs',
@@ -53,6 +54,8 @@ export const BOOK_COPY = {
 } as const;
 
 export const BOOK_QUERY_KEY = ['badges', 'book'] as const;
+
+export const MATCHES_QUERY_KEY = ['matches'] as const;
 
 export function detailQueryKey(badgeId: string): readonly ['badges', 'detail', string] {
   return ['badges', 'detail', badgeId];

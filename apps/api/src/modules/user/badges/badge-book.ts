@@ -1,6 +1,7 @@
 import {
   BADGE_CATALOGUE,
   BADGE_LAUNCH_COUNT,
+  badgeDefinitionById,
   isLaunchBadge,
   type BadgeBookSlot,
   type BadgeDefinition,
@@ -23,6 +24,7 @@ export function buildBadgeBook(input: {
   stats: ReadonlyMap<string, BadgeStatRow>;
   facts: BookFacts;
   currentMonth: string;
+  pinnedBadgeId?: string | null;
 }): BadgesBookOutput {
   const held = new Map(input.awards.map((award) => [award.badgeId, award]));
   const slots: BadgeBookSlot[] = [];
@@ -40,11 +42,15 @@ export function buildBadgeBook(input: {
     return badge !== undefined && isLaunchBadge(badge);
   });
 
+  const pinned = input.pinnedBadgeId ?? null;
+  const pinnedHeld = pinned !== null && held.has(pinned) && badgeDefinitionById(pinned) !== undefined;
+
   return {
     earnedCount: launchHeld.length,
     totalCount: BADGE_LAUNCH_COUNT,
     rarestHeld: rarestHeld(input.awards, input.stats),
     slots,
+    pinnedBadgeId: pinnedHeld ? pinned : null,
   };
 }
 

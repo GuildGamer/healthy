@@ -18,6 +18,7 @@ import { visualOf } from './types';
 interface BadgeShareCardProps {
   badge: BadgeDefinition;
   level: BadgeLevel;
+  count?: number;
   contestMetric?: MatchMetric;
   corners?: 'round' | 'square';
   width?: number;
@@ -28,6 +29,7 @@ interface BadgeShareCardProps {
 export function BadgeShareCard({
   badge,
   level,
+  count,
   contestMetric,
   corners = 'round',
   width = SHARE_POSTER_WIDTH,
@@ -48,6 +50,7 @@ export function BadgeShareCard({
     >
       <View style={[styles.body, { padding: pad }]}>
         <Badge
+          count={count}
           level={level}
           size={Math.round(120 * layoutScale)}
           state="earned"
@@ -73,7 +76,7 @@ function shareFill(
   contestMetric: MatchMetric | undefined,
   deckCards: ReturnType<typeof useTheme>['deckCards'],
 ): string {
-  if (badge.tone === 'amber') {
+  if (badge.tone === 'amber' || badge.tone === 'contest') {
     return deckCards.streak;
   }
 

@@ -1,5 +1,6 @@
 import type { MatchMetric } from '@product/contract';
 import Animated, { type SharedValue, useAnimatedStyle } from 'react-native-reanimated';
+import { BADGE_ASPECT } from './badge-svg';
 import { sampleHandoverTrack } from './handover-sample';
 import { HANDOVER } from './handover-track';
 import { Badge } from './Badge';
@@ -28,6 +29,7 @@ export function HandoverBadge({
   contestMetric,
 }: HandoverBadgeProps) {
   const restSize = HANDOVER.rest.size * scale;
+  const restHeight = restSize / BADGE_ASPECT;
 
   const style = useAnimatedStyle(() => {
     const pose =
@@ -42,9 +44,9 @@ export function HandoverBadge({
     return {
       opacity: visible ? 1 : 0,
       transform: [
-        // The view is a rest-size box scaled about its own centre, so centre that box on the track point.
+        // The view is the hexagon's rest box, scaled about its own centre.
         { translateX: pose.x * scale - restSize / 2 },
-        { translateY: originY + pose.y * scale - restSize / 2 },
+        { translateY: originY + pose.y * scale - restHeight / 2 },
         { rotate: `${pose.rot}deg` },
         { scale: restSize === 0 ? 0 : size / restSize },
       ],
@@ -54,7 +56,7 @@ export function HandoverBadge({
   return (
     <Animated.View
       pointerEvents="none"
-      style={[styles.base, { width: restSize, height: restSize }, style]}
+      style={[styles.base, { width: restSize, height: restHeight }, style]}
     >
       <Badge
         level={level}

@@ -723,6 +723,11 @@ export const badgesBookOutputSchema = z.object({
   totalCount: z.number().int().positive(),
   rarestHeld: badgeBookRarestSchema.nullable(),
   slots: z.array(badgeBookSlotSchema),
+  /**
+   * The badge pinned next to the member's name. Optional so older API builds
+   * stay compatible; absent or null means none.
+   */
+  pinnedBadgeId: badgeIdSchema.nullable().optional(),
 });
 
 export const badgesDetailInputSchema = z.object({

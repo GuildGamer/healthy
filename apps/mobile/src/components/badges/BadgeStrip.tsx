@@ -59,7 +59,7 @@ export function BadgeStrip({ book, onPress }: BadgeStripProps) {
         </View>
       </View>
       {newest.length > 0 ? (
-        <View style={styles.lane}>
+        <View style={[styles.lane, newest.length === BADGE_STRIP_COUNT ? styles.laneFull : null]}>
           {newest.map((tile, index) => (
             <DriftingBadge index={index} key={tile.key} tile={tile} />
           ))}
@@ -157,10 +157,15 @@ const createStyles = (theme: Theme) =>
     },
     lane: {
       flexDirection: 'row',
-      justifyContent: 'space-between',
+      justifyContent: 'flex-start',
+      gap: 12,
       marginTop: spacing.md,
       marginBottom: spacing.sm,
       paddingHorizontal: 2,
+    },
+    laneFull: {
+      justifyContent: 'space-between',
+      gap: 0,
     },
     sub: {
       marginTop: spacing.xs,

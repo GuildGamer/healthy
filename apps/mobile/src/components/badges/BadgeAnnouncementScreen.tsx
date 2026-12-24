@@ -1,6 +1,7 @@
 import { visualOf } from './types';
 import type { MatchMetric, BadgePendingEvent } from '@product/contract';
 import { fontSize, fontWeight, stagger } from '@product/brand';
+import { useQueryClient } from '@tanstack/react-query';
 import { type Href, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { PanResponder, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
@@ -25,6 +26,7 @@ import { useReduceMotion } from '@/lib/use-reduce-motion';
 import { type Theme, useTheme, useThemedStyles } from '@/theme';
 import { announcementContent } from './announcement-content';
 import { ANNOUNCEMENT_COPY } from './constants/announcement-copy';
+import { BOOK_QUERY_KEY, MATCHES_QUERY_KEY } from './constants/book-copy';
 import { handoverScale } from './handover-sample';
 import { HANDOVER, HANDOVER_BEAT_MS } from './handover-track';
 import { HandoverGoat } from './HandoverGoat';
@@ -43,6 +45,7 @@ export function BadgeAnnouncementScreen() {
   const theme = useTheme();
   const styles = useThemedStyles(createStyles);
   const reduceMotion = useReduceMotion();
+  const queryClient = useQueryClient();
   const preview = isBadgeAnnouncementPreview();
   const [event, setEvent] = useState<BadgePendingEvent | null>(() => currentBadgeAnnouncement());
   const [contestMetric, setContestMetric] = useState<MatchMetric | undefined>();
@@ -125,7 +128,7 @@ export function BadgeAnnouncementScreen() {
         event={event}
         key={`${event.id}-${playKey}`}
         onDone={() => void closeAndAdvance()}
-        onPin={() => void pinBadge(event, preview)}
+        onPin={() => void pinBadge(event, preview, queryClient)}
         onShare={() =>
           router.push({
             pathname: '/badges/share',
@@ -144,13 +147,21 @@ export function BadgeAnnouncementScreen() {
   );
 }
 
-async function pinBadge(event: BadgePendingEvent, preview: boolean): Promise<void> {
+async function pinBadge(
+  event: BadgePendingEvent,
+  preview: boolean,
+  queryClient: ReturnType<typeof useQueryClient>,
+): Promise<void> {
   void playTapHaptic();
   if (preview) {
     return;
   }
 
   await apiClient.badges.pin({ badgeId: event.badgeId });
+  await Promise.all([
+    queryClient.invalidateQueries({ queryKey: BOOK_QUERY_KEY }),
+    queryClient.invalidateQueries({ queryKey: MATCHES_QUERY_KEY }),
+  ]);
 }
 
 function HandoverMoment({

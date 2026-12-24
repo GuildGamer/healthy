@@ -1,7 +1,7 @@
 import { HANDOVER } from './handover-track';
 
-/** Book grid badge, in points. */
-export const BADGE_BOOK_SIZE = 84;
+/** Book grid badge, in points. Matches the collection preview. */
+export const BADGE_BOOK_SIZE = 92;
 
 /** Badge on the announcement and detail card, in points. */
 export const BADGE_CARD_SIZE = 178;

@@ -142,6 +142,9 @@ function createPrismaMock(match = loadedMatch()) {
     userProfile: {
       findUnique: vi.fn().mockResolvedValue(profile(host.id, 'Ada')),
     },
+    badgeAward: {
+      findMany: vi.fn().mockResolvedValue([]),
+    },
     match: {
       findUnique: vi.fn().mockImplementation(() => Promise.resolve(current.match)),
       findUniqueOrThrow: vi.fn().mockImplementation(() => Promise.resolve(current.match)),

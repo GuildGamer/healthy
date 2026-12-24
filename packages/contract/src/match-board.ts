@@ -141,6 +141,11 @@ export const matchStandingSchema = z.object({
    * Optional so older API builds stay compatible; absent or null means none.
    */
   pinnedBadgeId: z.string().min(1).nullable().optional(),
+  /**
+   * Level of the pinned badge: 0 when it is not a ladder, 1 bronze, 2 silver,
+   * 3 gold. Optional so older API builds stay compatible.
+   */
+  pinnedBadgeLevel: z.number().int().min(0).max(3).nullable().optional(),
 });
 
 const MINUTE_MS = 60_000;

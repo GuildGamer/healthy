@@ -74,7 +74,6 @@ export function YouProgress({ afterStats = null }: { afterStats?: ReactNode } = 
             weekStartKey={days.weekStartKey}
           />
           {me ? <ProgressStats stats={youStats(me, standing ?? { kind: 'unranked' })} /> : null}
-          {afterStats}
         </>
       ) : (
         <DeckNoteCard
@@ -89,6 +88,7 @@ export function YouProgress({ afterStats = null }: { afterStats?: ReactNode } = 
           title={PROGRESS_COPY.weekFailedTitle}
         />
       )}
+      {afterStats}
       <ProgressLinks
         historyMeta={historyMeta}
         leaderboardMeta={standing ? boardLinkMeta(standing) : null}

@@ -34,6 +34,7 @@ describe('buildBadgeBook', () => {
     expect(book.earnedCount).toBe(0);
     expect(book.totalCount).toBe(BADGE_LAUNCH_COUNT);
     expect(book.rarestHeld).toBeNull();
+    expect(book.pinnedBadgeId).toBeNull();
 
     const champion = book.slots.find(
       (slot) => slot.hidden === false && slot.badge.id === 'champion',
@@ -80,5 +81,33 @@ describe('buildBadgeBook', () => {
       name: 'Push-up power',
     });
     expect(book.rarestHeld?.rarity?.share).toBe(0.024);
+  });
+
+  it('keeps a pin only when that badge is still held', () => {
+    const held = buildBadgeBook({
+      awards: [
+        {
+          badgeId: 'pushup_power',
+          level: 3,
+          count: 1,
+          firstEarnedAt: new Date('2026-12-17T10:00:00.000Z'),
+          lastEarnedAt: new Date('2026-12-17T10:00:00.000Z'),
+        },
+      ],
+      stats: new Map(),
+      facts: emptyFacts,
+      currentMonth: '2026-12',
+      pinnedBadgeId: 'pushup_power',
+    });
+    const stale = buildBadgeBook({
+      awards: [],
+      stats: new Map(),
+      facts: emptyFacts,
+      currentMonth: '2026-12',
+      pinnedBadgeId: 'pushup_power',
+    });
+
+    expect(held.pinnedBadgeId).toBe('pushup_power');
+    expect(stale.pinnedBadgeId).toBeNull();
   });
 });

@@ -61,7 +61,7 @@ export function GroupPodium({
               <Text numberOfLines={1} style={styles.name}>
                 {displayNameFor(standing)}
               </Text>
-              <PinnedBadge badgeId={standing.pinnedBadgeId} />
+              <PinnedBadge badgeId={standing.pinnedBadgeId} level={standing.pinnedBadgeLevel} />
             </View>
           </View>
         );

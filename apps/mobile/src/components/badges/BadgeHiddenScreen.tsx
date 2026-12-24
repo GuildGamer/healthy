@@ -31,7 +31,7 @@ export function BadgeHiddenScreen() {
       <View style={styles.content}>
         <View style={styles.wrap}>
           <DeckCardFrame
-            fill={theme.deckCards.night}
+            fill={theme.deckCards.streak}
             height={CARD_HEIGHT}
             railColor={theme.deckCards.hasToneRail ? theme.deckCards.streakTone : null}
             testID="badge-hidden-card"

@@ -1,23 +1,30 @@
-import { spacing } from '@product/brand';
+import { fontSize, fontWeight, spacing } from '@product/brand';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { type Href, useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   FlatList,
+  type LayoutChangeEvent,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
   ScrollView,
   StyleSheet,
-  useWindowDimensions,
+  Text,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DeckNavButton, DeckNoteCard } from '@/components/deck';
 import { Loader } from '@/components/feedback';
 import { apiClient } from '@/lib/api';
 import { goBackOrHome } from '@/lib/go-back';
 import { playTapHaptic } from '@/lib/haptics';
-import { type Theme, useTheme, useThemedStyles } from '@/theme';
-import { BOOK_COPY, BOOK_QUERY_KEY, detailQueryKey } from './constants/book-copy';
+import { type Theme, useThemedStyles } from '@/theme';
+import {
+  BOOK_COPY,
+  BOOK_QUERY_KEY,
+  MATCHES_QUERY_KEY,
+  detailQueryKey,
+} from './constants/book-copy';
 import { detailContent } from './detail-content';
 import { startSetHref } from './start-set-href';
 import { BadgeDetailCard } from './BadgeDetailCard';
@@ -35,7 +42,8 @@ const BOOK_HREF = '/badges' as Href;
  */
 export function BadgeDetailScreen({ badgeId }: { badgeId: string }) {
   const styles = useThemedStyles(createStyles);
-  const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const [pageWidth, setPageWidth] = useState(0);
   const bookQuery = useQuery({
     queryKey: BOOK_QUERY_KEY,
     queryFn: () => apiClient.badges.book(),
@@ -46,15 +54,30 @@ export function BadgeDetailScreen({ badgeId }: { badgeId: string }) {
       : [];
     return all.includes(badgeId) ? all : [badgeId];
   }, [badgeId, bookQuery.data]);
-  const [index, setIndex] = useState(() => Math.max(0, ids.indexOf(badgeId)));
   const startIndex = Math.max(0, ids.indexOf(badgeId));
+  const [index, setIndex] = useState(startIndex);
+
+  useEffect(() => {
+    setIndex(startIndex);
+  }, [startIndex, ids.length]);
+
+  function onScreenLayout(event: LayoutChangeEvent) {
+    const nextWidth = Math.round(event.nativeEvent.layout.width);
+    if (nextWidth > 0 && nextWidth !== pageWidth) {
+      setPageWidth(nextWidth);
+    }
+  }
 
   function onScrollEnd(event: NativeSyntheticEvent<NativeScrollEvent>) {
-    setIndex(Math.round(event.nativeEvent.contentOffset.x / width));
+    if (pageWidth <= 0) {
+      return;
+    }
+
+    setIndex(Math.round(event.nativeEvent.contentOffset.x / pageWidth));
   }
 
   return (
-    <View style={styles.screen} testID="badge-detail-screen">
+    <View onLayout={onScreenLayout} style={styles.screen} testID="badge-detail-screen">
       <View style={styles.nav}>
         <DeckNavButton
           accessibilityLabel={BOOK_COPY.closeSheet}
@@ -64,48 +87,60 @@ export function BadgeDetailScreen({ badgeId }: { badgeId: string }) {
           testID="badge-sheet-close"
         />
       </View>
-      <FlatList
-        key={ids.length}
-        data={ids}
-        getItemLayout={(_, itemIndex) => ({ length: width, offset: width * itemIndex, index: itemIndex })}
-        horizontal
-        initialScrollIndex={startIndex}
-        keyExtractor={(id) => id}
-        onMomentumScrollEnd={onScrollEnd}
-        pagingEnabled
-        renderItem={({ item }) => <BadgeDetailPage badgeId={item} width={width} />}
-        showsHorizontalScrollIndicator={false}
-        testID="badge-sheet-pages"
-        windowSize={3}
-      />
-      {ids.length > 1 ? <SheetDots count={ids.length} index={index} /> : null}
-    </View>
-  );
-}
-
-function SheetDots({ count, index }: { count: number; index: number }) {
-  const theme = useTheme();
-  const styles = useThemedStyles(createStyles);
-
-  return (
-    <View accessibilityLabel={`${index + 1} of ${count}`} style={styles.dots}>
-      {Array.from({ length: count }, (_, dot) => (
-        <View
-          key={dot}
-          style={[
-            styles.dot,
-            dot === index
-              ? { width: 16, backgroundColor: theme.colors.text }
-              : { backgroundColor: theme.colors.border },
-          ]}
+      {pageWidth > 0 ? (
+        <FlatList
+          key={`${ids.length}-${pageWidth}`}
+          data={ids}
+          getItemLayout={(_, itemIndex) => ({
+            length: pageWidth,
+            offset: pageWidth * itemIndex,
+            index: itemIndex,
+          })}
+          horizontal
+          initialScrollIndex={startIndex}
+          keyExtractor={(id) => id}
+          onMomentumScrollEnd={onScrollEnd}
+          pagingEnabled
+          renderItem={({ item }) => (
+            <BadgeDetailPage
+              badgeId={item}
+              pinnedBadgeId={bookQuery.data?.pinnedBadgeId ?? null}
+              width={pageWidth}
+            />
+          )}
+          showsHorizontalScrollIndicator={false}
+          testID="badge-sheet-pages"
+          windowSize={3}
         />
-      ))}
+      ) : (
+        <View style={styles.loading}>
+          <Loader />
+        </View>
+      )}
+      {ids.length > 1 ? (
+        <Text
+          accessibilityLabel={`${index + 1} of ${ids.length}`}
+          style={[styles.pager, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}
+        >
+          {BOOK_COPY.sheetPage(index + 1, ids.length)}
+        </Text>
+      ) : (
+        <View style={{ height: Math.max(insets.bottom, spacing.md) }} />
+      )}
     </View>
   );
 }
 
 /** One badge in the sheet: the card, the rows, and what to do next. */
-export function BadgeDetailPage({ badgeId, width }: { badgeId: string; width: number }) {
+export function BadgeDetailPage({
+  badgeId,
+  pinnedBadgeId,
+  width,
+}: {
+  badgeId: string;
+  pinnedBadgeId: string | null;
+  width: number;
+}) {
   const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -147,11 +182,15 @@ export function BadgeDetailPage({ badgeId, width }: { badgeId: string; width: nu
 
   const detail = detailQuery.data;
   const content = detailContent(detail);
+  const pinned = pinnedBadgeId === badgeId;
 
   async function onPin() {
     void playTapHaptic();
-    await apiClient.badges.pin({ badgeId });
-    await queryClient.invalidateQueries({ queryKey: BOOK_QUERY_KEY });
+    await apiClient.badges.pin({ badgeId: pinned ? null : badgeId });
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: BOOK_QUERY_KEY }),
+      queryClient.invalidateQueries({ queryKey: MATCHES_QUERY_KEY }),
+    ]);
   }
 
   async function onPrimary() {
@@ -178,6 +217,7 @@ export function BadgeDetailPage({ badgeId, width }: { badgeId: string; width: nu
           locked={!content.earned}
           onPin={() => void onPin()}
           onPrimary={() => void onPrimary()}
+          pinned={pinned}
           visual={visualOf(detail.badge)}
         />
         <BadgeDetailRows
@@ -222,18 +262,11 @@ const createStyles = (theme: Theme) =>
       paddingHorizontal: 16,
       paddingBottom: spacing.lg,
     },
-    dots: {
-      flexDirection: 'row',
-      justifyContent: 'center',
-      flexWrap: 'wrap',
-      gap: 5,
+    pager: {
+      color: theme.colors.muted,
+      fontSize: fontSize.sm,
+      fontWeight: fontWeight.medium,
       paddingTop: spacing.sm,
-      paddingBottom: spacing.lg,
-      paddingHorizontal: 24,
-    },
-    dot: {
-      width: 6,
-      height: 6,
-      borderRadius: 3,
+      textAlign: 'center',
     },
   });

@@ -81,7 +81,7 @@ function cardKindFor(
   tone: BadgePendingEvent['badge']['tone'],
   contestMetric?: MatchMetric,
 ): DeckCardKind | 'streak' {
-  if (tone === 'amber') {
+  if (tone === 'amber' || tone === 'contest') {
     return 'streak';
   }
 

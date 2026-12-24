@@ -53,4 +53,26 @@ describe('detailContent', () => {
     expect(content.nextOpen).toBe(false);
     expect(content.canPin).toBe(true);
   });
+
+  it('paints contest honors on the streak card', () => {
+    const badge = badgeDefinitionById('champion');
+    if (!badge) {
+      throw new Error('champion');
+    }
+
+    const content = detailContent(
+      detail({
+        badge,
+        ladder: [],
+        remaining: null,
+        level: 0,
+        count: 4,
+        earnedAt: '2026-12-14T10:00:00.000Z',
+      }),
+    );
+
+    expect(content.kind).toBe('streak');
+    expect(content.count).toBe(4);
+    expect(content.eyebrow).toBe('Contest');
+  });
 });

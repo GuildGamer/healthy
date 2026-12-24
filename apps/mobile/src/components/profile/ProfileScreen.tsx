@@ -1,14 +1,15 @@
+import type { BadgesBookOutput } from '@product/contract';
 import { fontSize, fontWeight, spacing } from '@product/brand';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { type Href, useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { DeckNavButton } from '@/components/deck';
+import { DeckNavButton, DeckNoteCard } from '@/components/deck';
 import { RefreshableScroll } from '@/components/feedback';
 import { Glyph } from '@/components/icons';
 import { useRefreshProgress, YouProgress } from '@/components/progress';
 import { BadgeStrip } from '@/components/badges/BadgeStrip';
-import { BOOK_QUERY_KEY } from '@/components/badges/constants/book-copy';
+import { BOOK_COPY, BOOK_QUERY_KEY } from '@/components/badges/constants/book-copy';
 import { apiClient } from '@/lib/api';
 import { useSession } from '@/lib/auth-client';
 import { type Theme, useTheme, useThemedStyles } from '@/theme';
@@ -51,13 +52,41 @@ export function ProfileScreen() {
         <IdentityRow onPress={() => router.push('/settings/profile')} />
         <YouProgress
           afterStats={
-            bookQuery.data ? (
-              <BadgeStrip book={bookQuery.data} onPress={() => router.push('/badges' as Href)} />
-            ) : null
+            <YouBadges bookQuery={bookQuery} onOpen={() => router.push('/badges' as Href)} />
           }
         />
       </RefreshableScroll>
     </View>
+  );
+}
+
+function YouBadges({
+  bookQuery,
+  onOpen,
+}: {
+  bookQuery: UseQueryResult<BadgesBookOutput>;
+  onOpen: () => void;
+}) {
+  if (bookQuery.data) {
+    return <BadgeStrip book={bookQuery.data} onPress={onOpen} />;
+  }
+
+  if (!bookQuery.isError) {
+    return null;
+  }
+
+  return (
+    <DeckNoteCard
+      action={{
+        label: BOOK_COPY.tryAgain,
+        onPress: () => void bookQuery.refetch(),
+        testID: 'you-badges-retry',
+      }}
+      body={BOOK_COPY.loadFailedBody}
+      glyph="offline"
+      testID="you-badges-error"
+      title={BOOK_COPY.loadFailedTitle}
+    />
   );
 }
 

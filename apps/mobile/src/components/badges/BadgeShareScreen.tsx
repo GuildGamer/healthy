@@ -1,5 +1,6 @@
 import { badgeDefinitionById, type MatchMetric } from '@product/contract';
 import { fontSize, fontWeight, spacing } from '@product/brand';
+import { useQuery } from '@tanstack/react-query';
 import type { Href } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -8,8 +9,10 @@ import { SHARE_COPY } from '@/components/challenges/constants/doing-copy';
 import { DeckButton, DeckNavButton } from '@/components/deck';
 import type { SharePayload } from '@/components/matches/share-destination';
 import { ShareCapture, ShareDestinationSheet, useShareDestinations } from '@/components/share';
+import { apiClient } from '@/lib/api';
 import { goBackOrHome } from '@/lib/go-back';
 import { type Theme, useThemedStyles } from '@/theme';
+import { detailQueryKey } from './constants/book-copy';
 import { BadgeShareCard } from './BadgeShareCard';
 import type { BadgeLevel } from './types';
 
@@ -24,6 +27,10 @@ export function BadgeShareScreen({ badgeId, level, contestMetric }: BadgeShareSc
   const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
   const badge = badgeDefinitionById(badgeId);
+  const detailQuery = useQuery({
+    queryKey: detailQueryKey(badgeId),
+    queryFn: () => apiClient.badges.detail({ id: badgeId }),
+  });
   const [sheetPayload, setSheetPayload] = useState<SharePayload | null>(null);
   const destinations = useShareDestinations({
     buildPayload: () => ({
@@ -70,7 +77,9 @@ export function BadgeShareScreen({ badgeId, level, contestMetric }: BadgeShareSc
       <ShareCapture fitToSlot shotRef={destinations.shotRef}>
         {(corners, size) => (
           <BadgeShareCard
+            contestMetric={contestMetric}
             corners={corners}
+            count={detailQuery.data?.count}
             height={size.height}
             level={level}
             badge={badge}

@@ -32,7 +32,7 @@ export function BadgeBookTile({ tile, onPress }: BadgeBookTileProps) {
         state={tile.state}
       />
       <View style={styles.nameRow}>
-        <Text numberOfLines={1} style={styles.name}>
+        <Text numberOfLines={2} style={styles.name}>
           {tile.name || ' '}
         </Text>
         {tile.isNew ? <View style={[styles.dot, { backgroundColor: theme.colors.primary }]} /> : null}
