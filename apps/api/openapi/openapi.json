@@ -16972,7 +16972,6 @@
                                   },
                                   "group": {
                                     "enum": [
-                                      "firsts",
                                       "strength",
                                       "runs",
                                       "contests",
@@ -17238,7 +17237,6 @@
                         },
                         "group": {
                           "enum": [
-                            "firsts",
                             "strength",
                             "runs",
                             "contests",
@@ -17591,7 +17589,6 @@
                               },
                               "group": {
                                 "enum": [
-                                  "firsts",
                                   "strength",
                                   "runs",
                                   "contests",
