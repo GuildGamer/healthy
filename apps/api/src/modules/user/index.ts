@@ -18,7 +18,7 @@ import { ProofClipsModule } from './proof-clips/index.js';
 import { PushDevicesModule } from './push/index.js';
 import { UserPoseGateModule } from './pose-gate/index.js';
 import { RemindersModule } from './reminders/index.js';
-import { StickersModule } from './stickers/index.js';
+import { BadgesModule } from './badges/index.js';
 import { StreakModule } from './streak/index.js';
 import { TipsModule } from './tips/index.js';
 import { TodayModule } from './today/index.js';
@@ -39,7 +39,7 @@ export default [
   CrewsModule,
   FriendMilestonesModule,
   StreakModule,
-  StickersModule,
+  BadgesModule,
   PracticeModule,
   ProfilePhotoModule,
   ProofClipsModule,

@@ -1,6 +1,6 @@
 import type { MatchBoard, MatchHonor } from '@product/client';
 import { fontSize, fontWeight, spacing } from '@product/brand';
-import { stickerDefinitionById } from '@product/contract';
+import { badgeDefinitionById } from '@product/contract';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import {
@@ -11,7 +11,7 @@ import {
 } from '@/components/challenges/SharePosterCard';
 import { SharePosterText } from '@/components/challenges/SharePosterText';
 import { ShareBrandLockup } from '@/components/share/ShareBrandLockup';
-import { Sticker } from '@/components/stickers/Sticker';
+import { Badge } from '@/components/badges/Badge';
 import { GroupFace } from './GroupFace';
 import { honorCardTitle, honorChallengeTitle, honorMetaLine } from './honor-copy';
 import { honorFillFor, honorInkFor } from './honor-palettes';
@@ -43,10 +43,10 @@ export function HonorShareCard({
   const layoutScale = width / SHARE_POSTER_WIDTH;
   const pad = SHARE_POSTER_PADDING * layoutScale;
   const faceSize = Math.round(40 * layoutScale);
-  // The honor's sticker is the hero: it fills the room between who and the title.
-  const sticker = stickerDefinitionById(honor.kind);
+  // The honor's badge is the hero: it fills the room between who and the title.
+  const badge = badgeDefinitionById(honor.kind);
   const [room, setRoom] = useState(0);
-  const stickerSize = Math.min(150 * layoutScale, room - 8 * layoutScale);
+  const badgeSize = Math.min(150 * layoutScale, room - 8 * layoutScale);
 
   return (
     <View
@@ -96,14 +96,14 @@ export function HonorShareCard({
           onLayout={(event) => setRoom(event.nativeEvent.layout.height)}
           style={[styles.spacer, { minHeight: 12 * layoutScale }]}
         >
-          {sticker && stickerSize >= 56 * layoutScale ? (
-            <View style={[styles.sticker, { transform: [{ rotate: '-8deg' }] }]}>
-              <Sticker
-                accessibilityLabel={`${sticker.name} sticker`}
-                size={stickerSize}
-                sticker={sticker}
+          {badge && badgeSize >= 56 * layoutScale ? (
+            <View style={[styles.badge, { transform: [{ rotate: '-8deg' }] }]}>
+              <Badge
+                accessibilityLabel={`${badge.name} badge`}
+                size={badgeSize}
+                badge={badge}
                 state="earned"
-                testID={`honor-share-sticker-${honor.kind}`}
+                testID={`honor-share-badge-${honor.kind}`}
               />
             </View>
           ) : null}
@@ -201,7 +201,7 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
     justifyContent: 'center',
   },
-  sticker: {
+  badge: {
     marginRight: -6,
   },
   title: {

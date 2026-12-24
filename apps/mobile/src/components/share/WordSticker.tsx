@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import { STICKER_SHAPES } from '@/components/stickers/sticker-shapes';
+import { BADGE_SHAPES } from '@/components/badges/badge-shapes';
 import { displayFontFamily } from '@/lib/fonts';
 
 /** Word stickers are amber: they are not about one activity. */
@@ -37,13 +37,13 @@ export function WordSticker({
     >
       <Svg height={size} style={StyleSheet.absoluteFill} viewBox="0 0 100 100" width={size}>
         <Path
-          d={STICKER_SHAPES.scallop}
+          d={BADGE_SHAPES.scallop}
           fill="#FFFFFF"
           stroke="#FFFFFF"
           strokeLinejoin="round"
           strokeWidth={9}
         />
-        <Path d={STICKER_SHAPES.scallop} fill={WORD_STICKER_FILL} />
+        <Path d={BADGE_SHAPES.scallop} fill={WORD_STICKER_FILL} />
       </Svg>
       <View style={styles.words}>
         {lines.map((line) => (

@@ -1,7 +1,7 @@
 import type { MatchStanding } from '@product/client';
 import { fontSize, fontWeight, spacing } from '@product/brand';
 import { StyleSheet, Text, View } from 'react-native';
-import { PinnedSticker } from '@/components/stickers/PinnedSticker';
+import { PinnedBadge } from '@/components/badges/PinnedBadge';
 import { type Theme, useTheme, useThemedStyles, withAlpha } from '@/theme';
 import { GroupFace } from './GroupFace';
 import type { GroupRules } from './group-rule-copy';
@@ -61,7 +61,7 @@ export function GroupPodium({
               <Text numberOfLines={1} style={styles.name}>
                 {displayNameFor(standing)}
               </Text>
-              <PinnedSticker stickerId={standing.pinnedStickerId} />
+              <PinnedBadge badgeId={standing.pinnedBadgeId} />
             </View>
           </View>
         );

@@ -54,7 +54,7 @@ import {
   MATCHES_SERVICE,
   type PoseContestCreditor,
 } from '../matches/matches.tokens.js';
-import { StickerAwardService } from '../stickers/index.js';
+import { BadgeAwardService } from '../badges/index.js';
 import { StreakService } from '../streak/index.js';
 import type {
   ActivityItemDto,
@@ -233,7 +233,7 @@ export class ChallengesService {
     @Inject(ENVIRONMENT)
     private readonly environment?: Environment,
     @Optional()
-    private readonly stickers?: StickerAwardService,
+    private readonly badges?: BadgeAwardService,
   ) {
     this.surpriseRoll = surpriseRoll ?? Math.random;
   }
@@ -809,7 +809,7 @@ export class ChallengesService {
       if (activity) {
         await this.awardCameraSet(user.id, assignment.id, activity, 'challenge_set');
       }
-      await this.stickers?.evaluateDeckDayIfCleared(user.id, new Date());
+      await this.badges?.evaluateDeckDayIfCleared(user.id, new Date());
     }
 
     // Fresh and retry both re-run contest credit when this path owns it.
@@ -1513,7 +1513,7 @@ export class ChallengesService {
 
     const occurredAt = activity?.endedAt ? new Date(activity.endedAt) : new Date();
     if (streak.advanced) {
-      await this.stickers?.evaluateQuiet(userId, {
+      await this.badges?.evaluateQuiet(userId, {
         kind: 'streak',
         sourceId: `${userId}:${streak.currentStreakDays}`,
         currentStreakDays: streak.currentStreakDays,
@@ -1521,7 +1521,7 @@ export class ChallengesService {
       });
     }
 
-    await this.stickers?.evaluateDeckDayIfCleared(
+    await this.badges?.evaluateDeckDayIfCleared(
       userId,
       Number.isNaN(occurredAt.getTime()) ? new Date() : occurredAt,
     );
@@ -1538,7 +1538,7 @@ export class ChallengesService {
     }
 
     const occurredAt = activity.endedAt ? new Date(activity.endedAt) : new Date();
-    await this.stickers?.evaluateQuiet(userId, {
+    await this.badges?.evaluateQuiet(userId, {
       kind: 'camera_set',
       sourceKind,
       sourceId,
