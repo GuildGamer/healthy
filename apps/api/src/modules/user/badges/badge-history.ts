@@ -1,5 +1,10 @@
 import type { DeviceMetric, PrismaClient } from '@product/db';
-import { DEFAULT_TIME_ZONE, dayKeyFor, shiftDayKey } from '../../../shared/utils/day-key.js';
+import {
+  DEFAULT_TIME_ZONE,
+  dayKeyFor,
+  localMinuteOfDay,
+  shiftDayKey,
+} from '../../../shared/utils/day-key.js';
 import { computeMatchHonors } from '../matches/match-honors.js';
 import {
   computeStandings,
@@ -8,6 +13,8 @@ import {
   type StandingParticipant,
 } from '../matches/match-standings.js';
 import {
+  AFTER_DARK_AFTER_MINUTE,
+  EARLY_BIRD_BEFORE_MINUTE,
   GIANT_SLAYER_BEST_MULTIPLIER,
   LAST_MINUTE_WINDOW_MS,
 } from './constants/badges.js';
@@ -20,8 +27,6 @@ import type {
   HeldById,
   HeldBadge,
   LimitedMonthTally,
-  MatchAttemptFact,
-  MatchAttemptHistory,
   MatchSettledFact,
   MatchSettledHistory,
   StreakFact,
@@ -70,55 +75,16 @@ export async function loadCameraSetHistory(
 
   const dayKey = dayKeyFor(timeZone, fact.occurredAt);
   const month = dayKey.slice(0, 7);
-  const earlierPoseSets = logs.filter(
-    (row) =>
-      row.source === 'in_app_pose' &&
-      row.metric !== 'walk' &&
-      occurredAt(row).getTime() < fact.occurredAt.getTime(),
-  );
+  const hours = setsByHour(logs, fact, timeZone);
 
   return {
     held,
     timeZone,
-    isFirstCameraSet:
-      fact.source === 'in_app_pose' && fact.metric !== 'walk' && earlierPoseSets.length === 0,
+    earlySetCount: hours.early,
+    lateSetCount: hours.late,
     previousBestByMetric: previousBests(logs, fact),
     personalBestMetricsToday: personalBestMetricsToday(logs, timeZone, dayKey),
     month: monthTally(logs, timeZone, month, dayKey, 0),
-  };
-}
-
-export async function loadMatchAttemptHistory(
-  prisma: PrismaClient,
-  userId: string,
-  fact: MatchAttemptFact,
-): Promise<MatchAttemptHistory> {
-  const held = await loadHeld(prisma, userId);
-  const match = await prisma.match.findUnique({
-    where: { id: fact.matchId },
-    include: {
-      hostUser: { include: { profile: true } },
-      participants: { include: { user: { include: { profile: true } } } },
-      attempts: true,
-    },
-  });
-
-  if (!match) {
-    return { held, passedSomeone: false, isFirstScore: false };
-  }
-
-  const timeZone = match.hostUser.profile?.timeZone ?? DEFAULT_TIME_ZONE;
-  const participants = standingParticipants(match);
-  const events = await loadScoringEvents(prisma, match, timeZone);
-  const rules: MatchScoringRules = { scoringMode: match.scoringMode, metric: match.metric };
-  const after = computeStandings(participants, events, rules);
-  const beforeEvents = events.filter((event) => event.occurredAt.getTime() < fact.occurredAt.getTime());
-  const before = computeStandings(participants, beforeEvents, rules);
-
-  return {
-    held,
-    passedSomeone: passedSomeone(userId, before.standings, after.standings),
-    isFirstScore: isFirstScore(userId, events, fact.occurredAt),
   };
 }
 
@@ -186,7 +152,6 @@ export async function loadMatchSettledHistory(
     viewerUserId: userId,
     hostUserId: match.hostUserId,
     acceptedCount: accepted.length,
-    viewerAccepted: accepted.some((row) => row.userId === userId),
     winnerUserId: match.winnerUserId,
     honorKinds: honors.filter((honor) => honor.userId === userId).map((honor) => honor.kind),
     giantSlayer: await isGiantSlayer(prisma, match.metric, userId, match.winnerUserId, accepted.map((row) => row.userId)),
@@ -273,6 +238,33 @@ export async function loadActivityRows(prisma: PrismaClient, userId: string): Pr
     },
     orderBy: { createdAt: 'asc' },
   });
+}
+
+/** Counted sets before 6:00 and from 22:00, in the member's zone, this one included. */
+function setsByHour(
+  logs: ActivityRow[],
+  fact: CameraSetFact,
+  timeZone: string,
+): { early: number; late: number } {
+  const moments = logs
+    .filter((row) => row.id !== fact.sourceId && isCountedSet(row.source, row.metric))
+    .map(occurredAt);
+  if (isCountedSet(fact.source, fact.metric)) {
+    moments.push(fact.occurredAt);
+  }
+
+  let early = 0;
+  let late = 0;
+  for (const moment of moments) {
+    const minute = localMinuteOfDay(timeZone, moment);
+    if (minute < EARLY_BIRD_BEFORE_MINUTE) {
+      early += 1;
+    } else if (minute >= AFTER_DARK_AFTER_MINUTE) {
+      late += 1;
+    }
+  }
+
+  return { early, late };
 }
 
 function occurredAt(row: ActivityRow): Date {
@@ -548,58 +540,6 @@ async function loadScoringEvents(
   });
 
   return [...attempts, ...walkEvents];
-}
-
-function passedSomeone(
-  userId: string,
-  before: Array<{ userId: string; rank: number; score: number }>,
-  after: Array<{ userId: string; rank: number; score: number }>,
-): boolean {
-  const beforeRank = new Map(before.map((row) => [row.userId, row]));
-  const afterRank = new Map(after.map((row) => [row.userId, row]));
-  const viewerAfter = afterRank.get(userId);
-  const viewerBefore = beforeRank.get(userId);
-  if (!viewerAfter || viewerAfter.score <= 0) {
-    return false;
-  }
-
-  for (const opponent of after) {
-    if (opponent.userId === userId) {
-      continue;
-    }
-    const opponentBefore = beforeRank.get(opponent.userId);
-    if (!opponentBefore || opponentBefore.score <= 0) {
-      continue;
-    }
-    const wasBehind =
-      !viewerBefore || viewerBefore.score <= 0 || viewerBefore.rank > opponentBefore.rank;
-    const nowAhead = viewerAfter.rank < opponent.rank;
-    if (wasBehind && nowAhead) {
-      return true;
-    }
-  }
-
-  return false;
-}
-
-function isFirstScore(userId: string, events: StandingEvent[], occurredAt: Date): boolean {
-  const scoring = events.filter((event) => event.count > 0);
-  if (scoring.length === 0) {
-    return false;
-  }
-
-  let first = scoring[0];
-  if (!first) {
-    return false;
-  }
-
-  for (const event of scoring) {
-    if (event.occurredAt.getTime() < first.occurredAt.getTime()) {
-      first = event;
-    }
-  }
-
-  return first.userId === userId && first.occurredAt.getTime() === occurredAt.getTime();
 }
 
 function isLastMinute(

@@ -6,11 +6,10 @@ import type {
   DeckDayHistory,
   HeldById,
   LimitedMonthTally,
-  MatchAttemptHistory,
   MatchSettledHistory,
   StreakHistory,
 } from '../types/badge-award.js';
-import { awardsForCameraSet, awardsForDeckDay, awardsForMatchAttempt, awardsForMatchSettled, awardsForStreak } from './evaluate.js';
+import { awardsForCameraSet, awardsForDeckDay, awardsForMatchSettled, awardsForStreak } from './evaluate.js';
 import { crossedLadderLevels } from './ladder.js';
 
 const emptyHeld: HeldById = new Map();
@@ -62,7 +61,8 @@ function cameraHistory(overrides: Partial<CameraSetHistory> = {}): CameraSetHist
   return {
     held: emptyHeld,
     timeZone: 'UTC',
-    isFirstCameraSet: false,
+    earlySetCount: 0,
+    lateSetCount: 0,
     previousBestByMetric: new Map(),
     personalBestMetricsToday: new Set(),
     month: month(),
@@ -85,25 +85,9 @@ describe('ladder crossing', () => {
 });
 
 describe('camera set awards', () => {
-  it('awards First rep on the first camera-counted set', () => {
-    const awards = awardsForCameraSet(
-      cameraFact({ count: 8 }),
-      cameraHistory({ isFirstCameraSet: true }),
-    );
-    expect(ids(awards)).toContain('first_rep');
-  });
-
-  it('does not award First rep twice', () => {
-    const awards = awardsForCameraSet(
-      cameraFact(),
-      cameraHistory({ isFirstCameraSet: true, held: held([['first_rep', 0]]) }),
-    );
-    expect(ids(awards)).not.toContain('first_rep');
-  });
-
-  it('awards Push-up power bronze at 25 and gold at 100', () => {
+  it('awards Push-up power bronze at 40 and gold at 100', () => {
     expect(
-      awardsForCameraSet(cameraFact({ count: 25 }), cameraHistory()).find(
+      awardsForCameraSet(cameraFact({ count: 40 }), cameraHistory()).find(
         (award) => award.badgeId === 'pushup_power',
       )?.persistLevel,
     ).toBe(1);
@@ -114,8 +98,8 @@ describe('camera set awards', () => {
     ).toMatchObject({ persistLevel: 3, eventLevels: [1, 2, 3], announceLevel: 3 });
   });
 
-  it('just misses Push-up power bronze at 24', () => {
-    expect(ids(awardsForCameraSet(cameraFact({ count: 24 }), cameraHistory()))).not.toContain(
+  it('just misses Push-up power bronze at 39', () => {
+    expect(ids(awardsForCameraSet(cameraFact({ count: 39 }), cameraHistory()))).not.toContain(
       'pushup_power',
     );
   });
@@ -138,10 +122,10 @@ describe('camera set awards', () => {
 
   it.each([
     ['squats', 'leg_day', 50, 49],
-    ['burpees', 'no_breaks', 15, 14],
+    ['burpees', 'no_breaks', 25, 24],
     ['sit_ups', 'core_memory', 30, 29],
-    ['jumping_jacks', 'star_jumper', 50, 49],
-    ['mountain_climbers', 'summit', 50, 49],
+    ['jumping_jacks', 'star_jumper', 150, 149],
+    ['mountain_climbers', 'summit', 100, 99],
     ['lunges', 'long_stride', 30, 29],
   ] as const)('awards %s bronze and misses one short', (metric, badgeId, bronze, miss) => {
     expect(
@@ -156,7 +140,7 @@ describe('camera set awards', () => {
     expect(
       ids(
         awardsForCameraSet(
-          cameraFact({ metric: 'plank', count: 0, durationSeconds: 60 }),
+          cameraFact({ metric: 'plank', count: 0, durationSeconds: 120 }),
           cameraHistory(),
         ),
       ),
@@ -168,7 +152,7 @@ describe('camera set awards', () => {
             metric: 'walk',
             source: 'in_app_gps',
             count: 0,
-            distanceMeters: 5_000,
+            distanceMeters: 10_000,
           }),
           cameraHistory(),
         ),
@@ -176,23 +160,19 @@ describe('camera set awards', () => {
     ).toContain('long_way_round');
   });
 
-  it('awards Early bird before 6:00 and After dark from 22:00', () => {
-    expect(
-      ids(
-        awardsForCameraSet(
-          cameraFact({ occurredAt: new Date('2026-12-17T05:30:00.000Z') }),
-          cameraHistory(),
-        ),
-      ),
-    ).toContain('early_bird');
-    expect(
-      ids(
-        awardsForCameraSet(
-          cameraFact({ occurredAt: new Date('2026-12-17T22:00:00.000Z') }),
-          cameraHistory(),
-        ),
-      ),
-    ).toContain('after_dark');
+  it('awards Early bird and After dark on the tenth set at that hour, not before', () => {
+    expect(ids(awardsForCameraSet(cameraFact(), cameraHistory({ earlySetCount: 9 })))).not.toContain(
+      'early_bird',
+    );
+    expect(ids(awardsForCameraSet(cameraFact(), cameraHistory({ earlySetCount: 10 })))).toContain(
+      'early_bird',
+    );
+    expect(ids(awardsForCameraSet(cameraFact(), cameraHistory({ lateSetCount: 9 })))).not.toContain(
+      'after_dark',
+    );
+    expect(ids(awardsForCameraSet(cameraFact(), cameraHistory({ lateSetCount: 10 })))).toContain(
+      'after_dark',
+    );
   });
 
   it('awards Double up when two activities set a personal best today', () => {
@@ -236,44 +216,13 @@ describe('camera set awards', () => {
   });
 });
 
-describe('match attempt awards', () => {
-  it("awards Got 'em after passing someone, once", () => {
-    const history: MatchAttemptHistory = {
-      held: emptyHeld,
-      passedSomeone: true,
-      isFirstScore: false,
-    };
-    expect(ids(awardsForMatchAttempt(history))).toEqual(['got_em']);
-    expect(
-      ids(awardsForMatchAttempt({ ...history, held: held([['got_em', 0]]) })),
-    ).toEqual([]);
-  });
-
-  it('awards First score and increments a repeat', () => {
-    const first = awardsForMatchAttempt({
-      held: emptyHeld,
-      passedSomeone: false,
-      isFirstScore: true,
-    });
-    expect(first[0]).toMatchObject({ badgeId: 'first_score', incrementCount: false });
-
-    const again = awardsForMatchAttempt({
-      held: held([['first_score', 0, 1]]),
-      passedSomeone: false,
-      isFirstScore: true,
-    });
-    expect(again[0]).toMatchObject({ badgeId: 'first_score', incrementCount: true });
-  });
-});
-
 describe('match settled awards', () => {
   function settle(overrides: Partial<MatchSettledHistory> = {}): MatchSettledHistory {
     return {
       held: emptyHeld,
       viewerUserId: 'u1',
       hostUserId: 'u1',
-      acceptedCount: 3,
-      viewerAccepted: true,
+      acceptedCount: 5,
       winnerUserId: 'u1',
       honorKinds: ['champion'],
       giantSlayer: false,
@@ -284,10 +233,23 @@ describe('match settled awards', () => {
     };
   }
 
-  it('awards In the game, Squad up, Champion, and Squad May', () => {
+  it('awards Squad up, Champion, and Squad May', () => {
     expect(ids(awardsForMatchSettled(settle()))).toEqual(
-      expect.arrayContaining(['in_the_game', 'squad_up', 'champion', 'squad_may_2027']),
+      expect.arrayContaining(['squad_up', 'champion', 'squad_may_2027']),
     );
+  });
+
+  it('needs five on the board for Squad up', () => {
+    expect(ids(awardsForMatchSettled(settle({ acceptedCount: 4 })))).not.toContain('squad_up');
+  });
+
+  it('only counts Champion and Biggest day in a contest of four or more', () => {
+    const small = settle({ acceptedCount: 3, honorKinds: ['champion', 'biggest_day', 'comeback'] });
+    expect(ids(awardsForMatchSettled(small))).not.toContain('champion');
+    expect(ids(awardsForMatchSettled(small))).not.toContain('biggest_day');
+    expect(ids(awardsForMatchSettled(small))).toContain('comeback');
+    const four = settle({ acceptedCount: 4, honorKinds: ['champion', 'biggest_day'] });
+    expect(ids(awardsForMatchSettled(four))).toEqual(expect.arrayContaining(['champion', 'biggest_day']));
   });
 
   it('does not award Squad up to a guest', () => {
@@ -327,11 +289,11 @@ describe('match settled awards', () => {
 });
 
 describe('streak and deck awards', () => {
-  it('awards On a run bronze at 7 and Year one at 365', () => {
-    const history: StreakHistory = { held: emptyHeld, currentStreakDays: 7, month: '2026-12' };
+  it('awards On a run bronze at 30 and Year one at 365', () => {
+    const history: StreakHistory = { held: emptyHeld, currentStreakDays: 30, month: '2026-12' };
     expect(ids(awardsForStreak(history, month()))).toContain('on_a_run');
     expect(
-      ids(awardsForStreak({ ...history, currentStreakDays: 6 }, month())),
+      ids(awardsForStreak({ ...history, currentStreakDays: 29 }, month())),
     ).not.toContain('on_a_run');
     expect(
       ids(awardsForStreak({ ...history, currentStreakDays: 365 }, month())),
@@ -353,9 +315,6 @@ describe('streak and deck awards', () => {
 describe('catalogue coverage', () => {
   it('names every launch badge in at least one rule path', () => {
     const covered = new Set<string>([
-      'first_rep',
-      'in_the_game',
-      'got_em',
       'squad_up',
       'pushup_power',
       'leg_day',
@@ -374,7 +333,6 @@ describe('catalogue coverage', () => {
       'fastest_set',
       'best_set',
       'biggest_day',
-      'first_score',
       'iron_week',
       'early_bird',
       'after_dark',

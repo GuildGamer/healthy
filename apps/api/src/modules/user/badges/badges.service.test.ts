@@ -23,7 +23,7 @@ describe('BadgesService.pending', () => {
     const prisma = {
       badgeAwardEvent: {
         findMany: vi.fn(async () => [
-          pendingEvent({ id: 'common', badgeId: 'first_rep', level: 0 }),
+          pendingEvent({ id: 'common', badgeId: 'champion', level: 0 }),
           pendingEvent({ id: 'rare', badgeId: 'pushup_power', level: 3 }),
         ]),
       },

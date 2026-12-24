@@ -3,12 +3,10 @@ import type {
   CameraSetFact,
   CameraSetHistory,
   DeckDayHistory,
-  MatchAttemptHistory,
   MatchSettledHistory,
   StreakHistory,
 } from '../types/badge-award.js';
-import { contestHonorAwards, firstScoreAwards, lastMinuteAward } from './contests.js';
-import { firstRepAwards, gotEmAwards, settleFirstAwards } from './firsts.js';
+import { contestHonorAwards, lastMinuteAward, squadUpAward } from './contests.js';
 import { hiddenCameraAwards, hiddenSettleAwards, perfectWeekAwards } from './hidden.js';
 import { limitedCameraAwards, limitedSettleAwards, limitedStreakAwards } from './limited.js';
 import { runsAwards } from './runs.js';
@@ -17,23 +15,19 @@ import type { LimitedMonthTally } from '../types/badge-award.js';
 
 export function awardsForCameraSet(fact: CameraSetFact, history: CameraSetHistory): AwardIntent[] {
   return [
-    ...firstRepAwards(fact, history),
     ...strengthAwards(fact, history),
     ...hiddenCameraAwards(fact, history),
     ...limitedCameraAwards(history),
   ];
 }
 
-export function awardsForMatchAttempt(history: MatchAttemptHistory): AwardIntent[] {
-  return [...gotEmAwards(history), ...firstScoreAwards(history)];
-}
-
 export function awardsForMatchSettled(history: MatchSettledHistory): AwardIntent[] {
   const lastMinute = lastMinuteAward(history);
+  const squadUp = squadUpAward(history);
 
   return [
-    ...settleFirstAwards(history),
     ...contestHonorAwards(history),
+    ...(squadUp ? [squadUp] : []),
     ...hiddenSettleAwards(history),
     ...(lastMinute ? [lastMinute] : []),
     ...limitedSettleAwards(history),

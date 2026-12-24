@@ -23,7 +23,7 @@ const emptyFacts: BookFacts = {
 };
 
 describe('buildBadgeBook', () => {
-  it('shows the on-ramp as not yet and hides unearned hidden badges', () => {
+  it('shows unearned badges as not yet and hides unearned hidden badges', () => {
     const book = buildBadgeBook({
       awards: [],
       stats: new Map(),
@@ -35,10 +35,10 @@ describe('buildBadgeBook', () => {
     expect(book.totalCount).toBe(BADGE_LAUNCH_COUNT);
     expect(book.rarestHeld).toBeNull();
 
-    const firstRep = book.slots.find(
-      (slot) => slot.hidden === false && slot.badge.id === 'first_rep',
+    const champion = book.slots.find(
+      (slot) => slot.hidden === false && slot.badge.id === 'champion',
     );
-    expect(firstRep).toMatchObject({ hidden: false, earnedAt: null, level: 0 });
+    expect(champion).toMatchObject({ hidden: false, earnedAt: null, level: 0 });
 
     const hidden = book.slots.filter((slot) => slot.hidden);
     expect(hidden.length).toBe(7);
@@ -49,7 +49,7 @@ describe('buildBadgeBook', () => {
     const book = buildBadgeBook({
       awards: [
         {
-          badgeId: 'first_rep',
+          badgeId: 'champion',
           level: 0,
           count: 1,
           firstEarnedAt: new Date('2026-12-01T10:00:00.000Z'),
@@ -64,7 +64,7 @@ describe('buildBadgeBook', () => {
         },
       ],
       stats: new Map([
-        ['first_rep:0', { holders: 800, activeMembers: 1_000 }],
+        ['champion:0', { holders: 800, activeMembers: 1_000 }],
         ['pushup_power:3', { holders: 24, activeMembers: 1_000 }],
       ]),
       facts: {

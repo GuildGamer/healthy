@@ -5,7 +5,6 @@ import { PRISMA } from '../../shared-modules/database/prisma.tokens.js';
 import {
   awardsForCameraSet,
   awardsForDeckDay,
-  awardsForMatchAttempt,
   awardsForMatchSettled,
   awardsForStreak,
 } from './rules/evaluate.js';
@@ -13,7 +12,6 @@ import {
   dailyDeckCleared,
   loadCameraSetHistory,
   loadDeckDayHistory,
-  loadMatchAttemptHistory,
   loadMatchSettledHistory,
   loadStreakHistory,
   loadTimeZone,
@@ -92,7 +90,8 @@ export class BadgeAwardService {
       case 'camera_set':
         return awardsForCameraSet(fact, await loadCameraSetHistory(this.prisma, userId, fact));
       case 'match_attempt':
-        return awardsForMatchAttempt(await loadMatchAttemptHistory(this.prisma, userId, fact));
+        // Contest attempts no longer award badges on their own; settling the contest does.
+        return [];
       case 'match_settled': {
         const history = await loadMatchSettledHistory(this.prisma, userId, fact);
         return history ? awardsForMatchSettled(history) : [];

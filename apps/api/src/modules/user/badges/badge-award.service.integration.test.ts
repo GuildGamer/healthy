@@ -38,8 +38,8 @@ describe('BadgeAwardService.evaluate', () => {
         userId: user.id,
         source: 'in_app_pose',
         metric: 'pushups',
-        count: 25,
-        durationSeconds: 40,
+        count: 40,
+        durationSeconds: 60,
         endedAt: new Date('2026-12-17T12:00:00.000Z'),
         externalId: 'set-1',
       },
@@ -51,8 +51,8 @@ describe('BadgeAwardService.evaluate', () => {
       sourceId: log.id,
       metric: 'pushups',
       source: 'in_app_pose',
-      count: 25,
-      durationSeconds: 40,
+      count: 40,
+      durationSeconds: 60,
       distanceMeters: 0,
       occurredAt: new Date('2026-12-17T12:00:00.000Z'),
       proofClipId: null,
@@ -64,9 +64,9 @@ describe('BadgeAwardService.evaluate', () => {
     const held = await prisma.badgeAward.findMany({ where: { userId: user.id } });
     const events = await prisma.badgeAwardEvent.findMany({ where: { userId: user.id } });
 
-    expect(held.map((row) => row.badgeId).sort()).toEqual(['first_rep', 'pushup_power']);
+    expect(held.map((row) => row.badgeId).sort()).toEqual(['pushup_power']);
     expect(held.find((row) => row.badgeId === 'pushup_power')?.level).toBe(1);
     expect(events.filter((row) => row.badgeId === 'pushup_power')).toHaveLength(1);
-    expect(events.filter((row) => row.seenAt === null)).toHaveLength(2);
+    expect(events.filter((row) => row.seenAt === null)).toHaveLength(1);
   });
 });

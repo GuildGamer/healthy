@@ -94,16 +94,13 @@ export type LimitedMonthTally = {
 export type CameraSetHistory = {
   held: HeldById;
   timeZone: string;
-  isFirstCameraSet: boolean;
+  /** Counted sets before 6:00 in the member's zone, this one included. */
+  earlySetCount: number;
+  /** Counted sets from 22:00 in the member's zone, this one included. */
+  lateSetCount: number;
   previousBestByMetric: ReadonlyMap<string, number>;
   personalBestMetricsToday: ReadonlySet<string>;
   month: LimitedMonthTally;
-};
-
-export type MatchAttemptHistory = {
-  held: HeldById;
-  passedSomeone: boolean;
-  isFirstScore: boolean;
 };
 
 export type MatchSettledHistory = {
@@ -111,7 +108,6 @@ export type MatchSettledHistory = {
   viewerUserId: string;
   hostUserId: string;
   acceptedCount: number;
-  viewerAccepted: boolean;
   winnerUserId: string | null;
   honorKinds: readonly string[];
   giantSlayer: boolean;

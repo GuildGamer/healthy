@@ -1,9 +1,4 @@
-import { localMinuteOfDay } from '../../../../shared/utils/day-key.js';
-import {
-  AFTER_DARK_AFTER_MINUTE,
-  EARLY_BIRD_BEFORE_MINUTE,
-  PERFECT_WEEK_DAYS,
-} from '../constants/badges.js';
+import { HOUR_SET_COUNT, PERFECT_WEEK_DAYS } from '../constants/badges.js';
 import type {
   AwardIntent,
   CameraSetFact,
@@ -20,16 +15,15 @@ export function hiddenCameraAwards(fact: CameraSetFact, history: CameraSetHistor
   }
 
   const awards: AwardIntent[] = [];
-  const minute = localMinuteOfDay(history.timeZone, fact.occurredAt);
 
-  if (minute < EARLY_BIRD_BEFORE_MINUTE) {
+  if (history.earlySetCount >= HOUR_SET_COUNT) {
     const earlyBird = grantOnce(history.held, 'early_bird');
     if (earlyBird) {
       awards.push(earlyBird);
     }
   }
 
-  if (minute >= AFTER_DARK_AFTER_MINUTE) {
+  if (history.lateSetCount >= HOUR_SET_COUNT) {
     const afterDark = grantOnce(history.held, 'after_dark');
     if (afterDark) {
       awards.push(afterDark);

@@ -1,11 +1,17 @@
 /** Early bird: a set that starts before 6:00 in the member's zone. */
 export const EARLY_BIRD_BEFORE_MINUTE = 6 * 60;
 
+/** Early bird and After dark: how many such sets it takes. */
+export const HOUR_SET_COUNT = 10;
+
 /** After dark: a set that starts at or after 22:00 in the member's zone. */
 export const AFTER_DARK_AFTER_MINUTE = 22 * 60;
 
-/** Squad up: the host's contest has this many accepted members. */
-export const SQUAD_UP_MIN_ACCEPTED = 3;
+/** Squad up: the host's contest ends with this many members on the board. */
+export const SQUAD_UP_MIN_FINISHED = 5;
+
+/** Champion and Biggest day only count in contests at least this big. */
+export const CONTEST_HONOR_MIN_PEOPLE = 4;
 
 /** Last-minute: first place taken inside this window and held to the end. */
 export const LAST_MINUTE_WINDOW_MS = 60 * 60 * 1000;
