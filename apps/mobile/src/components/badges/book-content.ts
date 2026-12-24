@@ -209,7 +209,7 @@ function stateLineFor(slot: BadgeBookEntry, gone: boolean): string {
     return formattedOfNext(slot);
   }
 
-  return BOOK_COPY.keepPlaying;
+  return BOOK_COPY.notYet;
 }
 
 function formattedOfNext(slot: BadgeBookEntry): string {
