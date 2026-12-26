@@ -1,23 +1,17 @@
-import { fontSize, fontWeight, spacing } from '@product/brand';
+import type { BadgeBookEntry, BadgesBookOutput } from '@product/contract';
+import { spacing } from '@product/brand';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { type Href, useRouter } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
-import {
-  FlatList,
-  type LayoutChangeEvent,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { useEffect, useMemo } from 'react';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DeckNavButton, DeckNoteCard } from '@/components/deck';
 import { Loader } from '@/components/feedback';
 import { apiClient } from '@/lib/api';
 import { goBackOrHome } from '@/lib/go-back';
 import { playTapHaptic } from '@/lib/haptics';
+import { useReduceMotion } from '@/lib/use-reduce-motion';
 import { type Theme, useThemedStyles } from '@/theme';
 import {
   BOOK_COPY,
@@ -29,9 +23,11 @@ import { detailContent } from './detail-content';
 import { startSetHref } from './start-set-href';
 import { BadgeDetailCard } from './BadgeDetailCard';
 import { BadgeDetailRows } from './BadgeDetailRows';
+import { BadgeSheetRow } from './BadgeSheetRow';
 import { bookSections, sheetBadgeIds } from './book-content';
 import { currentMonthKey, daysLeftInMonth } from './badge-format';
 import { visualOf } from './types';
+import { useBadgeSheetSwipe } from './useBadgeSheetSwipe';
 
 const BOOK_HREF = '/badges' as Href;
 
@@ -43,41 +39,46 @@ const BOOK_HREF = '/badges' as Href;
 export function BadgeDetailScreen({ badgeId }: { badgeId: string }) {
   const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
-  const [pageWidth, setPageWidth] = useState(0);
+  const reduceMotion = useReduceMotion();
+  const queryClient = useQueryClient();
   const bookQuery = useQuery({
     queryKey: BOOK_QUERY_KEY,
     queryFn: () => apiClient.badges.book(),
   });
-  const ids = useMemo(() => {
-    const all = bookQuery.data
-      ? sheetBadgeIds(bookSections(bookQuery.data, currentMonthKey(), daysLeftInMonth()))
-      : [];
-    return all.includes(badgeId) ? all : [badgeId];
-  }, [badgeId, bookQuery.data]);
-  const startIndex = Math.max(0, ids.indexOf(badgeId));
-  const [index, setIndex] = useState(startIndex);
+  const entries = useMemo(() => sheetEntries(bookQuery.data, badgeId), [badgeId, bookQuery.data]);
+  const startIndex = Math.max(
+    0,
+    entries.findIndex((entry) => entry.badge.id === badgeId),
+  );
+  const swipe = useBadgeSheetSwipe({
+    count: Math.max(entries.length, 1),
+    startIndex,
+    reduceMotion,
+  });
+  const centred = entries[swipe.index] ?? entries[0];
+  const centredId = centred?.badge.id ?? badgeId;
+  const centredDetail = useQuery({
+    queryKey: detailQueryKey(centredId),
+    queryFn: () => apiClient.badges.detail({ id: centredId }),
+  });
+  const centredRatio = centredDetail.data ? detailContent(centredDetail.data).ratio : null;
 
   useEffect(() => {
-    setIndex(startIndex);
-  }, [startIndex, ids.length]);
+    const ids = [entries[swipe.index - 1]?.badge.id, centredId, entries[swipe.index + 1]?.badge.id];
+    for (const id of ids) {
+      if (!id) {
+        continue;
+      }
 
-  function onScreenLayout(event: LayoutChangeEvent) {
-    const nextWidth = Math.round(event.nativeEvent.layout.width);
-    if (nextWidth > 0 && nextWidth !== pageWidth) {
-      setPageWidth(nextWidth);
+      void queryClient.prefetchQuery({
+        queryKey: detailQueryKey(id),
+        queryFn: () => apiClient.badges.detail({ id }),
+      });
     }
-  }
-
-  function onScrollEnd(event: NativeSyntheticEvent<NativeScrollEvent>) {
-    if (pageWidth <= 0) {
-      return;
-    }
-
-    setIndex(Math.round(event.nativeEvent.contentOffset.x / pageWidth));
-  }
+  }, [centredId, entries, queryClient, swipe.index]);
 
   return (
-    <View onLayout={onScreenLayout} style={styles.screen} testID="badge-detail-screen">
+    <GestureHandlerRootView style={styles.screen} testID="badge-detail-screen">
       <View style={styles.nav}>
         <DeckNavButton
           accessibilityLabel={BOOK_COPY.closeSheet}
@@ -87,47 +88,32 @@ export function BadgeDetailScreen({ badgeId }: { badgeId: string }) {
           testID="badge-sheet-close"
         />
       </View>
-      {pageWidth > 0 ? (
-        <FlatList
-          key={`${ids.length}-${pageWidth}`}
-          data={ids}
-          getItemLayout={(_, itemIndex) => ({
-            length: pageWidth,
-            offset: pageWidth * itemIndex,
-            index: itemIndex,
-          })}
-          horizontal
-          initialScrollIndex={startIndex}
-          keyExtractor={(id) => id}
-          onMomentumScrollEnd={onScrollEnd}
-          pagingEnabled
-          renderItem={({ item }) => (
-            <BadgeDetailPage
-              badgeId={item}
-              pinnedBadgeId={bookQuery.data?.pinnedBadgeId ?? null}
-              width={pageWidth}
-            />
-          )}
-          showsHorizontalScrollIndicator={false}
-          testID="badge-sheet-pages"
-          windowSize={3}
-        />
-      ) : (
+      {bookQuery.isPending && entries.length === 0 ? (
         <View style={styles.loading}>
           <Loader />
         </View>
-      )}
-      {ids.length > 1 ? (
-        <Text
-          accessibilityLabel={`${index + 1} of ${ids.length}`}
-          style={[styles.pager, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}
-        >
-          {BOOK_COPY.sheetPage(index + 1, ids.length)}
-        </Text>
       ) : (
-        <View style={{ height: Math.max(insets.bottom, spacing.md) }} />
+        <>
+          <BadgeSheetRow
+            accessibilityLabel={sheetLabel(centred, swipe.index, entries.length)}
+            dragX={swipe.dragX}
+            entries={entries}
+            gesture={swipe.gesture}
+            index={swipe.index}
+            onDecrement={() => swipe.goTo(swipe.index - 1)}
+            onIncrement={() => swipe.goTo(swipe.index + 1)}
+            onSelect={swipe.goTo}
+            ratio={centredRatio}
+            reduceMotion={reduceMotion}
+          />
+          <BadgeDetailPage
+            badgeId={centredId}
+            pinnedBadgeId={bookQuery.data?.pinnedBadgeId ?? null}
+          />
+        </>
       )}
-    </View>
+      <View style={{ height: Math.max(insets.bottom, spacing.md) }} />
+    </GestureHandlerRootView>
   );
 }
 
@@ -135,11 +121,9 @@ export function BadgeDetailScreen({ badgeId }: { badgeId: string }) {
 export function BadgeDetailPage({
   badgeId,
   pinnedBadgeId,
-  width,
 }: {
   badgeId: string;
   pinnedBadgeId: string | null;
-  width: number;
 }) {
   const styles = useThemedStyles(createStyles);
   const router = useRouter();
@@ -157,7 +141,7 @@ export function BadgeDetailPage({
 
   if (detailQuery.isPending) {
     return (
-      <View style={[styles.page, styles.loading, { width }]} testID="badge-detail-loading">
+      <View style={[styles.page, styles.loading]} testID="badge-detail-loading">
         <Loader />
       </View>
     );
@@ -165,7 +149,7 @@ export function BadgeDetailPage({
 
   if (!detailQuery.data) {
     return (
-      <View style={[styles.page, { width }]} testID="badge-detail-missing">
+      <View style={styles.page} testID="badge-detail-missing">
         <DeckNoteCard
           action={{
             label: BOOK_COPY.tryAgain,
@@ -210,10 +194,11 @@ export function BadgeDetailPage({
   }
 
   return (
-    <View style={[styles.page, { width }]} testID={`badge-detail-page-${badgeId}`}>
+    <View style={styles.page} testID={`badge-detail-page-${badgeId}`}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <BadgeDetailCard
           content={content}
+          hideBadge
           locked={!content.earned}
           onPin={() => void onPin()}
           onPrimary={() => void onPrimary()}
@@ -239,6 +224,42 @@ export function BadgeDetailPage({
   );
 }
 
+function sheetEntries(book: BadgesBookOutput | undefined, badgeId: string): BadgeBookEntry[] {
+  if (!book) {
+    return [];
+  }
+
+  const ids = sheetBadgeIds(bookSections(book, currentMonthKey(), daysLeftInMonth()));
+  const byId = new Map<string, BadgeBookEntry>();
+  for (const slot of book.slots) {
+    if (!slot.hidden) {
+      byId.set(slot.badge.id, slot);
+    }
+  }
+
+  const ordered = ids.flatMap((id) => {
+    const entry = byId.get(id);
+    return entry ? [entry] : [];
+  });
+
+  if (ordered.some((entry) => entry.badge.id === badgeId)) {
+    return ordered;
+  }
+
+  const fallback = byId.get(badgeId);
+  return fallback ? [fallback] : ordered;
+}
+
+function sheetLabel(entry: BadgeBookEntry | undefined, index: number, total: number): string {
+  if (!entry) {
+    return BOOK_COPY.title;
+  }
+
+  const metal =
+    entry.level === 3 ? 'gold' : entry.level === 2 ? 'silver' : entry.level === 1 ? 'bronze' : 'not yet';
+  return `${entry.badge.name}, ${metal}, ${index + 1} of ${total}`;
+}
+
 const createStyles = (theme: Theme) =>
   StyleSheet.create({
     screen: {
@@ -261,12 +282,5 @@ const createStyles = (theme: Theme) =>
     content: {
       paddingHorizontal: 16,
       paddingBottom: spacing.lg,
-    },
-    pager: {
-      color: theme.colors.muted,
-      fontSize: fontSize.sm,
-      fontWeight: fontWeight.medium,
-      paddingTop: spacing.sm,
-      textAlign: 'center',
     },
   });

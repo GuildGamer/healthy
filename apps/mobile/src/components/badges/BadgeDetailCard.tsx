@@ -26,6 +26,7 @@ interface BadgeDetailCardProps {
   pinned: boolean;
   onPrimary: () => void;
   onPin: () => void;
+  hideBadge?: boolean;
 }
 
 /** The announcement card, settled: badge on the corner, one primary at the foot. */
@@ -36,6 +37,7 @@ export function BadgeDetailCard({
   pinned,
   onPrimary,
   onPin,
+  hideBadge = false,
 }: BadgeDetailCardProps) {
   const theme = useTheme();
   const styles = useThemedStyles(createStyles);
@@ -86,16 +88,18 @@ export function BadgeDetailCard({
           <Text style={styles.caption}>{content.caption}</Text>
         </View>
       </DeckCardFrame>
-      <View pointerEvents="none" style={styles.badge}>
-        <Badge
-          count={content.count}
-          level={content.level}
-          shine={!locked}
-          size={BADGE_CARD_SIZE}
-          state={locked ? 'locked' : 'earned'}
-          badge={visual}
-        />
-      </View>
+      {hideBadge ? null : (
+        <View pointerEvents="none" style={styles.badge}>
+          <Badge
+            count={content.count}
+            level={content.level}
+            shine={!locked}
+            size={BADGE_CARD_SIZE}
+            state={locked ? 'locked' : 'earned'}
+            badge={visual}
+          />
+        </View>
+      )}
     </View>
   );
 }
