@@ -35,14 +35,17 @@ SIZES = {                       # (width, height), frames per second, WebP quali
     'sheet': ((900, 786), 15, 72),  # 300 pt wide in the app: 3x for sharp lines and halftone
     'tile': ((330, 288), 12, 70),   # about 110 pt in a tile; 12 fps: cartoon "on twos"
 }
+# The workout sheet plays its loop at half speed so each lit step can be read
+# (GOAT_FRAME_MS in the app). Same frames, each shown twice as long.
+PLAYBACK = {'sheet': 2, 'tile': 1}
 
 
-def encode(frames, fps, quality, path):
+def encode(frames, fps, quality, path, playback=1):
     cfg = webp.WebPConfig.new(quality=quality, method=6)
     cfg.ptr.alpha_quality = 70
     enc = webp.WebPAnimEncoder.new(frames[0].width, frames[0].height,
                                    webp.WebPAnimEncoderOptions.new(minimize_size=True, allow_mixed=True))
-    t, step = 0, round(1000 / fps)
+    t, step = 0, round(1000 / fps) * playback
     for f in frames:
         enc.encode_frame(webp.WebPPicture.from_pil(f), t, cfg)
         t += step
@@ -82,7 +85,7 @@ def main(only):
                 frames = [shot(name, vb, length * i / n) for i in range(n)]
                 if size != (W, H):
                     frames = [f.resize(size, Image.LANCZOS) for f in frames]
-                encode(frames, fps, quality, OUT / size_name / f'{key}.webp')
+                encode(frames, fps, quality, OUT / size_name / f'{key}.webp', PLAYBACK[size_name])
                 still(hero if size == (W, H) else hero.resize(size, Image.LANCZOS), OUT / size_name / f'{key}-still.webp')
             print(f'{key}: done')
         browser.close()

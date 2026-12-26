@@ -9,6 +9,7 @@ import Animated, {
   withSequence,
   withSpring,
   withTiming,
+  type CSSStyle,
 } from 'react-native-reanimated';
 import Svg, { Path, Rect } from 'react-native-svg';
 import { Glyph, type GlyphName } from '@/components/icons';
@@ -66,6 +67,8 @@ export function WorkoutGuide({ activity, title, testID }: WorkoutGuideProps) {
   const litStep = useLitStep(activity, followsLoop);
   const entrance = useEntrance(isReduceMotionEnabled);
   const steps = guide.steps ?? [];
+  const stepFade = isReduceMotionEnabled ? undefined : STEP_FADE;
+  const textFade = isReduceMotionEnabled ? undefined : TEXT_FADE;
   const isCues = steps.length > 0 && !workoutStepsFollowLoop(guide);
 
   return (
@@ -111,28 +114,34 @@ export function WorkoutGuide({ activity, title, testID }: WorkoutGuideProps) {
             {steps.map((step, index) => {
               const isLit = litStep.index === index;
               return (
-                <View
+                <Animated.View
                   key={step.text}
                   style={[
                     styles.step,
                     steps.length > 3 && styles.stepTight,
-                    isLit && { backgroundColor: withAlpha(tone, 0.12) },
+                    { backgroundColor: isLit ? withAlpha(tone, 0.12) : withAlpha(tone, 0) },
+                    stepFade,
                   ]}
                   testID={testID && `${testID}-step-${index}`}
                 >
-                  <View
+                  <Animated.View
                     style={[
                       styles.stepNumber,
                       isCues && styles.stepNumberCue,
                       isLit && { backgroundColor: tone, borderColor: tone },
+                      stepFade,
                     ]}
                   >
-                    <Text style={[styles.stepNumberText, isLit && { color: colors.surface }]}>
+                    <Animated.Text
+                      style={[styles.stepNumberText, isLit && { color: colors.surface }, textFade]}
+                    >
                       {index + 1}
-                    </Text>
-                  </View>
-                  <Text style={[styles.stepText, isLit && styles.stepTextLit]}>{step.text}</Text>
-                </View>
+                    </Animated.Text>
+                  </Animated.View>
+                  <Animated.Text style={[styles.stepText, isLit && styles.stepTextLit, textFade]}>
+                    {step.text}
+                  </Animated.Text>
+                </Animated.View>
               );
             })}
           </View>
@@ -152,6 +161,19 @@ export function WorkoutGuide({ activity, title, testID }: WorkoutGuideProps) {
  * The step lit on the loop's current frame. Starts counting when the clip loads,
  * so the light lines up with frame 0. Off for holds, walks and Reduce Motion.
  */
+/** A lit step fades in and out rather than snapping. */
+const STEP_FADE_MS = 280;
+const STEP_FADE: CSSStyle = {
+  transitionProperty: ['backgroundColor', 'borderColor'],
+  transitionDuration: `${STEP_FADE_MS}ms`,
+  transitionTimingFunction: 'ease-in-out',
+};
+const TEXT_FADE: CSSStyle = {
+  transitionProperty: 'color',
+  transitionDuration: `${STEP_FADE_MS}ms`,
+  transitionTimingFunction: 'ease-in-out',
+};
+
 function useLitStep(activity: GoatActivity, isOn: boolean) {
   const guide = WORKOUT_GUIDE[activity];
   const [startedAt, setStartedAt] = useState<number | null>(null);

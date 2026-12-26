@@ -1,3 +1,4 @@
+import { StyleSheet } from 'react-native';
 import { act, render, screen, within } from '@testing-library/react-native';
 import { Image } from 'expo-image';
 import { GOAT_FRAME_MS } from './goat-activity';
@@ -8,14 +9,15 @@ const { useReduceMotion } = jest.requireMock('@/lib/use-reduce-motion') as {
   useReduceMotion: jest.Mock;
 };
 
+/** A step is lit when its row has a visible tint (unlit rows fade to transparent). */
 function litSteps(count: number) {
   return Array.from({ length: count }, (_, index) => screen.getByTestId(`guide-step-${index}`)).map(
-    (step) =>
-      Array.isArray(step.props.style)
-        ? step.props.style.some(
-            (s: unknown) => s && typeof s === 'object' && 'backgroundColor' in s,
-          )
-        : false,
+    (step) => {
+      const flat = StyleSheet.flatten(step.props.style) as { backgroundColor?: string } | undefined;
+      const color = flat?.backgroundColor;
+      const transparent = typeof color === 'string' && color.length === 9 && color.endsWith('00');
+      return typeof color === 'string' && !transparent;
+    },
   );
 }
 
