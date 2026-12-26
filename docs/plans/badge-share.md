@@ -58,7 +58,7 @@ Both images use the badge with a thick white edge, like a die-cut sticker.
 |                              | Tall                               | Chat                                    |
 | ---------------------------- | ---------------------------------- | --------------------------------------- |
 | Background                   | `#0B1220`                          | `#0B1220`                               |
-| Card (436 x 626), left / top | 52 / 98                            | 52 / 26, scaled 0.8 from its top centre |
+| Card (436 x 626), left / top | 52 / 98                            | 37 / 26, scaled 0.8 from its top centre |
 | Tilt                         | -3.5deg                            | -3.5deg                                 |
 | "Think you can beat that?"   | top 756, 26 / 32 semibold, centred | top 552, 25 / 32                        |
 | Wordmark, 28 tall, centred   | top 800                            | top 594                                 |
