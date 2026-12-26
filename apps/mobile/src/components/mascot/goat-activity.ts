@@ -227,8 +227,11 @@ export const WORKOUT_GUIDE: Record<GoatActivity, WorkoutGuideEntry> = {
   },
 };
 
-/** How long each baked loop frame lasts. */
-export const GOAT_FRAME_MS = 67;
+/**
+ * How long each frame of the workout sheet's loop lasts. The sheet plays at
+ * half the baked 15 fps so each lit step stays on long enough to read.
+ */
+export const GOAT_FRAME_MS = 134;
 
 /** The step lit on a loop frame, or null when none is (a hold, a walk, a gap in the ranges). */
 export function workoutStepAt(entry: WorkoutGuideEntry, frame: number): number | null {
