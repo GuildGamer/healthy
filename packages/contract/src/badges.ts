@@ -749,6 +749,11 @@ export const badgesDetailOutputSchema = z.object({
   badge: badgeDefinitionSchema,
   ladder: z.array(badgeLadderLevelSchema),
   rarity: badgeRaritySchema.nullable(),
+  /**
+   * Rarity of the next ladder level. Optional so an app talking to an older
+   * API still works; missing is treated as null.
+   */
+  nextRarity: badgeRaritySchema.nullable().optional(),
   best: z.number().int().nonnegative().nullable(),
   remaining: z.number().int().nonnegative().nullable(),
   proof: badgeProofSchema.nullable(),
