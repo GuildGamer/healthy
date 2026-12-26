@@ -109,8 +109,8 @@
   --color-border: #e6e9ee;
   --color-text: #0b1220;
   --color-muted: #626c7c;
-  --color-accent: #0c7e52;
-  --color-accent-pressed: #0b714a;
+  --color-accent: #0fa36b;
+  --color-accent-pressed: #0c8a5a;
   --color-accent-surface: #e3f5ec;
   --color-accent-container: #d5f0e3;
   --color-accent-container-pressed: #c2e8d6;
@@ -142,7 +142,7 @@
   --deck-track: #e6e9ee;
   --deck-shadow: rgba(11, 18, 32, 0.08);
   --tone-blood-pressure: #d9502f;
-  --tone-walk: #0c7e52;
+  --tone-walk: #0fa36b;
   --tone-water: #2f6fe0;
   --tone-strength: #6b4fd8;
   --tone-gym: #c2387f;
@@ -157,8 +157,8 @@
     --color-border: #e6e9ee;
     --color-text: #0b1220;
     --color-muted: #626c7c;
-    --color-accent: #0c7e52;
-    --color-accent-pressed: #0b714a;
+    --color-accent: #0fa36b;
+    --color-accent-pressed: #0c8a5a;
     --color-accent-surface: #e3f5ec;
     --color-accent-container: #d5f0e3;
     --color-accent-container-pressed: #c2e8d6;
@@ -190,7 +190,7 @@
     --deck-track: #e6e9ee;
     --deck-shadow: rgba(11, 18, 32, 0.08);
     --tone-blood-pressure: #d9502f;
-    --tone-walk: #0c7e52;
+    --tone-walk: #0fa36b;
     --tone-water: #2f6fe0;
     --tone-strength: #6b4fd8;
     --tone-gym: #c2387f;

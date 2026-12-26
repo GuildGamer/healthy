@@ -88,8 +88,8 @@ export const lightColors: BrandColors = {
   text: '#0B1220',
   muted: '#626C7C',
   /** Deep enough to pass 4.5:1 as text on white and on the page. */
-  accent: '#0C7E52',
-  accentPressed: '#0B714A',
+  accent: '#0FA36B',
+  accentPressed: '#0C8A5A',
   accentSurface: '#E3F5EC',
   accentContainer: '#D5F0E3',
   accentContainerPressed: '#C2E8D6',
@@ -212,7 +212,7 @@ export const lightDeckCards: DeckCardColors = {
   shadow: 'rgba(11, 18, 32, 0.08)',
   tones: {
     bloodPressure: '#D9502F',
-    walk: '#0C7E52',
+    walk: '#0FA36B',
     water: '#2F6FE0',
     strength: '#6B4FD8',
     gym: '#C2387F',
