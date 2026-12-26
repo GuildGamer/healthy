@@ -3,6 +3,7 @@ import { Redirect, useLocalSearchParams } from 'expo-router';
 import { ScreenLoader } from '@/components/feedback';
 import { BadgeShareScreen } from '@/components/badges/BadgeShareScreen';
 import type { BadgeLevel } from '@/components/badges';
+import { parseBadgeShareMoment } from '@/components/badges/badge-share-content';
 import { useSession } from '@/lib/auth-client';
 
 export default function BadgeShareRoute() {
@@ -11,6 +12,7 @@ export default function BadgeShareRoute() {
     badgeId?: string;
     level?: string;
     contestMetric?: string;
+    moment?: string;
   }>();
 
   if (isPending) {
@@ -29,6 +31,7 @@ export default function BadgeShareRoute() {
     <BadgeShareScreen
       contestMetric={parseContestMetric(params.contestMetric)}
       level={parseLevel(params.level)}
+      moment={parseBadgeShareMoment(params.moment)}
       badgeId={params.badgeId}
     />
   );

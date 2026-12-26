@@ -135,6 +135,7 @@ export function BadgeAnnouncementScreen() {
             params: {
               badgeId: event.badgeId,
               level: String(event.level),
+              moment: 'unlock',
               ...(contestMetric ? { contestMetric } : {}),
             },
           } as unknown as Href)

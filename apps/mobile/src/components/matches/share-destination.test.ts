@@ -238,6 +238,72 @@ describe('openShareDestination', () => {
     );
   });
 
+  it('sends the tall twin to Instagram and Status when it is present', async () => {
+    shareToInstagramStoriesMock.mockResolvedValue(true);
+
+    await openShareDestination('instagram', {
+      caption: 'Push-up power · Beatset',
+      artifact: {
+        kind: 'image',
+        posterUri: 'file:///tmp/chat.png',
+        storyPosterUri: 'file:///tmp/tall.png',
+      },
+    });
+    expect(shareToInstagramStoriesMock).toHaveBeenCalledWith({
+      appId: '1234567890',
+      backgroundImageUri: 'file:///tmp/tall.png',
+    });
+
+    shareToInstagramStoriesMock.mockResolvedValue(false);
+    await openShareDestination('status', {
+      caption: 'Push-up power · Beatset',
+      artifact: {
+        kind: 'image',
+        posterUri: 'file:///tmp/chat.png',
+        storyPosterUri: 'file:///tmp/tall.png',
+      },
+    });
+    expect(shareAsync).toHaveBeenCalledWith(
+      'file:///tmp/tall.png',
+      expect.objectContaining({ mimeType: 'image/png' }),
+    );
+  });
+
+  it('keeps the chat image for WhatsApp, Messages, X and More', async () => {
+    for (const destination of ['whatsapp', 'messages', 'x', 'overflow'] as const) {
+      jest.clearAllMocks();
+      isAvailableAsync.mockResolvedValue(true);
+      shareToWhatsAppMock.mockResolvedValue(false);
+      await openShareDestination(destination, {
+        caption: 'Push-up power · Beatset',
+        artifact: {
+          kind: 'image',
+          posterUri: 'file:///tmp/chat.png',
+          storyPosterUri: 'file:///tmp/tall.png',
+        },
+      });
+
+      expect(shareAsync).toHaveBeenCalledWith(
+        'file:///tmp/chat.png',
+        expect.objectContaining({ mimeType: 'image/png' }),
+      );
+    }
+  });
+
+  it('falls back to the chat image when the tall twin is missing', async () => {
+    shareToInstagramStoriesMock.mockResolvedValue(true);
+
+    await openShareDestination('instagram', {
+      caption: 'Push-up power · Beatset',
+      artifact: { kind: 'image', posterUri: 'file:///tmp/chat.png' },
+    });
+
+    expect(shareToInstagramStoriesMock).toHaveBeenCalledWith({
+      appId: '1234567890',
+      backgroundImageUri: 'file:///tmp/chat.png',
+    });
+  });
+
   it('shares the poster image for More', async () => {
     await openShareDestination('overflow', {
       caption: 'I did 40.',

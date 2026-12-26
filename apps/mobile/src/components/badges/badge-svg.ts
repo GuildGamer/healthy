@@ -15,6 +15,16 @@ export const BADGE_ASPECT = 100 / 106;
 
 export const BADGE_VIEW_BOX = '0 -2 100 106';
 
+/** Extra margin on every side so the sticker's white edge stays inside the box. */
+export const BADGE_STICKER_GROW = 9.3;
+
+export const BADGE_STICKER_VIEW_BOX = `${-BADGE_STICKER_GROW} ${-2 - BADGE_STICKER_GROW} ${100 + BADGE_STICKER_GROW * 2} ${106 + BADGE_STICKER_GROW * 2}`;
+
+export const BADGE_STICKER_ASPECT =
+  (100 + BADGE_STICKER_GROW * 2) / (106 + BADGE_STICKER_GROW * 2);
+
+const BADGE_STICKER_STROKE = 21;
+
 /** Face colour for each group. */
 export const BADGE_GROUP_FACE: Readonly<Record<BadgeGroup, string>> = {
   strength: '#8C6BFF',
@@ -55,13 +65,26 @@ export interface BadgeDrawing {
   number: string;
   /** Unique per instance, letters and digits only. */
   uid: string;
+  /**
+   * Die-cut white edge for share images. Other drawings stay unchanged.
+   * Sticker badges never print a number, the ground ellipse, or the shine.
+   */
+  sticker?: boolean;
 }
 
 export function badgeArtFor(id: string, group: BadgeGroup): string | null {
   return BADGE_ART_SVG[id] ?? (group === 'limited' ? BADGE_ART_SVG[LIMITED_FALLBACK_ART] : null) ?? null;
 }
 
-export function badgeSvg({ id, group, state, level, number, uid }: BadgeDrawing): string {
+export function badgeSvg({
+  id,
+  group,
+  state,
+  level,
+  number,
+  uid,
+  sticker = false,
+}: BadgeDrawing): string {
   const face = FACE_OVERRIDE[id] ?? BADGE_GROUP_FACE[group];
   const earned = state === 'earned';
   const hidden = state === 'hidden';
@@ -73,12 +96,13 @@ export function badgeSvg({ id, group, state, level, number, uid }: BadgeDrawing)
         : ([lighten(face, 0.5), face, darken(face, 0.72), darken(face, 0.5)] as const)
       : LOCKED_RIM;
   const faceStops = hidden ? HIDDEN_FACE : earned ? [lighten(face, 0.62), darken(face, 0.8)] : LOCKED_FACE;
-  const hasNumber = number.length > 0 && !hidden;
+  const hasNumber = !sticker && number.length > 0 && !hidden;
   const r = `r${uid}`;
   const f = `f${uid}`;
   const t = `t${uid}`;
   const c = `c${uid}`;
   const s = `s${uid}`;
+  const viewBox = sticker ? BADGE_STICKER_VIEW_BOX : BADGE_VIEW_BOX;
 
   const art = hidden ? hiddenMark() : artLayer(id, group, uid, earned);
   const plate = hasNumber ? numberPlate(number, earned ? '#FFFFFF' : '#F6F8FA', earned ? darken(face, 0.42) : '#8A93A0') : '';
@@ -87,16 +111,22 @@ export function badgeSvg({ id, group, state, level, number, uid }: BadgeDrawing)
     const a1 = ((i + 0.5) / 12) * Math.PI * 2;
     return `<path d="M50 44L${fx(50 + 70 * Math.cos(a0))} ${fx(44 + 70 * Math.sin(a0))}L${fx(50 + 70 * Math.cos(a1))} ${fx(44 + 70 * Math.sin(a1))}Z" fill="#fff"/>`;
   }).join('');
+  const ground = sticker
+    ? ''
+    : `<radialGradient id="${s}" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#000" stop-opacity="0.3"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>`;
+  const ellipse = sticker ? '' : `<ellipse cx="50" cy="100" rx="34" ry="4" fill="url(#${s})"/>`;
+  const edge = sticker ? stickerEdge() : '';
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${BADGE_VIEW_BOX}">
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}">
 <defs>
 <linearGradient id="${r}" x1="0" y1="0" x2="0.3" y2="1"><stop offset="0" stop-color="${rim[0]}"/><stop offset="0.45" stop-color="${rim[1]}"/><stop offset="1" stop-color="${rim[2]}"/></linearGradient>
 <radialGradient id="${f}" cx="0.5" cy="0.38" r="0.7"><stop offset="0" stop-color="${faceStops[0]}"/><stop offset="1" stop-color="${faceStops[1]}"/></radialGradient>
-<radialGradient id="${s}" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#000" stop-opacity="0.3"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+${ground}
 <clipPath id="${t}"><rect x="0" y="-4" width="100" height="40"/></clipPath>
 <clipPath id="${c}"><polygon points="${hex(33)}"/></clipPath>
 </defs>
-<ellipse cx="50" cy="100" rx="34" ry="4" fill="url(#${s})"/>
+${ellipse}
+${edge}
 <polygon points="${hex(41, 50, 55)}" fill="${rim[3]}" stroke="${rim[3]}" stroke-width="10" stroke-linejoin="round"/>
 <polygon points="${hex(41)}" fill="url(#${r})" stroke="url(#${r})" stroke-width="10" stroke-linejoin="round"/>
 <g clip-path="url(#${t})"><polygon points="${hex(45.5)}" fill="none" stroke="#fff" stroke-width="1.4" stroke-linejoin="round" opacity="${earned ? 0.35 : 0.5}"/></g>
@@ -107,6 +137,15 @@ export function badgeSvg({ id, group, state, level, number, uid }: BadgeDrawing)
 <g transform="translate(50 ${hasNumber ? 42.5 : 49}) scale(${hasNumber ? 0.86 : 0.93}) translate(-50 -50)">${art}</g>
 ${plate}
 </svg>`;
+}
+
+/** White die-cut outline used for sticker drop-shadow copies. */
+export function badgeStickerSilhouetteSvg(): string {
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${BADGE_STICKER_VIEW_BOX}">${stickerEdge()}</svg>`;
+}
+
+function stickerEdge(): string {
+  return `<polygon points="${hex(41, 50, 55)}" fill="#fff" stroke="#fff" stroke-width="${BADGE_STICKER_STROKE}" stroke-linejoin="round"/><polygon points="${hex(41)}" fill="#fff" stroke="#fff" stroke-width="${BADGE_STICKER_STROKE}" stroke-linejoin="round"/>`;
 }
 
 /** The face's outline, for clipping the shine. */

@@ -15,6 +15,7 @@ type SharePosterTextProps = {
   plainStyle?: StyleProp<TextStyle>;
   numberOfLines?: number;
   adjustsFontSizeToFit?: boolean;
+  minimumFontScale?: number;
   testID?: string;
   /** For measuring the hero numeral (the share goat stands on it). */
   onLayout?: (event: LayoutChangeEvent) => void;
@@ -31,6 +32,7 @@ export function SharePosterText({
   plainStyle,
   numberOfLines,
   adjustsFontSizeToFit,
+  minimumFontScale,
   testID,
   onLayout,
   onTextLayout,
@@ -46,6 +48,7 @@ export function SharePosterText({
     return (
       <Text
         adjustsFontSizeToFit={adjustsFontSizeToFit}
+        minimumFontScale={minimumFontScale}
         numberOfLines={numberOfLines}
         onLayout={onLayout}
         onTextLayout={onTextLayout}
@@ -60,6 +63,7 @@ export function SharePosterText({
   return (
     <Text
       adjustsFontSizeToFit={adjustsFontSizeToFit}
+      minimumFontScale={minimumFontScale}
       numberOfLines={numberOfLines}
       onLayout={onLayout}
       onTextLayout={onTextLayout}

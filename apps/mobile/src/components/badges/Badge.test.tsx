@@ -135,6 +135,34 @@ describe('badge drawing', () => {
     expect(BADGE_GROUP_FACE.contests).toBe('#2F7CF6');
     expect(xml).toContain('#2F7CF6');
   });
+
+  it('draws a sticker edge only when asked, with no number or ground', () => {
+    const plain = badgeSvg({
+      id: 'pushup_power',
+      group: 'strength',
+      state: 'earned',
+      level: 2,
+      number: '75',
+      uid: 'plain',
+    });
+    const sticker = badgeSvg({
+      id: 'pushup_power',
+      group: 'strength',
+      state: 'earned',
+      level: 2,
+      number: '75',
+      uid: 'sticker',
+      sticker: true,
+    });
+
+    expect(plain).toContain('viewBox="0 -2 100 106"');
+    expect(plain).toContain('>75</text>');
+    expect(plain).toContain('cy="100"');
+    expect(sticker).toContain('viewBox="-9.3 -11.3 118.6 124.6"');
+    expect(sticker).toContain('stroke-width="21"');
+    expect(sticker).not.toContain('>75</text>');
+    expect(sticker).not.toContain('cy="100"');
+  });
 });
 
 describe('badge number', () => {

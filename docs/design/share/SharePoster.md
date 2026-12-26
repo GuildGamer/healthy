@@ -12,6 +12,8 @@ Every exported image is a little scene, built from the creative direction: one a
 | **Honor** (`HonorShareCard`) | The honor **is a sticker**: the hero of the card, about 180 wide, tilted like it was just stuck on. | the honor's name in Archivo Black, then name and proof |
 | **Invite preview** | Square, full-bleed walk green. The goat gives a cocky thumbs-up from the bottom-right, bleeding off the bottom edge. | "Nurul did 40 push-ups." · **"Think you can beat that?"** in `accent` |
 | **Gym photo** (`GymPhotoShareCard`) | Unchanged: the photo is the card (see Photography). It may carry the earned sticker in a corner; no goat over a person. | |
+| **Badge unlock** (`BadgeUnlockShare`) | Full-bleed group colour, 18 flat rays, four white sparkles, and the badge as a tilted die-cut sticker. Gold level turns the whole image gold. Tall 9:16 for Instagram and Status; chat 4:5 everywhere else. | badge name in Archivo Black, then the unlock or share line, then the wordmark |
+| **Badge card** (`BadgeCardShare`) | Night page, a tilted collectible card with a metal frame, the group's panel and bands, the sticker badge, and three stats at most. Same two sizes as the unlock. | the share line, then `Best` / `Won`, `Earned`, `Owner`, then **"Think you can beat that?"** |
 
 **Rules**
 

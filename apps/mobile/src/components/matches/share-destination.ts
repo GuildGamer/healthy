@@ -27,8 +27,10 @@ export type ShareArtifact =
     }
   | {
       kind: 'image';
-      /** Deck poster PNG on disk. */
+      /** Deck poster PNG on disk. Chat / 4:5 when a tall twin is also present. */
       posterUri: string;
+      /** 9:16 twin for Instagram and Status. Other screens leave this unset. */
+      storyPosterUri?: string | null;
     }
   | {
       kind: 'link';
@@ -64,12 +66,13 @@ export async function openShareDestination(
   }
 
   if (payload.artifact.kind === 'image') {
+    const fileUri = imageUriForDestination(destination, payload.artifact);
     await openFileDestination({
       destination,
-      fileUri: payload.artifact.posterUri,
+      fileUri,
       mimeType: 'image/png',
       caption,
-      imageUri: payload.artifact.posterUri,
+      imageUri: fileUri,
     });
     return;
   }
@@ -91,6 +94,19 @@ export async function openShareDestination(
     caption,
     videoUri: fileUri,
   });
+}
+
+/** Instagram and Status take the tall twin when it exists; everyone else keeps the chat image. */
+export function imageUriForDestination(
+  destination: ShareDestinationId,
+  artifact: { posterUri: string; storyPosterUri?: string | null },
+): string {
+  const storyUri = artifact.storyPosterUri?.trim() || null;
+  if (storyUri && (destination === 'instagram' || destination === 'status')) {
+    return storyUri;
+  }
+
+  return artifact.posterUri;
 }
 
 function buildCaption(payload: SharePayload): string {

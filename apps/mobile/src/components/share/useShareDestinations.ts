@@ -19,6 +19,7 @@ type UseShareDestinationsOptions = {
       artifact: Exclude<SharePayload['artifact'], { kind: 'image' }> | {
         kind: 'image';
         posterUri?: string | null;
+        storyPosterUri?: string | null;
       };
     };
   /**
@@ -130,5 +131,8 @@ async function resolveArtifact(
   if (!posterUri) {
     return null;
   }
-  return { kind: 'image', posterUri };
+  const storyPosterUri = artifact.storyPosterUri?.trim() || null;
+  return storyPosterUri
+    ? { kind: 'image', posterUri, storyPosterUri }
+    : { kind: 'image', posterUri };
 }

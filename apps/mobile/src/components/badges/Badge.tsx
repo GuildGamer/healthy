@@ -2,7 +2,7 @@ import { useId, useMemo } from 'react';
 import { View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import { badgeNumber } from './badge-number';
-import { BADGE_ASPECT, badgeSvg } from './badge-svg';
+import { BADGE_ASPECT, BADGE_STICKER_ASPECT, badgeSvg } from './badge-svg';
 import { BadgeShine } from './BadgeShine';
 import type { BadgeLevel, BadgeState, BadgeVisual } from './types';
 
@@ -16,6 +16,8 @@ interface BadgeProps {
   count?: number;
   /** White band sweeping the face. Off under Reduce Motion. */
   shine?: boolean;
+  /** Thick white die-cut edge. Share images only. */
+  sticker?: boolean;
   accessibilityLabel?: string;
   testID?: string;
 }
@@ -31,16 +33,17 @@ export function Badge({
   size,
   count,
   shine = false,
+  sticker = false,
   accessibilityLabel,
   testID,
 }: BadgeProps) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
-  const number = badgeNumber(badge, level, state, count);
+  const number = sticker ? '' : badgeNumber(badge, level, state, count);
   const xml = useMemo(
-    () => badgeSvg({ id: badge.id, group: badge.group, state, level, number, uid }),
-    [badge.id, badge.group, state, level, number, uid],
+    () => badgeSvg({ id: badge.id, group: badge.group, state, level, number, uid, sticker }),
+    [badge.id, badge.group, state, level, number, uid, sticker],
   );
-  const height = size / BADGE_ASPECT;
+  const height = size / (sticker ? BADGE_STICKER_ASPECT : BADGE_ASPECT);
 
   return (
     <View
@@ -50,7 +53,7 @@ export function Badge({
       testID={testID}
     >
       <SvgXml height={height} testID={testID ? `${testID}-art` : undefined} width={size} xml={xml} />
-      {shine && state === 'earned' ? <BadgeShine size={size} /> : null}
+      {shine && !sticker && state === 'earned' ? <BadgeShine size={size} /> : null}
     </View>
   );
 }
