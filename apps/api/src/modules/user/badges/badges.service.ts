@@ -3,6 +3,7 @@ import { ORPCError } from '@orpc/server';
 import {
   badgeDefinitionById,
   type BadgeAwardSourceKind,
+  type BadgeKind,
   type BadgePendingEvent,
   type BadgesBookOutput,
   type BadgesDetailOutput,
@@ -90,11 +91,19 @@ export class BadgesService {
     }
 
     const latest = events[events.length - 1] ?? null;
-    const [stat, proofSource] = await Promise.all([
+    const heldLevel = award?.level ?? 0;
+    const nextLevel = nextLadderStatLevel(badge.kind, badge.levels !== null, heldLevel);
+    const [stat, nextStat, proofSource] = await Promise.all([
       this.prisma.badgeStat.findUnique({
-        where: { badgeId_level: { badgeId, level: award?.level ?? 0 } },
+        where: { badgeId_level: { badgeId, level: heldLevel } },
         select: { holders: true, activeMembers: true },
       }),
+      nextLevel === null
+        ? Promise.resolve(null)
+        : this.prisma.badgeStat.findUnique({
+            where: { badgeId_level: { badgeId, level: nextLevel } },
+            select: { holders: true, activeMembers: true },
+          }),
       latest ? this.proofSourceFor(user.id, latest, badge.metric) : Promise.resolve(null),
     ]);
 
@@ -103,6 +112,7 @@ export class BadgesService {
       award,
       events,
       rarity: rarityFromStat(stat),
+      nextRarity: rarityFromStat(nextStat),
       facts,
       proofSource,
     });
@@ -406,6 +416,19 @@ function clampLevel(level: number): 0 | 1 | 2 | 3 {
   }
 
   return 0;
+}
+
+/** Next ladder stat row, or null when there is no next metal to climb. */
+function nextLadderStatLevel(
+  kind: BadgeKind,
+  hasLevels: boolean,
+  heldLevel: number,
+): number | null {
+  if (kind !== 'ladder' || !hasLevels || heldLevel >= 3) {
+    return null;
+  }
+
+  return heldLevel + 1;
 }
 
 /** Lower share is rarer. Events with no rarity yet sit after the ones that have it. */

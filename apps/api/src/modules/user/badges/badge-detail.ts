@@ -31,6 +31,7 @@ export function buildBadgeDetail(input: {
   award: DetailAward | null;
   events: readonly DetailEvent[];
   rarity: BadgeRarity | null;
+  nextRarity: BadgeRarity | null;
   facts: BookFacts;
   proofSource: ProofSource | null;
 }): BadgesDetailOutput {
@@ -41,6 +42,7 @@ export function buildBadgeDetail(input: {
     badge: input.badge,
     ladder: ladderFor(input.badge, input.events),
     rarity: input.rarity,
+    nextRarity: input.nextRarity,
     best: progress?.best ?? null,
     remaining: remainingFor(progress),
     proof: proofFor(input.proofSource, latestProofClip(input.events)),

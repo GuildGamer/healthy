@@ -17653,6 +17653,46 @@
                         }
                       ]
                     },
+                    "nextRarity": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "holders": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "activeMembers": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "share": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 1
+                            },
+                            "band": {
+                              "enum": [
+                                "common",
+                                "uncommon",
+                                "rare",
+                                "legendary"
+                              ],
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "holders",
+                            "activeMembers",
+                            "share",
+                            "band"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "best": {
                       "anyOf": [
                         {

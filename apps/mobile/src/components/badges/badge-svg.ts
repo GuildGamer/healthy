@@ -40,11 +40,18 @@ const FACE_OVERRIDE: Readonly<Record<string, string>> = {
 };
 
 /** Rim metals, light to deepest. */
-const METAL: Readonly<Record<1 | 2 | 3, readonly [string, string, string, string]>> = {
+export const METAL: Readonly<Record<1 | 2 | 3, readonly [string, string, string, string]>> = {
   1: ['#FFD0A6', '#D98A4B', '#9B5427', '#6E3716'],
   2: ['#FFFFFF', '#C9D1DC', '#8E99A8', '#5E6876'],
   3: ['#FFF0A8', '#FFC93C', '#E08A12', '#9C5A06'],
 };
+
+/** Next-metal stroke on the detail badge, in the badge's 100 x 106 box. */
+export const BADGE_PROGRESS_RADIUS = 41.9;
+export const BADGE_PROGRESS_STROKE = 8.4;
+export const BADGE_PROGRESS_CAP = 0.97;
+export const BADGE_PROGRESS_PERIMETER = 6 * BADGE_PROGRESS_RADIUS;
+export const BADGE_SPARKLE_TIP = 5.2;
 
 const LOCKED_RIM = ['#F1F4F7', '#D3D9E1', '#AEB6C2', '#8A93A0'] as const;
 const LOCKED_FACE = ['#E3E7EC', '#C4CBD4'] as const;
@@ -76,7 +83,60 @@ export function badgeArtFor(id: string, group: BadgeGroup): string | null {
   return BADGE_ART_SVG[id] ?? (group === 'limited' ? BADGE_ART_SVG[LIMITED_FALLBACK_ART] : null) ?? null;
 }
 
-export function badgeSvg({
+export function badgeSvg(drawing: BadgeDrawing): string {
+  return wrapSvg(`${badgeRimMarkup(drawing)}${badgeFaceMarkup(drawing)}`, drawing.sticker === true);
+}
+
+/** Rim, highlight, and shadow. The face, art, and number sit in `badgeFaceSvg`. */
+export function badgeRimSvg(drawing: BadgeDrawing): string {
+  return wrapSvg(badgeRimMarkup(drawing));
+}
+
+/** Face, art, and number, drawn above the progress stroke. */
+export function badgeFaceSvg(drawing: BadgeDrawing): string {
+  return wrapSvg(badgeFaceMarkup(drawing));
+}
+
+export function badgeProgressPath(): string {
+  return `M${hex(BADGE_PROGRESS_RADIUS).split(' ').join('L')}Z`;
+}
+
+export function nextMetalStops(level: BadgeLevel): readonly [string, string, string] {
+  const next = level >= 2 ? 3 : level === 1 ? 2 : 1;
+  const metal = METAL[next];
+  return [metal[0], metal[1], metal[2]];
+}
+
+function wrapSvg(body: string, sticker = false): string {
+  const viewBox = sticker ? BADGE_STICKER_VIEW_BOX : BADGE_VIEW_BOX;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}">${body}</svg>`;
+}
+
+function badgeRimMarkup({ id, group, state, level, uid, sticker = false }: BadgeDrawing): string {
+  const rim = rimStops(id, group, state, level);
+  const earned = state === 'earned';
+  const gradientId = `r${uid}`;
+  const shadowId = `s${uid}`;
+  const highlightId = `t${uid}`;
+  const ground = sticker
+    ? ''
+    : `<radialGradient id="${shadowId}" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#000" stop-opacity="0.3"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>`;
+  const ellipse = sticker ? '' : `<ellipse cx="50" cy="100" rx="34" ry="4" fill="url(#${shadowId})"/>`;
+  const edge = sticker ? stickerEdge() : '';
+
+  return `<defs>
+<linearGradient id="${gradientId}" x1="0" y1="0" x2="0.3" y2="1"><stop offset="0" stop-color="${rim[0]}"/><stop offset="0.45" stop-color="${rim[1]}"/><stop offset="1" stop-color="${rim[2]}"/></linearGradient>
+${ground}
+<clipPath id="${highlightId}"><rect x="0" y="-4" width="100" height="40"/></clipPath>
+</defs>
+${ellipse}
+${edge}
+<polygon points="${hex(41, 50, 55)}" fill="${rim[3]}" stroke="${rim[3]}" stroke-width="10" stroke-linejoin="round"/>
+<polygon points="${hex(41)}" fill="url(#${gradientId})" stroke="url(#${gradientId})" stroke-width="10" stroke-linejoin="round"/>
+<g clip-path="url(#${highlightId})"><polygon points="${hex(45.5)}" fill="none" stroke="#fff" stroke-width="1.4" stroke-linejoin="round" opacity="${earned ? 0.35 : 0.5}"/></g>`;
+}
+
+function badgeFaceMarkup({
   id,
   group,
   state,
@@ -88,55 +148,53 @@ export function badgeSvg({
   const face = FACE_OVERRIDE[id] ?? BADGE_GROUP_FACE[group];
   const earned = state === 'earned';
   const hidden = state === 'hidden';
-  const rim = hidden
-    ? HIDDEN_RIM
-    : earned
-      ? level > 0
-        ? METAL[level as 1 | 2 | 3]
-        : ([lighten(face, 0.5), face, darken(face, 0.72), darken(face, 0.5)] as const)
-      : LOCKED_RIM;
+  const rim = rimStops(id, group, state, level);
   const faceStops = hidden ? HIDDEN_FACE : earned ? [lighten(face, 0.62), darken(face, 0.8)] : LOCKED_FACE;
   const hasNumber = !sticker && number.length > 0 && !hidden;
-  const r = `r${uid}`;
-  const f = `f${uid}`;
-  const t = `t${uid}`;
-  const c = `c${uid}`;
-  const s = `s${uid}`;
-  const viewBox = sticker ? BADGE_STICKER_VIEW_BOX : BADGE_VIEW_BOX;
-
+  const faceId = `f${uid}`;
+  const clipId = `c${uid}`;
   const art = hidden ? hiddenMark() : artLayer(id, group, uid, earned);
-  const plate = hasNumber ? numberPlate(number, earned ? '#FFFFFF' : '#F6F8FA', earned ? darken(face, 0.42) : '#8A93A0') : '';
+  const plate = hasNumber
+    ? numberPlate(number, earned ? '#FFFFFF' : '#F6F8FA', earned ? darken(face, 0.42) : '#8A93A0')
+    : '';
   const rays = Array.from({ length: 12 }, (_, i) => {
     const a0 = (i / 12) * Math.PI * 2;
     const a1 = ((i + 0.5) / 12) * Math.PI * 2;
     return `<path d="M50 44L${fx(50 + 70 * Math.cos(a0))} ${fx(44 + 70 * Math.sin(a0))}L${fx(50 + 70 * Math.cos(a1))} ${fx(44 + 70 * Math.sin(a1))}Z" fill="#fff"/>`;
   }).join('');
-  const ground = sticker
-    ? ''
-    : `<radialGradient id="${s}" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#000" stop-opacity="0.3"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>`;
-  const ellipse = sticker ? '' : `<ellipse cx="50" cy="100" rx="34" ry="4" fill="url(#${s})"/>`;
-  const edge = sticker ? stickerEdge() : '';
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}">
-<defs>
-<linearGradient id="${r}" x1="0" y1="0" x2="0.3" y2="1"><stop offset="0" stop-color="${rim[0]}"/><stop offset="0.45" stop-color="${rim[1]}"/><stop offset="1" stop-color="${rim[2]}"/></linearGradient>
-<radialGradient id="${f}" cx="0.5" cy="0.38" r="0.7"><stop offset="0" stop-color="${faceStops[0]}"/><stop offset="1" stop-color="${faceStops[1]}"/></radialGradient>
-${ground}
-<clipPath id="${t}"><rect x="0" y="-4" width="100" height="40"/></clipPath>
-<clipPath id="${c}"><polygon points="${hex(33)}"/></clipPath>
+  return `<defs>
+<radialGradient id="${faceId}" cx="0.5" cy="0.38" r="0.7"><stop offset="0" stop-color="${faceStops[0]}"/><stop offset="1" stop-color="${faceStops[1]}"/></radialGradient>
+<clipPath id="${clipId}"><polygon points="${hex(33)}"/></clipPath>
 </defs>
-${ellipse}
-${edge}
-<polygon points="${hex(41, 50, 55)}" fill="${rim[3]}" stroke="${rim[3]}" stroke-width="10" stroke-linejoin="round"/>
-<polygon points="${hex(41)}" fill="url(#${r})" stroke="url(#${r})" stroke-width="10" stroke-linejoin="round"/>
-<g clip-path="url(#${t})"><polygon points="${hex(45.5)}" fill="none" stroke="#fff" stroke-width="1.4" stroke-linejoin="round" opacity="${earned ? 0.35 : 0.5}"/></g>
 <polygon points="${hex(33)}" fill="${rim[3]}" stroke="${rim[3]}" stroke-width="7" stroke-linejoin="round" transform="translate(0 -1.4)"/>
-<polygon points="${hex(33)}" fill="url(#${f})" stroke="url(#${f})" stroke-width="6" stroke-linejoin="round"/>
-<g clip-path="url(#${c})" opacity="${earned ? 0.07 : 0.05}">${rays}</g>
-<g clip-path="url(#${c})"><polygon points="${hex(33)}" fill="none" stroke="#000" stroke-width="3" stroke-linejoin="round" opacity="0.18" transform="translate(0 1.2)"/></g>
+<polygon points="${hex(33)}" fill="url(#${faceId})" stroke="url(#${faceId})" stroke-width="6" stroke-linejoin="round"/>
+<g clip-path="url(#${clipId})" opacity="${earned ? 0.07 : 0.05}">${rays}</g>
+<g clip-path="url(#${clipId})"><polygon points="${hex(33)}" fill="none" stroke="#000" stroke-width="3" stroke-linejoin="round" opacity="0.18" transform="translate(0 1.2)"/></g>
 <g transform="translate(50 ${hasNumber ? 42.5 : 49}) scale(${hasNumber ? 0.86 : 0.93}) translate(-50 -50)">${art}</g>
-${plate}
-</svg>`;
+${plate}`;
+}
+
+function rimStops(
+  id: string,
+  group: BadgeGroup,
+  state: BadgeState,
+  level: BadgeLevel,
+): readonly [string, string, string, string] {
+  if (state === 'hidden') {
+    return HIDDEN_RIM;
+  }
+
+  if (state !== 'earned') {
+    return LOCKED_RIM;
+  }
+
+  if (level > 0) {
+    return METAL[level as 1 | 2 | 3];
+  }
+
+  const face = FACE_OVERRIDE[id] ?? BADGE_GROUP_FACE[group];
+  return [lighten(face, 0.5), face, darken(face, 0.72), darken(face, 0.5)];
 }
 
 /** White die-cut outline used for sticker drop-shadow copies. */
