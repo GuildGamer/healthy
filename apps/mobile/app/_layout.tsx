@@ -7,6 +7,7 @@ import { hideAsync, preventAutoHideAsync, setOptions } from 'expo-splash-screen'
 import { useCallback, useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 import { NATIVE_SPLASH_FADE_MS, SplashScreen } from '@/components/auth';
+import { BADGE_SHEET_DAY } from '@/components/badges/constants';
 import {
   DECK_SHEET_SCREEN_OPTIONS,
   FULL_PHONE_SCREEN_OPTIONS,
@@ -138,7 +139,7 @@ export default function RootLayout() {
 }
 
 function RootStack() {
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
   useQueryCacheOwnerGuard();
 
   return (
@@ -296,6 +297,13 @@ function RootStack() {
           sheetCornerRadius: 30,
           sheetGrabberVisible: true,
           title: 'Badge',
+          // iOS form sheets size this content to its children unless it is
+          // pinned to the bottom of the sheet. Without that, the buttons
+          // stay under the copy and the rest of the sheet shows through.
+          contentStyle: {
+            bottom: 0,
+            backgroundColor: scheme === 'light' ? BADGE_SHEET_DAY.background : colors.background,
+          },
         }}
       />
       <Stack.Screen

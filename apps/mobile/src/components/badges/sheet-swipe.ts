@@ -29,7 +29,7 @@ export function sheetBadgePose(distance: number, reduceMotion: boolean): SheetBa
   'worklet';
 
   if (reduceMotion) {
-    const centred = distance === 0;
+    const centred = Math.abs(distance) < 0.5;
     return {
       translateX: 0,
       translateY: 0,
@@ -50,17 +50,31 @@ export function sheetBadgePose(distance: number, reduceMotion: boolean): SheetBa
   };
 }
 
-/** Distance from the middle while the finger has moved `dragX` points. */
-export function sheetDistance(index: number, centre: number, dragX: number): number {
+/** Where the row rests with this badge in the middle, in points. */
+export function sheetRestOffset(index: number): number {
   'worklet';
 
-  return index - centre + dragX / SHEET_STEP;
+  return index * SHEET_STEP;
 }
 
-export function sheetVisibleIndexes(centre: number, count: number, dragX: number): number[] {
+/** Distance of a badge from the middle, in badges, for a row scrolled to `offset`. */
+export function sheetDistance(index: number, offset: number): number {
+  'worklet';
+
+  return index - offset / SHEET_STEP;
+}
+
+/** How present the next metal is: full in the middle, gone before a badge is a neighbour. */
+export function sheetMetalOpacity(distance: number): number {
+  'worklet';
+
+  return Math.max(0, 1 - Math.abs(distance) / 0.8);
+}
+
+export function sheetVisibleIndexes(centre: number, count: number): number[] {
   const indexes: number[] = [];
   for (let index = 0; index < count; index += 1) {
-    if (Math.abs(sheetDistance(index, centre, dragX)) <= SHEET_DRAW_WINDOW) {
+    if (Math.abs(index - centre) <= SHEET_DRAW_WINDOW) {
       indexes.push(index);
     }
   }

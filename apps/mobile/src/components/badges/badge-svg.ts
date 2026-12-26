@@ -23,6 +23,12 @@ export const BADGE_STICKER_VIEW_BOX = `${-BADGE_STICKER_GROW} ${-2 - BADGE_STICK
 export const BADGE_STICKER_ASPECT =
   (100 + BADGE_STICKER_GROW * 2) / (106 + BADGE_STICKER_GROW * 2);
 
+/** Room around the sticker so the soft drop shadow is not clipped. */
+export const BADGE_STICKER_SHADOW_PAD = 18;
+export const BADGE_STICKER_SHADOW_TAIL = 14;
+
+export const BADGE_STICKER_SHADOW_VIEW_BOX = `${-BADGE_STICKER_GROW - BADGE_STICKER_SHADOW_PAD} ${-2 - BADGE_STICKER_GROW - BADGE_STICKER_SHADOW_PAD} ${100 + (BADGE_STICKER_GROW + BADGE_STICKER_SHADOW_PAD) * 2} ${106 + (BADGE_STICKER_GROW + BADGE_STICKER_SHADOW_PAD) * 2 + BADGE_STICKER_SHADOW_TAIL}`;
+
 const BADGE_STICKER_STROKE = 21;
 
 /** Face colour for each group. */
@@ -46,12 +52,8 @@ export const METAL: Readonly<Record<1 | 2 | 3, readonly [string, string, string,
   3: ['#FFF0A8', '#FFC93C', '#E08A12', '#9C5A06'],
 };
 
-/** Next-metal stroke on the detail badge, in the badge's 100 x 106 box. */
-export const BADGE_PROGRESS_RADIUS = 41.9;
-export const BADGE_PROGRESS_STROKE = 8.4;
+/** The most of the rim the next metal may cover before the level is earned. */
 export const BADGE_PROGRESS_CAP = 0.97;
-export const BADGE_PROGRESS_PERIMETER = 6 * BADGE_PROGRESS_RADIUS;
-export const BADGE_SPARKLE_TIP = 5.2;
 
 const LOCKED_RIM = ['#F1F4F7', '#D3D9E1', '#AEB6C2', '#8A93A0'] as const;
 const LOCKED_FACE = ['#E3E7EC', '#C4CBD4'] as const;
@@ -87,24 +89,24 @@ export function badgeSvg(drawing: BadgeDrawing): string {
   return wrapSvg(`${badgeRimMarkup(drawing)}${badgeFaceMarkup(drawing)}`, drawing.sticker === true);
 }
 
-/** Rim, highlight, and shadow. The face, art, and number sit in `badgeFaceSvg`. */
+/** Ground shadow, rim, highlight, and the lip around the face: all the metal. */
 export function badgeRimSvg(drawing: BadgeDrawing): string {
-  return wrapSvg(badgeRimMarkup(drawing));
+  return wrapSvg(`${badgeRimMarkup(drawing)}${lipMarkup(drawing)}`);
 }
 
-/** Face, art, and number, drawn above the progress stroke. */
+/** Face and art, drawn above the next metal. */
 export function badgeFaceSvg(drawing: BadgeDrawing): string {
-  return wrapSvg(badgeFaceMarkup(drawing));
+  return wrapSvg(badgeFaceMarkup(drawing, { hasLip: false, hasPlate: false }));
 }
 
-export function badgeProgressPath(): string {
-  return `M${hex(BADGE_PROGRESS_RADIUS).split(' ').join('L')}Z`;
+/** The number alone, so light on the rim passes behind it. */
+export function badgeNumberSvg(drawing: BadgeDrawing): string {
+  return wrapSvg(plateMarkup(drawing));
 }
 
-export function nextMetalStops(level: BadgeLevel): readonly [string, string, string] {
-  const next = level >= 2 ? 3 : level === 1 ? 2 : 1;
-  const metal = METAL[next];
-  return [metal[0], metal[1], metal[2]];
+/** The level the rim is turning into. */
+export function nextMetalLevel(level: BadgeLevel): 1 | 2 | 3 {
+  return level >= 2 ? 3 : level === 1 ? 2 : 1;
 }
 
 function wrapSvg(body: string, sticker = false): string {
@@ -136,27 +138,44 @@ ${edge}
 <g clip-path="url(#${highlightId})"><polygon points="${hex(45.5)}" fill="none" stroke="#fff" stroke-width="1.4" stroke-linejoin="round" opacity="${earned ? 0.35 : 0.5}"/></g>`;
 }
 
-function badgeFaceMarkup({
-  id,
-  group,
-  state,
-  level,
-  number,
-  uid,
-  sticker = false,
-}: BadgeDrawing): string {
+/** The dark step between the rim and the face. */
+function lipMarkup({ id, group, state, level }: BadgeDrawing): string {
+  const lip = rimStops(id, group, state, level)[3];
+  return `<polygon points="${hex(33)}" fill="${lip}" stroke="${lip}" stroke-width="7" stroke-linejoin="round" transform="translate(0 -1.4)"/>`;
+}
+
+function hasPlateNumber({ state, number, sticker = false }: BadgeDrawing): boolean {
+  return !sticker && number.length > 0 && state !== 'hidden';
+}
+
+function plateMarkup(drawing: BadgeDrawing): string {
+  if (!hasPlateNumber(drawing)) {
+    return '';
+  }
+
+  const face = FACE_OVERRIDE[drawing.id] ?? BADGE_GROUP_FACE[drawing.group];
+  const earned = drawing.state === 'earned';
+  return numberPlate(
+    drawing.number,
+    earned ? '#FFFFFF' : '#F6F8FA',
+    earned ? darken(face, 0.42) : '#8A93A0',
+  );
+}
+
+function badgeFaceMarkup(
+  drawing: BadgeDrawing,
+  { hasLip, hasPlate }: { hasLip: boolean; hasPlate: boolean } = { hasLip: true, hasPlate: true },
+): string {
+  const { id, group, state, uid } = drawing;
   const face = FACE_OVERRIDE[id] ?? BADGE_GROUP_FACE[group];
   const earned = state === 'earned';
   const hidden = state === 'hidden';
-  const rim = rimStops(id, group, state, level);
   const faceStops = hidden ? HIDDEN_FACE : earned ? [lighten(face, 0.62), darken(face, 0.8)] : LOCKED_FACE;
-  const hasNumber = !sticker && number.length > 0 && !hidden;
+  const hasNumber = hasPlateNumber(drawing);
   const faceId = `f${uid}`;
   const clipId = `c${uid}`;
   const art = hidden ? hiddenMark() : artLayer(id, group, uid, earned);
-  const plate = hasNumber
-    ? numberPlate(number, earned ? '#FFFFFF' : '#F6F8FA', earned ? darken(face, 0.42) : '#8A93A0')
-    : '';
+  const plate = hasPlate ? plateMarkup(drawing) : '';
   const rays = Array.from({ length: 12 }, (_, i) => {
     const a0 = (i / 12) * Math.PI * 2;
     const a1 = ((i + 0.5) / 12) * Math.PI * 2;
@@ -167,7 +186,7 @@ function badgeFaceMarkup({
 <radialGradient id="${faceId}" cx="0.5" cy="0.38" r="0.7"><stop offset="0" stop-color="${faceStops[0]}"/><stop offset="1" stop-color="${faceStops[1]}"/></radialGradient>
 <clipPath id="${clipId}"><polygon points="${hex(33)}"/></clipPath>
 </defs>
-<polygon points="${hex(33)}" fill="${rim[3]}" stroke="${rim[3]}" stroke-width="7" stroke-linejoin="round" transform="translate(0 -1.4)"/>
+${hasLip ? lipMarkup(drawing) : ''}
 <polygon points="${hex(33)}" fill="url(#${faceId})" stroke="url(#${faceId})" stroke-width="6" stroke-linejoin="round"/>
 <g clip-path="url(#${clipId})" opacity="${earned ? 0.07 : 0.05}">${rays}</g>
 <g clip-path="url(#${clipId})"><polygon points="${hex(33)}" fill="none" stroke="#000" stroke-width="3" stroke-linejoin="round" opacity="0.18" transform="translate(0 1.2)"/></g>
@@ -197,9 +216,9 @@ function rimStops(
   return [lighten(face, 0.5), face, darken(face, 0.72), darken(face, 0.5)];
 }
 
-/** White die-cut outline used for sticker drop-shadow copies. */
+/** White die-cut outline with the soft shadow the share pictures use. */
 export function badgeStickerSilhouetteSvg(): string {
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${BADGE_STICKER_VIEW_BOX}">${stickerEdge()}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${BADGE_STICKER_SHADOW_VIEW_BOX}"><defs><filter id="badge-sticker-shadow" x="-60%" y="-50%" width="220%" height="240%"><feDropShadow dx="0" dy="7" stdDeviation="6.5" flood-color="#000000" flood-opacity="0.28"/></filter></defs><g filter="url(#badge-sticker-shadow)">${stickerEdge()}</g></svg>`;
 }
 
 function stickerEdge(): string {

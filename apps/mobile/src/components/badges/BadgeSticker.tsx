@@ -1,11 +1,18 @@
 import { StyleSheet, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import { Badge } from './Badge';
-import { BADGE_STICKER_ASPECT, badgeStickerSilhouetteSvg } from './badge-svg';
-import { BADGE_SHARE_SHADOW_COPIES } from './constants/badge-share';
+import {
+  BADGE_STICKER_ASPECT,
+  BADGE_STICKER_GROW,
+  BADGE_STICKER_SHADOW_PAD,
+  BADGE_STICKER_SHADOW_TAIL,
+  badgeStickerSilhouetteSvg,
+} from './badge-svg';
 import type { BadgeLevel, BadgeVisual } from './types';
 
 const SILHOUETTE = badgeStickerSilhouetteSvg();
+const STICKER_VIEW_WIDTH = 100 + BADGE_STICKER_GROW * 2;
+const STICKER_VIEW_HEIGHT = 106 + BADGE_STICKER_GROW * 2;
 
 interface BadgeStickerProps {
   badge: BadgeVisual;
@@ -14,12 +21,16 @@ interface BadgeStickerProps {
   tilt?: string;
 }
 
-/**
- * Share-image badge: white die-cut edge, no number, no ground, no shine.
- * Shadow is faint offset silhouettes so it survives view-shot on Android.
- */
+/** Share-image badge: white die-cut edge, no number, no ground, no shine. */
 export function BadgeSticker({ badge, level, size, tilt }: BadgeStickerProps) {
   const height = size / BADGE_STICKER_ASPECT;
+  const shadowWidth = size * ((STICKER_VIEW_WIDTH + BADGE_STICKER_SHADOW_PAD * 2) / STICKER_VIEW_WIDTH);
+  const shadowHeight =
+    height *
+    ((STICKER_VIEW_HEIGHT + BADGE_STICKER_SHADOW_PAD * 2 + BADGE_STICKER_SHADOW_TAIL) /
+      STICKER_VIEW_HEIGHT);
+  const shadowLeft = -size * (BADGE_STICKER_SHADOW_PAD / STICKER_VIEW_WIDTH);
+  const shadowTop = -height * (BADGE_STICKER_SHADOW_PAD / STICKER_VIEW_HEIGHT);
 
   return (
     <View
@@ -29,23 +40,15 @@ export function BadgeSticker({ badge, level, size, tilt }: BadgeStickerProps) {
         tilt ? { transform: [{ rotate: tilt }] } : null,
       ]}
     >
-      {BADGE_SHARE_SHADOW_COPIES.map((copy) => (
-        <View
-          key={`${copy.dy}-${copy.opacity}`}
-          pointerEvents="none"
-          style={[
-            styles.shadow,
-            {
-              width: size,
-              height,
-              opacity: copy.opacity,
-              transform: [{ translateX: copy.dx }, { translateY: copy.dy }],
-            },
-          ]}
-        >
-          <SvgXml height={height} width={size} xml={SILHOUETTE} />
-        </View>
-      ))}
+      <View
+        pointerEvents="none"
+        style={[
+          styles.shadow,
+          { width: shadowWidth, height: shadowHeight, left: shadowLeft, top: shadowTop },
+        ]}
+      >
+        <SvgXml height={shadowHeight} width={shadowWidth} xml={SILHOUETTE} />
+      </View>
       <Badge badge={badge} level={level} size={size} state="earned" sticker />
     </View>
   );
@@ -57,7 +60,5 @@ const styles = StyleSheet.create({
   },
   shadow: {
     position: 'absolute',
-    left: 0,
-    top: 0,
   },
 });

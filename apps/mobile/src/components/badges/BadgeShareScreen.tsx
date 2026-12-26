@@ -1,24 +1,24 @@
-import { badgeDefinitionById, type MatchMetric } from '@product/contract';
-import { fontSize, fontWeight, spacing } from '@product/brand';
+import { badgeDefinitionById, type BadgeDefinition, type MatchMetric } from '@product/contract';
+import { spacing } from '@product/brand';
 import { useQuery } from '@tanstack/react-query';
 import type { Href } from 'expo-router';
 import { useRef, useState, type RefObject } from 'react';
-import { PixelRatio, Platform, StyleSheet, Text, View } from 'react-native';
+import { PixelRatio, Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SHARE_COPY } from '@/components/challenges/constants/doing-copy';
 import { DeckButton, DeckNavButton } from '@/components/deck';
-import { ScreenLoader } from '@/components/feedback';
+import { Loader } from '@/components/feedback';
 import type { SharePayload } from '@/components/matches/share-destination';
-import { ShareCapture, ShareDestinationSheet, useShareDestinations } from '@/components/share';
+import { ShareDestinationSheet, useShareDestinations } from '@/components/share';
 import { apiClient } from '@/lib/api';
 import { useSession } from '@/lib/auth-client';
 import { goBackOrHome } from '@/lib/go-back';
 import { SHARE_CAPTURE_OPTIONS, SHARE_EXPORT_WIDTH_PX } from '@/lib/share-export';
-import { type Theme, useThemedStyles } from '@/theme';
-import { badgeShareContent, type BadgeShareMoment } from './badge-share-content';
+import { badgeShareContent, type BadgeShareContent, type BadgeShareMoment } from './badge-share-content';
 import { detailQueryKey } from './constants/book-copy';
 import {
+  BADGE_SHARE_CARD_PAGE,
   BADGE_SHARE_CHAT_HEIGHT,
   BADGE_SHARE_CHAT_WIDTH,
   BADGE_SHARE_TALL_HEIGHT,
@@ -34,16 +34,17 @@ interface BadgeShareScreenProps {
   contestMetric?: MatchMetric;
 }
 
-/** Show the group: the badge image, then destinations. */
+/** The badge image fills the phone. Share stays on that screen. */
 export function BadgeShareScreen({ badgeId, level, moment }: BadgeShareScreenProps) {
-  const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
+  const window = useWindowDimensions();
   const badge = badgeDefinitionById(badgeId);
   const { data: session } = useSession();
   const detailQuery = useQuery({
     queryKey: detailQueryKey(badgeId),
     queryFn: () => apiClient.badges.detail({ id: badgeId }),
   });
+  const chatRef = useRef<View>(null);
   const tallRef = useRef<View>(null);
   const chatUriRef = useRef<string | null>(null);
   const tallUriRef = useRef<string | null>(null);
@@ -88,7 +89,7 @@ export function BadgeShareScreen({ badgeId, level, moment }: BadgeShareScreenPro
       return;
     }
 
-    const chatUri = await captureTwin(destinations.shotRef, BADGE_SHARE_CHAT_HEIGHT);
+    const chatUri = await captureTwin(chatRef, BADGE_SHARE_CHAT_HEIGHT);
     if (!chatUri) {
       return;
     }
@@ -104,50 +105,70 @@ export function BadgeShareScreen({ badgeId, level, moment }: BadgeShareScreenPro
   }
 
   if (!badge) {
-    return null;
+    return (
+      <ShareHold
+        colour={BADGE_SHARE_CARD_PAGE}
+        onClose={() => goBackOrHome('/badges' as Href)}
+        top={insets.top + spacing.sm}
+      />
+    );
   }
 
   if (!detailReady || !content || !tallContent) {
-    return <ScreenLoader />;
+    return (
+      <ShareHold
+        colour={shareHoldColour(moment, badge, level)}
+        loading
+        onClose={() => goBackOrHome('/badges' as Href)}
+        top={insets.top + spacing.sm}
+      />
+    );
   }
 
+  const pageColour = sharePageColour(moment, tallContent);
+
   return (
-    <View
-      style={[
-        styles.screen,
-        { paddingTop: insets.top + spacing.sm, paddingBottom: insets.bottom + spacing.md },
-      ]}
-      testID="badge-share-screen"
-    >
-      <View style={styles.nav}>
+    <View style={[styles.screen, { backgroundColor: pageColour }]} testID="badge-share-screen">
+      <View style={moment === 'card' ? { marginTop: insets.top + spacing.sm + 40 } : null}>
+        <BadgeShareCard
+          badge={badge}
+          content={tallContent}
+          corners="square"
+          height={window.height}
+          level={level}
+          moment={moment}
+          size="tall"
+          width={window.width}
+        />
+      </View>
+      <View style={[styles.close, { top: insets.top + spacing.sm }]}>
         <DeckNavButton
           accessibilityLabel={SHARE_COPY.close}
           glyph="close"
           onPress={() => goBackOrHome('/badges' as Href)}
+          overCamera
           testID="badge-share-close"
         />
-        <Text style={styles.navTitle}>{SHARE_COPY.title}</Text>
-        <View style={styles.navSpacer} />
       </View>
-      <ShareCapture
-        cardHeight={BADGE_SHARE_CHAT_HEIGHT}
-        cardWidth={BADGE_SHARE_CHAT_WIDTH}
-        fitToSlot
-        shotRef={destinations.shotRef}
+      <View
+        accessibilityElementsHidden
+        collapsable={false}
+        importantForAccessibility="no-hide-descendants"
+        pointerEvents="none"
+        ref={chatRef}
+        style={styles.chatTwin}
       >
-        {(corners, size) => (
-          <BadgeShareCard
-            badge={badge}
-            content={content}
-            corners={corners}
-            height={size.height}
-            level={level}
-            moment={moment}
-            size="chat"
-            width={size.width}
-          />
-        )}
-      </ShareCapture>
+        <BadgeShareCard
+          badge={badge}
+          content={content}
+          corners="square"
+          height={BADGE_SHARE_CHAT_HEIGHT}
+          level={level}
+          moment={moment}
+          size="chat"
+          width={BADGE_SHARE_CHAT_WIDTH}
+        />
+      </View>
       <View
         accessibilityElementsHidden
         collapsable={false}
@@ -167,13 +188,14 @@ export function BadgeShareScreen({ badgeId, level, moment }: BadgeShareScreenPro
           width={BADGE_SHARE_TALL_WIDTH}
         />
       </View>
-      <View style={styles.actions}>
+      <View style={[styles.actions, { paddingBottom: insets.bottom + spacing.md }]}>
         <DeckButton
           disabled={destinations.isBusy}
           glyph="share"
           label={SHARE_COPY.share}
           onPress={() => void onSharePress()}
           testID="badge-share-send"
+          variant={moment === 'card' ? 'cameraSolid' : 'primary'}
         />
       </View>
       {sheetPayload ? (
@@ -184,6 +206,59 @@ export function BadgeShareScreen({ badgeId, level, moment }: BadgeShareScreenPro
           visible
         />
       ) : null}
+    </View>
+  );
+}
+
+function sharePageColour(moment: BadgeShareMoment, content: BadgeShareContent): string {
+  return moment === 'unlock' ? content.unlock.background : BADGE_SHARE_CARD_PAGE;
+}
+
+function shareHoldColour(
+  moment: BadgeShareMoment,
+  badge: BadgeDefinition,
+  level: BadgeLevel,
+): string {
+  if (moment === 'card') {
+    return BADGE_SHARE_CARD_PAGE;
+  }
+
+  return badgeShareContent({
+    badge,
+    sharedLevel: level,
+    moment,
+    size: 'tall',
+    detail: null,
+    ownerName: null,
+  }).unlock.background;
+}
+
+function ShareHold({
+  colour,
+  loading = false,
+  onClose,
+  top,
+}: {
+  colour: string;
+  loading?: boolean;
+  onClose: () => void;
+  top: number;
+}) {
+  return (
+    <View
+      style={[styles.screen, styles.hold, { backgroundColor: colour }]}
+      testID="badge-share-screen"
+    >
+      {loading ? <Loader /> : null}
+      <View style={[styles.close, { top }]}>
+        <DeckNavButton
+          accessibilityLabel={SHARE_COPY.close}
+          glyph="close"
+          onPress={onClose}
+          overCamera
+          testID="badge-share-close"
+        />
+      </View>
     </View>
   );
 }
@@ -233,37 +308,37 @@ function badgeCaptureOptions(designHeight: number): {
   };
 }
 
-const createStyles = (theme: Theme) =>
-  StyleSheet.create({
-    screen: {
-      flex: 1,
-      backgroundColor: theme.colors.background,
-    },
-    nav: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: spacing.lg,
-      marginBottom: spacing.md,
-    },
-    navTitle: {
-      flex: 1,
-      textAlign: 'center',
-      color: theme.colors.text,
-      fontSize: fontSize.md,
-      fontWeight: fontWeight.semibold,
-    },
-    navSpacer: {
-      width: 40,
-    },
-    actions: {
-      marginTop: spacing.md,
-      paddingHorizontal: spacing.lg,
-    },
-    tallTwin: {
-      position: 'absolute',
-      top: 0,
-      left: -BADGE_SHARE_TALL_WIDTH * 4,
-      width: BADGE_SHARE_TALL_WIDTH,
-      height: BADGE_SHARE_TALL_HEIGHT,
-    },
-  });
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+  },
+  hold: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  close: {
+    position: 'absolute',
+    left: spacing.lg,
+    zIndex: 2,
+  },
+  actions: {
+    position: 'absolute',
+    left: spacing.lg,
+    right: spacing.lg,
+    bottom: 0,
+  },
+  chatTwin: {
+    position: 'absolute',
+    top: 0,
+    left: -BADGE_SHARE_CHAT_WIDTH * 4,
+    width: BADGE_SHARE_CHAT_WIDTH,
+    height: BADGE_SHARE_CHAT_HEIGHT,
+  },
+  tallTwin: {
+    position: 'absolute',
+    top: 0,
+    left: -BADGE_SHARE_TALL_WIDTH * 4,
+    width: BADGE_SHARE_TALL_WIDTH,
+    height: BADGE_SHARE_TALL_HEIGHT,
+  },
+});

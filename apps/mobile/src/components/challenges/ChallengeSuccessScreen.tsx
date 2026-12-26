@@ -498,7 +498,6 @@ function ClipFinishScreen({
   return (
     <SafeAreaView style={styles.container} testID="challenge-success-screen">
       <View style={styles.clipNav}>
-        <View style={styles.navSpacer} />
         <DeckNavButton
           accessibilityLabel={SUCCESS_COPY.close}
           glyph="close"
@@ -868,12 +867,9 @@ const createStyles = (theme: Theme) =>
     clipNav: {
       flexDirection: 'row',
       alignItems: 'center',
-      justifyContent: 'flex-end',
+      justifyContent: 'flex-start',
       paddingHorizontal: spacing.md,
       paddingTop: spacing.xs,
-    },
-    navSpacer: {
-      flex: 1,
     },
     headline: {
       color: theme.colors.text,

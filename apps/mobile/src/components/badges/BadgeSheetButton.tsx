@@ -11,6 +11,8 @@ interface BadgeSheetButtonProps {
   glyph?: GlyphName;
   accessibilityLabel?: string;
   testID?: string;
+  /** Share the row equally. A full-width button must not grow, or it collapses once the sheet has a height. */
+  fill?: boolean;
 }
 
 /** Round sheet control. Quiet buttons use the raised fill, not the deck tonal. */
@@ -21,10 +23,11 @@ export function BadgeSheetButton({
   glyph,
   accessibilityLabel,
   testID,
+  fill = false,
 }: BadgeSheetButtonProps) {
   const theme = useTheme();
   const quietFill = theme.scheme === 'light' ? BADGE_SHEET_DAY.raised : theme.colors.surfaceRaised;
-  const fill = tone === 'primary' ? theme.colors.primary : quietFill;
+  const fillColour = tone === 'primary' ? theme.colors.primary : quietFill;
   const color = tone === 'primary' ? theme.colors.onPrimary : theme.colors.text;
 
   return (
@@ -32,7 +35,11 @@ export function BadgeSheetButton({
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityRole="button"
       onPress={onPress}
-      style={({ pressed }) => [styles.button, { backgroundColor: fill, opacity: pressed ? 0.8 : 1 }]}
+      style={({ pressed }) => [
+        styles.button,
+        fill && styles.fill,
+        { backgroundColor: fillColour, opacity: pressed ? 0.8 : 1 },
+      ]}
       testID={testID}
     >
       <View style={styles.content}>
@@ -52,6 +59,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 16,
+    alignSelf: 'stretch',
+  },
+  fill: {
     flex: 1,
   },
   content: {

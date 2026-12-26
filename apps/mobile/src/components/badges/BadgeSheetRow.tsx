@@ -1,20 +1,28 @@
 import type { BadgeBookEntry } from '@product/contract';
-import { useId } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { GestureDetector, type GestureType } from 'react-native-gesture-handler';
-import { SvgXml } from 'react-native-svg';
-import Animated, { type SharedValue, useAnimatedStyle } from 'react-native-reanimated';
+import Animated, {
+  type SharedValue,
+  useAnimatedStyle,
+  useDerivedValue,
+} from 'react-native-reanimated';
 import { badgeNumber } from './badge-number';
-import { BADGE_ASPECT, badgeFaceSvg, badgeRimSvg } from './badge-svg';
+import { BADGE_ASPECT } from './badge-svg';
 import { Badge } from './Badge';
-import { BadgeNextRim } from './BadgeNextRim';
-import { sheetBadgePose, sheetDistance, sheetVisibleIndexes } from './sheet-swipe';
+import { BadgeClimb } from './BadgeClimb';
+import {
+  sheetBadgePose,
+  sheetDistance,
+  sheetMetalOpacity,
+  sheetVisibleIndexes,
+} from './sheet-swipe';
 import { visualOf, type BadgeLevel } from './types';
 
 interface BadgeSheetRowProps {
   entries: readonly BadgeBookEntry[];
   index: number;
-  dragX: SharedValue<number>;
+  /** Where the row is, in points. See `useBadgeSheetSwipe`. */
+  offset: SharedValue<number>;
   gesture: GestureType;
   reduceMotion: boolean;
   ratio: number | null;
@@ -30,7 +38,7 @@ interface BadgeSheetRowProps {
 export function BadgeSheetRow({
   entries,
   index,
-  dragX,
+  offset,
   gesture,
   reduceMotion,
   ratio,
@@ -42,7 +50,7 @@ export function BadgeSheetRow({
   onDecrement,
 }: BadgeSheetRowProps) {
   const height = size / BADGE_ASPECT;
-  const visible = sheetVisibleIndexes(index, entries.length, 0);
+  const visible = sheetVisibleIndexes(index, entries.length);
 
   return (
     <GestureDetector gesture={gesture}>
@@ -72,17 +80,15 @@ export function BadgeSheetRow({
 
           return (
             <SheetBadge
-              centred={itemIndex === index}
-              dragX={dragX}
+              offset={offset}
               entry={entry}
               index={itemIndex}
               key={entry.badge.id}
               onPress={() => onSelect(itemIndex)}
-            ratio={itemIndex === index ? ratio : null}
-            reduceMotion={reduceMotion}
-            centre={index}
-            finished={itemIndex === index && finished}
-            size={size}
+              ratio={itemIndex === index ? ratio : null}
+              reduceMotion={reduceMotion}
+              finished={itemIndex === index && finished}
+              size={size}
             />
           );
         })}
@@ -94,9 +100,7 @@ export function BadgeSheetRow({
 function SheetBadge({
   entry,
   index,
-  centre,
-  dragX,
-  centred,
+  offset,
   ratio,
   reduceMotion,
   finished,
@@ -105,24 +109,25 @@ function SheetBadge({
 }: {
   entry: BadgeBookEntry;
   index: number;
-  centre: number;
-  dragX: SharedValue<number>;
-  centred: boolean;
+  offset: SharedValue<number>;
   ratio: number | null;
   reduceMotion: boolean;
   finished: boolean;
   size: number;
   onPress: () => void;
 }) {
-  const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
   const visual = visualOf(entry.badge);
   const level = asLevel(entry.level);
   const state = entry.earnedAt ? 'earned' : 'locked';
   const number = badgeNumber(visual, level, state, entry.count);
   const height = size / BADGE_ASPECT;
   const shine = finished && state === 'earned';
+  // Drawn the same way in the middle and beside it, so becoming the middle
+  // badge only adds the next metal and never swaps the badge itself.
+  const canClimb = entry.badge.levels != null && level < 3;
+  const metalOpacity = useDerivedValue(() => sheetMetalOpacity(sheetDistance(index, offset.value)));
   const poseStyle = useAnimatedStyle(() => {
-    const pose = sheetBadgePose(sheetDistance(index, centre, dragX.value), reduceMotion);
+    const pose = sheetBadgePose(sheetDistance(index, offset.value), reduceMotion);
     return {
       opacity: pose.opacity,
       transform: [
@@ -137,23 +142,17 @@ function SheetBadge({
   return (
     <Animated.View style={[styles.badge, { width: size, height }, poseStyle]}>
       <Pressable onPress={onPress} style={{ width: size, height }}>
-        {centred && ratio != null && entry.badge.levels ? (
-          <View style={{ width: size, height }}>
-            <SvgXml height={height} width={size} xml={badgeRimSvg({ id: visual.id, group: visual.group, state, level, number, uid: `${uid}r` })} />
-            <BadgeNextRim
-              active
-              level={level}
-              ratio={ratio}
-              reduceMotion={reduceMotion}
-              size={size}
-            />
-            <SvgXml
-              height={height}
-              style={styles.face}
-              width={size}
-              xml={badgeFaceSvg({ id: visual.id, group: visual.group, state, level, number, uid: `${uid}f` })}
-            />
-          </View>
+        {canClimb ? (
+          <BadgeClimb
+            badge={visual}
+            level={level}
+            number={number}
+            metalOpacity={metalOpacity}
+            ratio={ratio ?? 0}
+            reduceMotion={reduceMotion}
+            size={size}
+            state={state}
+          />
         ) : (
           <Badge
             count={entry.count}
@@ -185,10 +184,5 @@ const styles = StyleSheet.create({
   },
   badge: {
     position: 'absolute',
-  },
-  face: {
-    position: 'absolute',
-    left: 0,
-    top: 0,
   },
 });

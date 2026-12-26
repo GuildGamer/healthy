@@ -1,14 +1,9 @@
 import { popSpring } from '@product/brand';
 import { useEffect, useRef, useState } from 'react';
 import { Gesture } from 'react-native-gesture-handler';
-import {
-  cancelAnimation,
-  runOnJS,
-  useSharedValue,
-  withSpring,
-} from 'react-native-reanimated';
+import { cancelAnimation, runOnJS, useSharedValue, withSpring } from 'react-native-reanimated';
 import { playTapHaptic } from '@/lib/haptics';
-import { SHEET_STEP, sheetSnapIndex } from './sheet-swipe';
+import { sheetRestOffset, sheetSnapIndex } from './sheet-swipe';
 
 /** Sideways movement that takes the drag; a pull-down fails first. */
 const SIDEWAYS_START = 12;
@@ -20,10 +15,18 @@ interface BadgeSheetSwipeOptions {
   reduceMotion: boolean;
 }
 
+/**
+ * The row has one position, `offset`, that only ever moves with the finger or
+ * a spring. It is never reset when the middle badge changes: the position
+ * updates on the UI thread and `index` in React a frame later, so a reset
+ * would show the previous badge in the middle for that frame.
+ */
 export function useBadgeSheetSwipe({ count, startIndex, reduceMotion }: BadgeSheetSwipeOptions) {
   const [index, setIndex] = useState(startIndex);
-  const dragX = useSharedValue(0);
-  const indexValue = useSharedValue(startIndex);
+  const offset = useSharedValue(sheetRestOffset(startIndex));
+  const dragFrom = useSharedValue(0);
+  /** The badge the row is on, or on its way to. */
+  const targetIndex = useSharedValue(startIndex);
   const countValue = useSharedValue(count);
   const reduceValue = useSharedValue(reduceMotion);
   const indexRef = useRef(index);
@@ -32,37 +35,37 @@ export function useBadgeSheetSwipe({ count, startIndex, reduceMotion }: BadgeShe
   useEffect(() => {
     const next = Math.min(Math.max(startIndex, 0), Math.max(count - 1, 0));
     setIndex(next);
-    indexValue.value = next;
+    targetIndex.value = next;
     countValue.value = count;
-    dragX.value = 0;
-  }, [count, countValue, dragX, indexValue, startIndex]);
+    offset.value = sheetRestOffset(next);
+  }, [count, countValue, offset, startIndex, targetIndex]);
 
   useEffect(() => {
     reduceValue.value = reduceMotion;
   }, [reduceMotion, reduceValue]);
 
-  function settleTo(next: number) {
-    if (next !== indexRef.current) {
-      void playTapHaptic();
+  function settleOn(next: number) {
+    if (next === indexRef.current) {
+      return;
     }
 
+    void playTapHaptic();
     indexRef.current = next;
-    indexValue.value = next;
     setIndex(next);
-    dragX.value = 0;
   }
 
   function goTo(next: number) {
     const clamped = Math.min(count - 1, Math.max(0, next));
+    targetIndex.value = clamped;
     if (reduceMotion) {
-      settleTo(clamped);
+      offset.value = sheetRestOffset(clamped);
+      settleOn(clamped);
       return;
     }
 
-    const direction = clamped - indexRef.current;
-    dragX.value = withSpring(-direction * SHEET_STEP, popSpring, (finished) => {
+    offset.value = withSpring(sheetRestOffset(clamped), popSpring, (finished) => {
       if (finished) {
-        runOnJS(settleTo)(clamped);
+        runOnJS(settleOn)(clamped);
       }
     });
   }
@@ -70,32 +73,43 @@ export function useBadgeSheetSwipe({ count, startIndex, reduceMotion }: BadgeShe
   const gesture = Gesture.Pan()
     .activeOffsetX([-SIDEWAYS_START, SIDEWAYS_START])
     .failOffsetY([-PULL_DOWN_FAIL, PULL_DOWN_FAIL])
-    .onBegin(() => {
-      cancelAnimation(dragX);
+    .onStart(() => {
+      // Catching the row mid-flight: keep it under the finger and count the
+      // badge it was heading for, so quick swipes never lag behind.
+      cancelAnimation(offset);
+      dragFrom.value = offset.value;
+      runOnJS(settleOn)(targetIndex.value);
     })
     .onUpdate((event) => {
-      dragX.value = event.translationX;
+      if (!reduceValue.value) {
+        offset.value = dragFrom.value - event.translationX;
+      }
     })
     .onEnd((event) => {
       const next = sheetSnapIndex(
-        indexValue.value,
+        targetIndex.value,
         countValue.value,
         event.translationX,
         event.velocityX,
       );
+      targetIndex.value = next;
 
       if (reduceValue.value) {
-        runOnJS(settleTo)(next);
+        offset.value = sheetRestOffset(next);
+        runOnJS(settleOn)(next);
         return;
       }
 
-      const travel = -(next - indexValue.value) * SHEET_STEP;
-      dragX.value = withSpring(travel, { ...popSpring, velocity: event.velocityX }, (finished) => {
-        if (finished) {
-          runOnJS(settleTo)(next);
-        }
-      });
+      offset.value = withSpring(
+        sheetRestOffset(next),
+        { ...popSpring, velocity: -event.velocityX },
+        (finished) => {
+          if (finished) {
+            runOnJS(settleOn)(next);
+          }
+        },
+      );
     });
 
-  return { index, dragX, gesture, goTo };
+  return { index, offset, gesture, goTo };
 }

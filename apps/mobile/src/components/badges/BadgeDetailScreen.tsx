@@ -150,11 +150,11 @@ export function BadgeDetailScreen({ badgeId }: { badgeId: string }) {
       ) : (
         <BadgeSheetRow
           accessibilityLabel={sheetLabel(centred, content, swipe.index, entries.length)}
-          dragX={swipe.dragX}
           entries={entries}
           finished={finished}
           gesture={swipe.gesture}
           index={swipe.index}
+          offset={swipe.offset}
           onDecrement={() => swipe.goTo(swipe.index - 1)}
           onIncrement={() => swipe.goTo(swipe.index + 1)}
           onSelect={swipe.goTo}
@@ -185,7 +185,7 @@ export function BadgeDetailScreen({ badgeId }: { badgeId: string }) {
           <BadgeSheetCopy content={content} fontScale={fontScale} />
         )}
       </View>
-      <View style={{ flex: 1 }} />
+      <View style={styles.footSpacer} />
       {content && !detailQuery.isPending ? (
         <BadgeSheetActions
           content={content}
@@ -265,12 +265,14 @@ function BadgeSheetActions({
         <View style={styles.pair}>
           <BadgeSheetButton
             accessibilityLabel={pinHint}
+            fill
             label={pinLabel}
             onPress={onPin}
             testID="badge-detail-pin"
             tone="quiet"
           />
           <BadgeSheetButton
+            fill
             label={BOOK_COPY.showTheGroup}
             onPress={onShare}
             testID="badge-detail-share"
@@ -394,6 +396,9 @@ const createStyles = (theme: Theme) =>
     textBlock: {
       paddingHorizontal: BADGE_SHEET_SIDE,
       paddingTop: 18,
+    },
+    footSpacer: {
+      flex: 1,
     },
     copy: {
       alignItems: 'center',

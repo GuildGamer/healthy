@@ -1,122 +1,185 @@
-import { useEffect, useId } from 'react';
+import { useId } from 'react';
+import { StyleSheet } from 'react-native';
 import Animated, {
-  Easing,
+  interpolate,
+  Extrapolation,
+  type SharedValue,
   useAnimatedProps,
-  useSharedValue,
-  withDelay,
-  withRepeat,
-  withSequence,
-  withTiming,
 } from 'react-native-reanimated';
-import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
-import { rimDash, rimPointAt, sparklePath } from './badge-rim';
+import Svg, { ClipPath, Defs, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import {
-  BADGE_ASPECT,
-  BADGE_PROGRESS_PERIMETER,
-  BADGE_PROGRESS_STROKE,
-  BADGE_VIEW_BOX,
-  badgeProgressPath,
-  nextMetalStops,
-} from './badge-svg';
+  RIM_EDGE_OUTLINE,
+  RIM_LIP_OUTLINE,
+  RIM_OUTLINE,
+  rimHighlightPath,
+  rimSlicePath,
+} from './badge-rim';
+import { BADGE_ASPECT, BADGE_VIEW_BOX, METAL, nextMetalLevel } from './badge-svg';
+import { rimLandingSweep, rimSweep } from './rim-light';
 import type { BadgeLevel } from './types';
+import type { RimLight } from './useRimLight';
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
+const AnimatedRect = Animated.createAnimatedComponent(Rect);
 
-const RIM_RUN_MS = 1400;
-const SPARKLE_BREATH_MS = 1875;
+/** Bright leading edge: slices of white, stacked so they build up smoothly at the tip. */
+const TIP_DEGREES = 26;
+const TIP_SLICES = Array.from({ length: 10 }, (_, index) => ({
+  degrees: TIP_DEGREES * (1 - index / 10),
+  opacity: 0.06 + index * 0.02,
+}));
+const TIP_FADE_MS = 260;
+
+/** The sweeping light: one wide soft band and a thin one ahead of it. */
+const SWEEP_BANDS = [
+  { x: 18, width: 44 },
+  { x: 66, width: 12 },
+] as const;
 
 interface BadgeNextRimProps {
   size: number;
   level: BadgeLevel;
-  ratio: number;
-  /** Only the badge in the middle draws the next metal. */
-  active: boolean;
-  reduceMotion: boolean;
+  /** Where the new metal stops, in degrees from the top corner. */
+  target: number;
+  light: RimLight;
 }
 
-/** The next metal running clockwise around the rim, then a sparkle where it stops. */
-export function BadgeNextRim({ size, level, ratio, active, reduceMotion }: BadgeNextRimProps) {
+/**
+ * The next metal over the current one: rim, deep edge, lit top edge and lip,
+ * all cut at the same angle, with the light that runs along it. Drawn between
+ * the badge's own rim and its face.
+ */
+export function BadgeNextRim({ size, level, target, light }: BadgeNextRimProps) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
-  const drawn = useSharedValue(0);
-  const sparkle = useSharedValue(0);
-  const target = rimDash(ratio).visible / BADGE_PROGRESS_PERIMETER;
-  const stops = nextMetalStops(level);
-  const path = badgeProgressPath();
-  const sparkleAt = rimPointAt(ratio);
-  const star = sparklePath(sparkleAt);
+  const metal = METAL[nextMetalLevel(level)];
+  const metalId = `n${uid}`;
+  const sheenId = `h${uid}`;
+  const clipId = `k${uid}`;
+  const { angle, sinceLanding, sinceSweep } = light;
 
-  useEffect(() => {
-    if (!active || target <= 0) {
-      drawn.value = 0;
-      sparkle.value = 0;
-      return;
-    }
-
-    if (reduceMotion) {
-      drawn.value = target;
-      sparkle.value = 1;
-      return;
-    }
-
-    drawn.value = 0;
-    sparkle.value = 0;
-    drawn.value = withTiming(target, { duration: RIM_RUN_MS, easing: Easing.out(Easing.cubic) });
-    sparkle.value = withDelay(
-      RIM_RUN_MS,
-      withSequence(
-        withTiming(1, { duration: 0 }),
-        withRepeat(
-          withSequence(
-            withTiming(0.55, { duration: SPARKLE_BREATH_MS / 2, easing: Easing.inOut(Easing.sin) }),
-            withTiming(1, { duration: SPARKLE_BREATH_MS / 2, easing: Easing.inOut(Easing.sin) }),
-          ),
-          -1,
-          false,
-        ),
-      ),
-    );
-  }, [active, drawn, reduceMotion, sparkle, target]);
-
-  const strokeProps = useAnimatedProps(() => ({
-    strokeDasharray: `${drawn.value * BADGE_PROGRESS_PERIMETER} ${BADGE_PROGRESS_PERIMETER}`,
-  }));
-
-  const sparkleProps = useAnimatedProps(() => ({
-    opacity: sparkle.value === 0 ? 0 : 1,
-    transform: `translate(${sparkleAt.x} ${sparkleAt.y}) scale(${sparkle.value || 1}) translate(${-sparkleAt.x} ${-sparkleAt.y})`,
-  }));
-
-  if (!active || target <= 0) {
-    return null;
-  }
-
-  const height = size / BADGE_ASPECT;
-  const gradientId = `n${uid}`;
+  const edgeProps = useAnimatedProps(() => ({ d: rimSlicePath(RIM_EDGE_OUTLINE, 0, angle.value) }));
+  const rimProps = useAnimatedProps(() => ({ d: rimSlicePath(RIM_OUTLINE, 0, angle.value) }));
+  const highlightProps = useAnimatedProps(() => ({ d: rimHighlightPath(angle.value) }));
+  const lipProps = useAnimatedProps(() => ({ d: rimSlicePath(RIM_LIP_OUTLINE, 0, angle.value) }));
 
   return (
     <Svg
-      height={height}
+      height={size / BADGE_ASPECT}
       pointerEvents="none"
-      style={{ position: 'absolute', left: 0, top: 0 }}
+      style={styles.layer}
+      testID="badge-next-rim"
       viewBox={BADGE_VIEW_BOX}
       width={size}
     >
       <Defs>
-        <LinearGradient id={gradientId} x1="0" y1="0" x2="0.3" y2="1">
-          <Stop offset="0" stopColor={stops[0]} />
-          <Stop offset="0.45" stopColor={stops[1]} />
-          <Stop offset="1" stopColor={stops[2]} />
+        {/* Fixed to the badge, not to the slice, so the metal does not shift as it grows. */}
+        <LinearGradient
+          gradientUnits="userSpaceOnUse"
+          id={metalId}
+          x1={14.49}
+          x2={42.13}
+          y1={9}
+          y2={88.81}
+        >
+          <Stop offset="0" stopColor={metal[0]} />
+          <Stop offset="0.45" stopColor={metal[1]} />
+          <Stop offset="1" stopColor={metal[2]} />
         </LinearGradient>
+        <LinearGradient id={sheenId} x1="0" x2="1" y1="0" y2="0">
+          <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0} />
+          <Stop offset="0.5" stopColor="#FFFFFF" stopOpacity={0.95} />
+          <Stop offset="1" stopColor="#FFFFFF" stopOpacity={0} />
+        </LinearGradient>
+        <ClipPath id={clipId}>
+          <Path d={rimSlicePath(RIM_OUTLINE, 0, target)} />
+        </ClipPath>
       </Defs>
+      <AnimatedPath animatedProps={edgeProps} fill={metal[3]} />
+      <AnimatedPath animatedProps={rimProps} fill={`url(#${metalId})`} />
       <AnimatedPath
-        animatedProps={strokeProps}
-        d={path}
+        animatedProps={highlightProps}
         fill="none"
-        stroke={`url(#${gradientId})`}
+        stroke="#FFFFFF"
         strokeLinejoin="round"
-        strokeWidth={BADGE_PROGRESS_STROKE}
+        strokeOpacity={0.35}
+        strokeWidth={1.4}
       />
-      <AnimatedPath animatedProps={sparkleProps} d={star} fill="#FFFFFF" />
+      {TIP_SLICES.map((slice) => (
+        <TipSlice
+          angle={angle}
+          degrees={slice.degrees}
+          key={slice.degrees}
+          opacity={slice.opacity}
+          sinceLanding={sinceLanding}
+          target={target}
+        />
+      ))}
+      <G clipPath={`url(#${clipId})`}>
+        <G origin="50, 50" rotation={24}>
+          {SWEEP_BANDS.map((band) => (
+            <SweepBand
+              fill={`url(#${sheenId})`}
+              key={band.x}
+              restX={band.x}
+              sinceLanding={sinceLanding}
+              sinceSweep={sinceSweep}
+              width={band.width}
+            />
+          ))}
+        </G>
+      </G>
+      <AnimatedPath animatedProps={lipProps} fill={metal[3]} />
     </Svg>
   );
 }
+
+function TipSlice({
+  angle,
+  degrees,
+  opacity,
+  sinceLanding,
+  target,
+}: {
+  angle: SharedValue<number>;
+  degrees: number;
+  opacity: number;
+  sinceLanding: SharedValue<number>;
+  target: number;
+}) {
+  const props = useAnimatedProps(() => {
+    const isResting = angle.value >= target && sinceLanding.value <= 0;
+    const fade = interpolate(sinceLanding.value, [0, TIP_FADE_MS], [1, 0], Extrapolation.CLAMP);
+    return {
+      d: rimSlicePath(RIM_OUTLINE, Math.max(0, angle.value - degrees), angle.value),
+      // Resting before any landing means Reduce Motion: no light at all.
+      fillOpacity: isResting ? 0 : opacity * fade,
+    };
+  });
+
+  return <AnimatedPath animatedProps={props} fill="#FFFFFF" />;
+}
+
+function SweepBand({
+  restX,
+  width,
+  fill,
+  sinceLanding,
+  sinceSweep,
+}: {
+  restX: number;
+  width: number;
+  fill: string;
+  sinceLanding: SharedValue<number>;
+  sinceSweep: SharedValue<number>;
+}) {
+  const props = useAnimatedProps(() => {
+    const travel = rimLandingSweep(sinceLanding.value) ?? rimSweep(sinceSweep.value);
+    return { x: restX + (travel ?? 0), opacity: travel === null ? 0 : 1 };
+  });
+
+  return <AnimatedRect animatedProps={props} fill={fill} height={170} width={width} y={-30} />;
+}
+
+const styles = StyleSheet.create({
+  layer: { position: 'absolute', left: 0, top: 0 },
+});

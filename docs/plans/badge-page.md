@@ -98,16 +98,25 @@ Singulars: `1 more turns it gold.`, `1 second turns it gold.`, `1 day turns it g
 
 For a ladder with a next level, the rim is the metal you have now (grey when not earned) with the next metal on top, from the top corner clockwise, covering `ratio` of the way round.
 
-It is drawn in the badge's own 100 x 106 box (`badge-svg.ts`), so the face, the art and the number stay above it:
+It is drawn in the badge's own 100 x 106 box (`badge-svg.ts`), so the face, the art and the number stay above it. Frames: `docs/design/badges/page/catch-the-light.png`.
 
-- A closed hexagon path at radius 41.9 around (50, 50), starting at the top corner, stroke 8.4, round joins, no fill.
-- Stroke: the next metal's first three `METAL` stops, in the same gradient direction as the rim.
-- Order: after the rim and its highlight, before the inner `hex(33)` shapes. The deep bottom edge stays in the current metal.
-- **Sparkle:** a small white four-point star, 5.2 from centre to tip, where the new metal stops. Directly above the stroke, below the face and number.
+- The new metal is a slice of the whole rim, cut from the centre like a pie: the rim, the **deep bottom edge**, the lit top edge and the lip around the face all turn together. The cut is square to the rim at any angle, and it starts straight down from the top corner.
+- Colours: the next metal's four `METAL` stops. The gradient is fixed to the badge, so the metal does not shift as it grows.
 - Never draw it complete before the level is earned: cap the drawn share at 0.97.
-- Do not rely on `pathLength` in `react-native-svg`; work out the dash from the real perimeter (6 x 41.9).
+- Order: ground shadow and current rim; new metal and the light on it; face and art; flash; number. The light always passes behind the number.
 
-**Motion.** When a badge settles in the middle, the new metal runs from 0 to its share in 1400 ms, ease-out, then the sparkle appears and breathes slowly (1875 ms, scale 1 to 0.55 and back). Neighbours show no new metal. Animate only the stroke, with Reanimated; do not rebuild the SVG string every frame. That means drawing the centred badge in three layers: rim; stroke and sparkle; face, art and number. With Reduce Motion both are simply there.
+**Motion: catch the light.** When a badge settles in the middle:
+
+| When                     | What                                                                                                                                                     |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0 to 1100 ms             | The new metal runs from the top corner to its place, `bezier(.5, 0, .2, 1)`, with a bright leading edge about 26 degrees long                            |
+| As it lands              | The whole badge takes a small knock (scale 1.03, 470 ms) and a thin four-point flash goes off at the tip, with a glow in the new metal's warmth (700 ms) |
+| 260 ms after landing     | Two bands of light sweep across the new metal only (950 ms)                                                                                              |
+| Every 3750 ms after that | The same sweep, ending in a smaller flash (0.6)                                                                                                          |
+
+Between sweeps nothing is left on the rim: no resting star. Neighbours show no new metal. With Reduce Motion the metal is simply there, with no knock, sweep or flash.
+
+The numbers live in `rim-light.ts` and the shapes in `badge-rim.ts`; both are pure and tested. Only paths, opacity and transforms animate, with Reanimated; never rebuild the SVG string every frame.
 
 Badges without a ladder keep today's rim. That includes Year one and the limited ones: their progress has no unit in the contract, so it stays out of this change.
 
@@ -138,6 +147,7 @@ For a badge at distance `d` from the middle (0 is centred, 1 is the next one), w
 - Settle with a small overshoot, about 470 ms (one beat). Use `popSpring` from `packages/brand`.
 - Tapping a neighbour brings it to the middle.
 - `playTapHaptic()` once, when a new badge settles.
+- The row has one continuous position that is never reset when the middle badge changes. Resetting it shows the previous badge in the middle for a frame. The next metal fades out as its badge leaves the middle.
 - Follow the finger on the UI thread (Reanimated and Gesture Handler, both installed). Do not set React state on every move.
 - Draw only the badges within 2 of the middle. The art is SVG and the collection is long.
 - The sideways drag must not fight the sheet's pull-down to close: only take over after clear sideways movement.

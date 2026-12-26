@@ -14,6 +14,7 @@ import { SharePosterText } from '@/components/challenges/SharePosterText';
 import { BeatsetWordmark } from '@/components/icons';
 import { fontWeight } from '@product/brand';
 import type { BadgeShareContent, BadgeShareSize } from './badge-share-content';
+import { fittedStatFontSize } from './badge-share-fit';
 import { BadgeSticker } from './BadgeSticker';
 import {
   BADGE_SHARE_CARD,
@@ -125,6 +126,8 @@ function CollectibleFace({
   const panelWidth = BADGE_SHARE_CARD.panelWidth * scale;
   const panelHeight = BADGE_SHARE_CARD.panelHeight * scale;
   const gradient = frameGradientPoints();
+  const statsWidth =
+    (cardWidth - BADGE_SHARE_CARD.lineLeft * scale * 2) / Math.max(content.stats.length, 1);
 
   return (
     <View style={{ width: cardWidth, height: cardHeight }}>
@@ -192,6 +195,7 @@ function CollectibleFace({
           adjustsFontSizeToFit
           numberOfLines={1}
           style={{
+            width: '100%',
             color: BADGE_SHARE_INK,
             fontSize: BADGE_SHARE_CARD.nameSize * scale,
             fontWeight: fontWeight.bold,
@@ -246,6 +250,7 @@ function CollectibleFace({
           minimumFontScale={0.75}
           numberOfLines={1}
           style={{
+            width: '100%',
             color: BADGE_SHARE_INK,
             fontSize: BADGE_SHARE_CARD.lineSize * scale,
             fontWeight: fontWeight.semibold,
@@ -280,7 +285,7 @@ function CollectibleFace({
         {content.stats.map((stat, index) => {
           const align = statAlign(index, content.stats.length);
           return (
-            <View key={stat.label} style={styles.stat}>
+            <View key={stat.label} style={[styles.stat, { width: statsWidth }]}>
               <SharePosterText
                 style={{
                   color: 'rgba(255,255,255,0.84)',
@@ -293,24 +298,52 @@ function CollectibleFace({
               >
                 {stat.label}
               </SharePosterText>
-              <SharePosterText
-                numberOfLines={1}
-                style={{
-                  color: BADGE_SHARE_INK,
-                  fontSize: BADGE_SHARE_CARD.statValueSize * scale,
-                  fontWeight: fontWeight.bold,
-                  lineHeight: BADGE_SHARE_CARD.statValueLine * scale,
-                  textAlign: align,
-                  width: '100%',
-                }}
-              >
-                {stat.value}
-              </SharePosterText>
+              <CardStatValue
+                align={align}
+                fontSize={BADGE_SHARE_CARD.statValueSize * scale}
+                lineHeight={BADGE_SHARE_CARD.statValueLine * scale}
+                value={stat.value}
+                width={statsWidth}
+              />
             </View>
           );
         })}
       </View>
     </View>
+  );
+}
+
+/** Shrink a stat only when it would cross into the next column. */
+function CardStatValue({
+  value,
+  align,
+  fontSize,
+  lineHeight,
+  width,
+}: {
+  value: string;
+  align: 'left' | 'center' | 'right';
+  fontSize: number;
+  lineHeight: number;
+  width: number;
+}) {
+  const fittedSize = fittedStatFontSize(value, width, fontSize);
+  const fittedLine = fontSize > 0 ? lineHeight * (fittedSize / fontSize) : lineHeight;
+
+  return (
+    <SharePosterText
+      numberOfLines={1}
+      style={{
+        color: BADGE_SHARE_INK,
+        fontSize: fittedSize,
+        fontWeight: fontWeight.bold,
+        lineHeight: fittedLine,
+        textAlign: align,
+        width,
+      }}
+    >
+      {value}
+    </SharePosterText>
   );
 }
 
@@ -364,6 +397,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   stat: {
-    flex: 1,
+    flexGrow: 0,
+    flexShrink: 0,
   },
 });

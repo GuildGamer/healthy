@@ -233,9 +233,3 @@ export const BADGE_SHARE_CARD = {
 export const BADGE_SHARE_RAY_COUNT = 18;
 export const BADGE_SHARE_RAY_SWEEP = 10;
 export const BADGE_SHARE_RAY_START = 10;
-
-export const BADGE_SHARE_SHADOW_COPIES = [
-  { dx: 0, dy: 10, opacity: 0.16 },
-  { dx: 0, dy: 18, opacity: 0.1 },
-  { dx: 0, dy: 26, opacity: 0.06 },
-] as const;

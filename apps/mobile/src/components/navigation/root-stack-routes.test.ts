@@ -41,6 +41,12 @@ describe('root stack routes', () => {
     expect(missing).toEqual([]);
   });
 
+  it('pins the badge sheet content to the foot of the form sheet', () => {
+    const badgeSheet = registeredScreens().get('badges/[id]') ?? '';
+
+    expect(badgeSheet).toContain('bottom: 0');
+  });
+
   it('hides the native header on every registered route', () => {
     const withNativeHeader = [...registeredScreens()]
       .filter(([, options]) => !/headerShown: false|_SCREEN_OPTIONS/.test(options))

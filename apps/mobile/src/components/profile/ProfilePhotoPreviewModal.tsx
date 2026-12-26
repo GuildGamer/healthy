@@ -65,7 +65,7 @@ const createStyles = (theme: Theme) =>
       backgroundColor: VIEWER_BACKDROP,
     },
     closeRow: {
-      alignItems: 'flex-end',
+      alignItems: 'flex-start',
       paddingHorizontal: spacing.md,
     },
     closeButton: {
