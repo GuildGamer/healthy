@@ -381,16 +381,17 @@
   function shadows(o, contacts, bodyX, lift, bodyW) {
     if (o.shadow === false) return '';
     const fy = GROUND + 8;                                  // the floor, just below the soles and their cream sticker edge
+    const sy = GROUND + 1;                                  // shadows start at the contact line, so hands and feet sit on it
     const t = clamp(lift / 170, 0, 1);                      // 0 on the ground, 1 at the top of a big jump
     const xs = contacts.map(c => c[0]), span = xs.length ? (Math.max(...xs) - Math.min(...xs)) / 2 + 34 : 0;
     const rx = Math.max(bodyW, span) * (1 - t * .45), op = .26 * (1 - t * .55);
     if (span && t < .05) bodyX = (Math.max(...xs) + Math.min(...xs)) / 2;   // grounded: the shadow sits under the stance
-    let s = o.shadow === 'contact' ? '' : `<ellipse cx="${bodyX + SHADE_DX + 6 + t * 10}" cy="${fy + 4}" rx="${rx}" ry="${Math.max(5, rx * .13)}" fill="url(#goat-shade)" opacity="${op.toFixed(3)}"/>`;
+    let s = o.shadow === 'contact' ? '' : `<ellipse cx="${bodyX + SHADE_DX + 6 + t * 10}" cy="${sy + 3}" rx="${rx}" ry="${Math.max(4, rx * .09)}" fill="url(#goat-shade)" opacity="${op.toFixed(3)}"/>`;
     for (const [x, y, w] of contacts) {
       const h = Math.max(0, fy - y);                        // gap between the sole (or palm) and the floor
       const k = clamp(1 - h / 14, 0, 1);
       if (k <= 0) continue;
-      s += `<ellipse cx="${x + SHADE_DX + 8}" cy="${fy + 3}" rx="${w * (1.5 + (1 - k) * .3)}" ry="6" fill="url(#goat-shade)" opacity="${(.55 * k).toFixed(3)}"/>`;
+      s += `<ellipse cx="${x + SHADE_DX + 4}" cy="${sy + 2}" rx="${w * (1.4 + (1 - k) * .3)}" ry="4" fill="url(#goat-shade)" opacity="${(.6 * k).toFixed(3)}"/>`;
     }
     return s;
   }
