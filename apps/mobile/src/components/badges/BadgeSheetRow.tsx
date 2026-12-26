@@ -8,7 +8,7 @@ import { badgeNumber } from './badge-number';
 import { BADGE_ASPECT, badgeFaceSvg, badgeRimSvg } from './badge-svg';
 import { Badge } from './Badge';
 import { BadgeNextRim } from './BadgeNextRim';
-import { SHEET_BADGE_SIZE, sheetBadgePose, sheetDistance, sheetVisibleIndexes } from './sheet-swipe';
+import { sheetBadgePose, sheetDistance, sheetVisibleIndexes } from './sheet-swipe';
 import { visualOf, type BadgeLevel } from './types';
 
 interface BadgeSheetRowProps {
@@ -18,6 +18,8 @@ interface BadgeSheetRowProps {
   gesture: GestureType;
   reduceMotion: boolean;
   ratio: number | null;
+  size: number;
+  finished: boolean;
   accessibilityLabel: string;
   onSelect: (index: number) => void;
   onIncrement: () => void;
@@ -32,12 +34,14 @@ export function BadgeSheetRow({
   gesture,
   reduceMotion,
   ratio,
+  size,
+  finished,
   accessibilityLabel,
   onSelect,
   onIncrement,
   onDecrement,
 }: BadgeSheetRowProps) {
-  const height = SHEET_BADGE_SIZE / BADGE_ASPECT;
+  const height = size / BADGE_ASPECT;
   const visible = sheetVisibleIndexes(index, entries.length, 0);
 
   return (
@@ -74,9 +78,11 @@ export function BadgeSheetRow({
               index={itemIndex}
               key={entry.badge.id}
               onPress={() => onSelect(itemIndex)}
-              ratio={itemIndex === index ? ratio : null}
-              reduceMotion={reduceMotion}
-              centre={index}
+            ratio={itemIndex === index ? ratio : null}
+            reduceMotion={reduceMotion}
+            centre={index}
+            finished={itemIndex === index && finished}
+            size={size}
             />
           );
         })}
@@ -93,6 +99,8 @@ function SheetBadge({
   centred,
   ratio,
   reduceMotion,
+  finished,
+  size,
   onPress,
 }: {
   entry: BadgeBookEntry;
@@ -102,6 +110,8 @@ function SheetBadge({
   centred: boolean;
   ratio: number | null;
   reduceMotion: boolean;
+  finished: boolean;
+  size: number;
   onPress: () => void;
 }) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
@@ -109,8 +119,8 @@ function SheetBadge({
   const level = asLevel(entry.level);
   const state = entry.earnedAt ? 'earned' : 'locked';
   const number = badgeNumber(visual, level, state, entry.count);
-  const height = SHEET_BADGE_SIZE / BADGE_ASPECT;
-  const shine = centred && state === 'earned' && entry.badge.levels !== null && level === 3;
+  const height = size / BADGE_ASPECT;
+  const shine = finished && state === 'earned';
   const poseStyle = useAnimatedStyle(() => {
     const pose = sheetBadgePose(sheetDistance(index, centre, dragX.value), reduceMotion);
     return {
@@ -125,22 +135,22 @@ function SheetBadge({
   });
 
   return (
-    <Animated.View style={[styles.badge, { width: SHEET_BADGE_SIZE, height }, poseStyle]}>
-      <Pressable onPress={onPress} style={{ width: SHEET_BADGE_SIZE, height }}>
+    <Animated.View style={[styles.badge, { width: size, height }, poseStyle]}>
+      <Pressable onPress={onPress} style={{ width: size, height }}>
         {centred && ratio != null && entry.badge.levels ? (
-          <View style={{ width: SHEET_BADGE_SIZE, height }}>
-            <SvgXml height={height} width={SHEET_BADGE_SIZE} xml={badgeRimSvg({ id: visual.id, group: visual.group, state, level, number, uid: `${uid}r` })} />
+          <View style={{ width: size, height }}>
+            <SvgXml height={height} width={size} xml={badgeRimSvg({ id: visual.id, group: visual.group, state, level, number, uid: `${uid}r` })} />
             <BadgeNextRim
               active
               level={level}
               ratio={ratio}
               reduceMotion={reduceMotion}
-              size={SHEET_BADGE_SIZE}
+              size={size}
             />
             <SvgXml
               height={height}
               style={styles.face}
-              width={SHEET_BADGE_SIZE}
+              width={size}
               xml={badgeFaceSvg({ id: visual.id, group: visual.group, state, level, number, uid: `${uid}f` })}
             />
           </View>
@@ -148,8 +158,8 @@ function SheetBadge({
           <Badge
             count={entry.count}
             level={level}
-            shine={shine || (centred && state === 'earned' && entry.badge.levels === null)}
-            size={SHEET_BADGE_SIZE}
+            shine={shine}
+            size={size}
             state={state}
             badge={visual}
           />
