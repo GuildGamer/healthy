@@ -1,9 +1,15 @@
-import type { MatchMetric, BadgesDetailOutput } from '@product/contract';
+import type { BadgeLevels, BadgeRarity, MatchMetric, BadgesDetailOutput } from '@product/contract';
 import { DECK_KIND_BY_METRIC, type DeckCardKind } from '@/components/deck';
 import { MATCH_METRIC_LABEL, MATCH_METRIC_UNIT } from '@/components/matches/match-metric';
 import { formatRarityPercent } from './announcement-content';
 import { BOOK_COPY } from './constants/book-copy';
-import { formatHold, formatKm, formatProofDay, formatShortDay } from './badge-format';
+import {
+  formatDuration,
+  formatHold,
+  formatKm,
+  formatProofDay,
+  formatShortDay,
+} from './badge-format';
 import type { BadgeLevel } from './types';
 
 const LEVEL_NAME = ['', BOOK_COPY.bronze, BOOK_COPY.silver, BOOK_COPY.gold] as const;
@@ -36,6 +42,14 @@ export type DetailContent = {
   level: BadgeLevel;
   count: number;
   contestMetric?: MatchMetric;
+  /** Small name above a motivation headline. Empty keeps its height. */
+  showName: boolean;
+  headline: string;
+  /** Line under the headline. */
+  support: string;
+  pill: string | null;
+  /** best / next threshold, 0 to 1. Null when there is no next metal. */
+  ratio: number | null;
 };
 
 export function detailContent(detail: BadgesDetailOutput, now: Date = new Date()): DetailContent {
@@ -44,6 +58,8 @@ export function detailContent(detail: BadgesDetailOutput, now: Date = new Date()
   const nextOpen = detail.remaining != null && detail.remaining > 0;
   const gone = isGone(badge.month, badge.kind, earned, now);
   const metric = badge.metric;
+
+  const page = pageCopy(detail, earned, gone);
 
   return {
     eyebrow: eyebrowFor(badge.tone, metric, badge.group),
@@ -63,7 +79,170 @@ export function detailContent(detail: BadgesDetailOutput, now: Date = new Date()
     level: asLevel(detail.level),
     count: detail.count,
     contestMetric: metric ?? undefined,
+    ...page,
   };
+}
+
+const CLOSE_RATIO = 0.5;
+
+function pageCopy(
+  detail: BadgesDetailOutput,
+  earned: boolean,
+  gone: boolean,
+): Pick<DetailContent, 'showName' | 'headline' | 'support' | 'pill' | 'ratio'> {
+  const ratio = ratioFor(detail);
+  const nextStillOpen = detail.remaining != null && detail.remaining > 0;
+  const chasing = Boolean(detail.badge.levels) && !gone && (!earned || nextStillOpen);
+
+  if (!chasing) {
+    return {
+      showName: false,
+      headline: detail.badge.name,
+      support: detail.badge.story,
+      pill: earned ? rarityPill(detail.rarity, 'it') : null,
+      ratio: null,
+    };
+  }
+
+  const copy = ratio != null && ratio >= CLOSE_RATIO ? closeCopy(detail) : farCopy(detail);
+  return {
+    showName: true,
+    headline: copy.headline,
+    support: copy.support,
+    pill: earned ? rarityPill(detail.nextRarity ?? null, nextLevelName(detail.level)) : null,
+    ratio,
+  };
+}
+
+function ratioFor(detail: BadgesDetailOutput): number | null {
+  const threshold = nextThreshold(detail);
+  if (threshold == null || threshold <= 0) {
+    return null;
+  }
+
+  return Math.min(1, (detail.best ?? 0) / threshold);
+}
+
+function nextThreshold(detail: BadgesDetailOutput): number | null {
+  const levels = detail.badge.levels;
+  if (!levels || detail.level >= 3) {
+    return null;
+  }
+
+  return levels.thresholds[detail.level] ?? null;
+}
+
+function closeCopy(detail: BadgesDetailOutput): { headline: string; support: string } {
+  const unit = detail.badge.levels?.unit ?? 'reps';
+  const remaining = detail.remaining ?? 0;
+  const first = detail.earnedAt === null;
+  const metal = nextLevelName(detail.level);
+  return {
+    headline: closeHeadline(unit, remaining, first, metal),
+    support: closeSupport(unit, detail.best ?? 0),
+  };
+}
+
+function closeHeadline(
+  unit: BadgeLevels['unit'],
+  remaining: number,
+  first: boolean,
+  metal: string,
+): string {
+  if (unit === 'seconds') {
+    return first ? BOOK_COPY.closeSecondsFirst(remaining) : BOOK_COPY.closeSeconds(remaining, metal);
+  }
+
+  if (unit === 'metres') {
+    const amount = formatKm(remaining);
+    return first ? BOOK_COPY.closeMetresFirst(amount) : BOOK_COPY.closeMetres(amount, metal);
+  }
+
+  if (unit === 'days') {
+    return first ? BOOK_COPY.closeDaysFirst(remaining) : BOOK_COPY.closeDays(remaining, metal);
+  }
+
+  return first ? BOOK_COPY.closeMoreFirst(remaining) : BOOK_COPY.closeMore(remaining, metal);
+}
+
+function closeSupport(unit: BadgeLevels['unit'], best: number): string {
+  if (unit === 'seconds') {
+    return BOOK_COPY.alreadyHeld(formatDuration(best));
+  }
+
+  if (unit === 'metres') {
+    return BOOK_COPY.alreadyWalked(formatKm(best));
+  }
+
+  if (unit === 'days') {
+    return BOOK_COPY.alreadyDays(best);
+  }
+
+  return BOOK_COPY.alreadyDone(String(best));
+}
+
+function farCopy(detail: BadgesDetailOutput): { headline: string; support: string } {
+  const unit = detail.badge.levels?.unit ?? 'reps';
+  const best = detail.best ?? 0;
+  const nextName = titleCase(nextLevelName(detail.level));
+  const threshold = nextThreshold(detail) ?? 0;
+
+  if (best <= 0) {
+    return {
+      headline: BOOK_COPY.firstMark,
+      support: BOOK_COPY.levelAt(nextName, formatBest(threshold, unit)),
+    };
+  }
+
+  if (unit === 'days') {
+    return {
+      headline: BOOK_COPY.dayKeepGoing(best),
+      support: BOOK_COPY.levelAtDays(nextName, threshold),
+    };
+  }
+
+  return {
+    headline: BOOK_COPY.beatYour(formatBest(best, unit)),
+    support: unit === 'reps' ? BOOK_COPY.oneMoreBest : BOOK_COPY.anyMoreBest,
+  };
+}
+
+function formatBest(value: number, unit: BadgeLevels['unit']): string {
+  if (unit === 'seconds') {
+    return formatDuration(value);
+  }
+
+  if (unit === 'metres') {
+    return formatKm(value);
+  }
+
+  if (unit === 'days') {
+    return `${value} days`;
+  }
+
+  return String(value);
+}
+
+function rarityPill(rarity: BadgeRarity | null | undefined, metal: string): string | null {
+  if (rarity == null) {
+    return null;
+  }
+
+  if (rarity.holders === 0 || rarity.share === 0) {
+    return metal === 'it' ? BOOK_COPY.nobodyHasIt : BOOK_COPY.nobodyHasMetal(metal);
+  }
+
+  const percent = formatRarityPercent(rarity.share);
+  const figure = Number.parseInt(percent, 10);
+  if (metal === 'it') {
+    return figure > 5 ? BOOK_COPY.rarityOwnPlain(percent) : BOOK_COPY.rarityOwn(percent);
+  }
+
+  return figure > 5 ? BOOK_COPY.rarityNextPlain(percent, metal) : BOOK_COPY.rarityNext(percent, metal);
+}
+
+function titleCase(value: string): string {
+  return value.length === 0 ? value : `${value[0]?.toUpperCase() ?? ''}${value.slice(1)}`;
 }
 
 function numeralFor(
