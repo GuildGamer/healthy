@@ -8,9 +8,6 @@ export const DECK_TAG_LABEL: Record<DeckCardTag, string> = {
 };
 
 export const TODAY_COPY = {
-  lapsedTitle: 'Yesterday slipped.',
-  lapsedBody: 'Today starts a new run.',
-  newRun: 'New run today',
   membershipLine: 'Members win by finishing everything.',
   membershipLink: 'See membership',
   dayDoneTitle: 'That’s the day.',

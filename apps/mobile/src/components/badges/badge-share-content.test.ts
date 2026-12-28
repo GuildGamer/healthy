@@ -22,8 +22,16 @@ function detail(id: string, overrides: Partial<BadgesDetailOutput> = {}): Badges
     badge: definition,
     ladder: definition.levels
       ? [
-          { level: 1, threshold: definition.levels.thresholds[0], earnedAt: '2026-12-19T10:00:00.000Z' },
-          { level: 2, threshold: definition.levels.thresholds[1], earnedAt: '2026-12-19T10:00:00.000Z' },
+          {
+            level: 1,
+            threshold: definition.levels.thresholds[0],
+            earnedAt: '2026-12-19T10:00:00.000Z',
+          },
+          {
+            level: 2,
+            threshold: definition.levels.thresholds[1],
+            earnedAt: '2026-12-19T10:00:00.000Z',
+          },
           { level: 3, threshold: definition.levels.thresholds[2], earnedAt: null },
         ]
       : [],
@@ -88,13 +96,11 @@ describe('badge share content', () => {
         detail: detail('on_a_run', { best: 60, level: 2 }),
         ownerName: 'Steven Chen',
       }).line,
-    ).toBe('60 days straight. Silver unlocked.');
+    ).toBe('60 weeks in a row. Silver unlocked.');
   });
 
   it('uses the threshold when two levels were earned at once', () => {
-    expect(
-      shareBestValue({ sharedLevel: 1, heldLevel: 2, best: 82, threshold: 40 }),
-    ).toBe(40);
+    expect(shareBestValue({ sharedLevel: 1, heldLevel: 2, best: 82, threshold: 40 })).toBe(40);
     expect(
       badgeShareContent({
         badge: badge('pushup_power'),

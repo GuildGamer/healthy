@@ -44,6 +44,8 @@ function createPrismaMock(
 ) {
   const stored = profile ? { ...profile, lastActiveDayKey } : null;
   return {
+    userActiveDay: { findMany: vi.fn().mockResolvedValue([]) },
+    streakRecovery: { findMany: vi.fn().mockResolvedValue([]) },
     userProfile: {
       findUnique: vi.fn().mockResolvedValue(stored),
       upsert: vi.fn().mockResolvedValue(stored),
@@ -71,6 +73,18 @@ function createMeService(
 
 const user = { id: 'u1', email: 'a@b.co', name: 'Ada' };
 
+/** Before any week has counted. */
+const NEW_WEEK_STREAK = {
+  weeks: 0,
+  bestWeeks: 0,
+  targetDays: 3,
+  activeDayKeys: [],
+  recoveriesLeft: 2,
+  recoveriesPerMonth: 2,
+  recovery: null,
+  endedLastWeek: false,
+};
+
 describe('MeService', () => {
   it('returns the authenticated user with zeros when no profile exists', async () => {
     const service = createMeService(createPrismaMock(null));
@@ -84,6 +98,7 @@ describe('MeService', () => {
       currentStreakDays: 0,
       streakLapsedYesterday: false,
       bestStreakDays: 0,
+      weekStreak: NEW_WEEK_STREAK,
       timeZone: 'UTC',
       countryCode: null,
       displayName: pseudonymFor('u1'),
@@ -154,6 +169,7 @@ describe('MeService', () => {
       currentStreakDays: 4,
       streakLapsedYesterday: false,
       bestStreakDays: 4,
+      weekStreak: NEW_WEEK_STREAK,
       timeZone: 'Asia/Singapore',
       countryCode: null,
       displayName: 'Ada L',

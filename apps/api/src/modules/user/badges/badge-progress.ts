@@ -1,4 +1,4 @@
-import type { BadgeDefinition, BadgeProgress } from '@product/contract';
+import { isBadgeActive, type BadgeDefinition, type BadgeProgress } from '@product/contract';
 import { YEAR_ONE_STREAK_DAYS } from './constants/badges.js';
 import { strengthAmount } from './rules/amount.js';
 import type { ActivityRow } from './badge-history.js';
@@ -7,6 +7,11 @@ import type { LimitedMonthTally } from './types/badge-award.js';
 export type BookFacts = {
   bestByMetric: ReadonlyMap<string, number>;
   streakDays: number;
+  streakWeeks: number;
+  /** Every day ever moved. */
+  activeDayCount: number;
+  /** Days on which any personal best fell. */
+  personalBestDayCount: number;
   month: LimitedMonthTally;
 };
 
@@ -42,7 +47,10 @@ export function progressFor(
 ): BadgeProgress | null {
   if (badge.kind === 'ladder' && badge.levels) {
     const best = bestForLadder(badge, facts);
-    return { best, next: nextThreshold(badge.levels.thresholds, heldLevel) };
+    return {
+      best,
+      next: isBadgeActive(badge.id) ? nextThreshold(badge.levels.thresholds, heldLevel) : null,
+    };
   }
 
   if (badge.id === 'year_one') {
@@ -68,8 +76,13 @@ export function remainingFor(progress: BadgeProgress | null): number | null {
 }
 
 function bestForLadder(badge: BadgeDefinition, facts: BookFacts): number {
-  if (badge.id === 'on_a_run') {
-    return facts.streakDays;
+  switch (badge.levels?.unit) {
+    case 'weeks':
+      return facts.streakWeeks;
+    case 'days_moved':
+      return facts.activeDayCount;
+    case 'best_days':
+      return facts.personalBestDayCount;
   }
 
   if (!badge.metric) {

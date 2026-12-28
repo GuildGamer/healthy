@@ -8,8 +8,7 @@ export function friendSourceForFinish(finish: ChallengeFinish): FriendChallengeS
   const { outcome } = finish;
   if (outcome.kind === 'reps' || outcome.kind === 'extraSet') {
     const captureMetric = finish.challenge.capture.metric;
-    const metric =
-      captureMetric && isPoseMetric(captureMetric) ? captureMetric : 'pushups';
+    const metric = captureMetric && isPoseMetric(captureMetric) ? captureMetric : 'pushups';
     return { kind: 'reps', count: outcome.count, metric };
   }
 

@@ -54,8 +54,8 @@ import {
   MATCHES_SERVICE,
   type PoseContestCreditor,
 } from '../matches/matches.tokens.js';
-import { BadgeAwardService } from '../badges/index.js';
-import { StreakService } from '../streak/index.js';
+import { BadgeAwardService, streakFact } from '../badges/index.js';
+import { StreakService, type StreakAdvance } from '../streak/index.js';
 import type {
   ActivityItemDto,
   CompleteChallengeDto,
@@ -1505,7 +1505,7 @@ export class ChallengesService {
     userId: string,
     userChallengeId: string,
     activity: DeviceActivity | null,
-    streak: { currentStreakDays: number; advanced: boolean },
+    streak: StreakAdvance,
   ): Promise<void> {
     if (activity) {
       await this.awardCameraSet(userId, userChallengeId, activity, 'challenge_set');
@@ -1513,12 +1513,10 @@ export class ChallengesService {
 
     const occurredAt = activity?.endedAt ? new Date(activity.endedAt) : new Date();
     if (streak.advanced) {
-      await this.badges?.evaluateQuiet(userId, {
-        kind: 'streak',
-        sourceId: `${userId}:${streak.currentStreakDays}`,
-        currentStreakDays: streak.currentStreakDays,
-        occurredAt: Number.isNaN(occurredAt.getTime()) ? new Date() : occurredAt,
-      });
+      await this.badges?.evaluateQuiet(
+        userId,
+        streakFact(userId, streak, Number.isNaN(occurredAt.getTime()) ? new Date() : occurredAt),
+      );
     }
 
     await this.badges?.evaluateDeckDayIfCleared(

@@ -6,15 +6,14 @@ import { ladderIntent } from './ladder.js';
 
 export function runsAwards(history: StreakHistory): AwardIntent[] {
   const awards: AwardIntent[] = [];
-  const onARun = badgeDefinitionById('on_a_run');
+  const amounts = [
+    { badgeId: 'on_a_run', amount: history.currentStreakWeeks },
+    { badgeId: 'long_game', amount: history.activeDayCount },
+  ];
 
-  if (onARun?.levels) {
-    const intent = ladderIntent(
-      'on_a_run',
-      onARun.levels.thresholds,
-      history.currentStreakDays,
-      history.held,
-    );
+  for (const { badgeId, amount } of amounts) {
+    const levels = badgeDefinitionById(badgeId)?.levels;
+    const intent = levels ? ladderIntent(badgeId, levels.thresholds, amount, history.held) : null;
     if (intent) {
       awards.push(intent);
     }

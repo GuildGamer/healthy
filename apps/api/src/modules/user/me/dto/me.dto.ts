@@ -10,6 +10,7 @@ export type MeDto = {
   currentStreakDays: number;
   streakLapsedYesterday: boolean;
   bestStreakDays: number;
+  weekStreak?: MeOutput['weekStreak'];
   timeZone: string;
   countryCode: string | null;
   displayName: string;

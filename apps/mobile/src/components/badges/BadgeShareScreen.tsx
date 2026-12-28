@@ -15,7 +15,11 @@ import { apiClient } from '@/lib/api';
 import { useSession } from '@/lib/auth-client';
 import { goBackOrHome } from '@/lib/go-back';
 import { SHARE_CAPTURE_OPTIONS, SHARE_EXPORT_WIDTH_PX } from '@/lib/share-export';
-import { badgeShareContent, type BadgeShareContent, type BadgeShareMoment } from './badge-share-content';
+import {
+  badgeShareContent,
+  type BadgeShareContent,
+  type BadgeShareMoment,
+} from './badge-share-content';
 import { detailQueryKey } from './constants/book-copy';
 import {
   BADGE_SHARE_CARD_PAGE,
@@ -289,9 +293,7 @@ function badgeCaptureOptions(designHeight: number): {
   width: number;
   height: number;
 } {
-  const exportHeight = Math.round(
-    (SHARE_EXPORT_WIDTH_PX * designHeight) / BADGE_SHARE_CHAT_WIDTH,
-  );
+  const exportHeight = Math.round((SHARE_EXPORT_WIDTH_PX * designHeight) / BADGE_SHARE_CHAT_WIDTH);
 
   if (Platform.OS === 'ios') {
     const ratio = PixelRatio.get();

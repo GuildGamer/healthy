@@ -26,7 +26,7 @@ const content = {
   completedCount: 4,
   totalCount: 4,
   pointsToday: 500,
-  streakDays: 7,
+  streakWeeks: 7,
 };
 
 describe('DayShareScreen', () => {

@@ -58,13 +58,7 @@ export function HandoverBadge({
       pointerEvents="none"
       style={[styles.base, { width: restSize, height: restHeight }, style]}
     >
-      <Badge
-        level={level}
-        shine={shine}
-        size={restSize}
-        state="earned"
-        badge={badge}
-      />
+      <Badge level={level} shine={shine} size={restSize} state="earned" badge={badge} />
     </Animated.View>
   );
 }

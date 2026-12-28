@@ -46,11 +46,7 @@ export function orderOpenChallenges(open: readonly TodayChallenge[]): TodayChall
 }
 
 /** A counted card fills its segment as far as its numeral; the rest by fields entered. */
-function segmentFill(
-  item: ChallengeDeckItem,
-  todayKey: string,
-  phoneSteps: number | null,
-): number {
+function segmentFill(item: ChallengeDeckItem, todayKey: string, phoneSteps: number | null): number {
   const { challenge } = item;
   const measure = deckCardMeasure(challenge, { detail: item.detail, todayKey, phoneSteps });
   if (measure.kind === 'count') {

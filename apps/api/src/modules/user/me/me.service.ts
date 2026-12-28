@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { ORPCError } from '@orpc/server';
-import { normalizeCountryCode } from '@product/contract';
+import { normalizeCountryCode, type WeekStreak } from '@product/contract';
 import type { HealthCategory, PrismaClient } from '@product/db';
 import { MINUTES_PER_DAY } from '../../../shared/constants/reminder-defaults.js';
 import {
@@ -9,6 +9,10 @@ import {
 } from '../../../shared/membership/entitlements.js';
 import { resolveMembershipActive } from '../../../shared/membership/resolve-membership-active.js';
 import { isReviewerMembershipEmail } from '../../../shared/membership/reviewer-membership.js';
+import {
+  loadWeekStreaks,
+  WEEK_STREAK_PROFILE_SELECT,
+} from '../../../shared/streak/load-week-streaks.js';
 import { type AuthenticatedUser, requireUser } from '../../../shared/types/authenticated-user.js';
 import {
   DEFAULT_TIME_ZONE,
@@ -21,6 +25,7 @@ import { PRISMA } from '../../shared-modules/database/prisma.tokens.js';
 import { EntitlementService } from '../../shared-modules/subscriptions/entitlement.service.js';
 import { publicNameFor } from '../leaderboard/pseudonym.js';
 import { streakStatusFor } from '../../../shared/utils/streak-days.js';
+import { toWeekStreakDto } from './week-streak-dto.js';
 import type { MeDto } from './dto/index.js';
 import type { HomeBootstrapSnapshot, MeProfileRow } from './types/home-bootstrap-snapshot.js';
 
@@ -30,7 +35,7 @@ const ME_PROFILE_SELECT = {
   currentStreakDays: true,
   bestStreakDays: true,
   lastActiveDayKey: true,
-  timeZone: true,
+  ...WEEK_STREAK_PROFILE_SELECT,
   countryCode: true,
   displayName: true,
   reminderEnabled: true,
@@ -112,6 +117,7 @@ export class MeService {
       currentStreakDays: streak.currentStreakDays,
       streakLapsedYesterday: streak.streakLapsedYesterday,
       bestStreakDays,
+      weekStreak: await this.weekStreakFor(user.id, timeZone, profile),
       timeZone,
       countryCode: normalizeCountryCode(profile?.countryCode ?? ''),
       displayName: publicNameFor(user.id, profile?.displayName),
@@ -341,6 +347,24 @@ export class MeService {
     });
 
     return this.getMe(user);
+  }
+
+  private async weekStreakFor(
+    userId: string,
+    timeZone: string,
+    profile: MeProfileRow | null,
+  ): Promise<WeekStreak | undefined> {
+    const streaks = await loadWeekStreaks(this.prisma, [
+      {
+        userId,
+        timeZone,
+        currentStreakWeeks: profile?.currentStreakWeeks ?? 0,
+        bestStreakWeeks: profile?.bestStreakWeeks ?? 0,
+        streakWeekKey: profile?.streakWeekKey ?? null,
+      },
+    ]);
+    const streak = streaks.get(userId);
+    return streak ? toWeekStreakDto(streak) : undefined;
   }
 
   private async readMeProfile(userId: string): Promise<MeProfileRow | null> {

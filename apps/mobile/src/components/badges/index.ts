@@ -9,10 +9,4 @@ export { BadgePreviewScreen } from './BadgePreviewScreen';
 export { BadgeShareScreen } from './BadgeShareScreen';
 export { PinnedBadge } from './PinnedBadge';
 export { BADGE_GROUP_FACE } from './badge-svg';
-export type {
-  MatchMetric,
-  BadgeLevel,
-  BadgeRim,
-  BadgeState,
-  BadgeVisual,
-} from './types';
+export type { MatchMetric, BadgeLevel, BadgeRim, BadgeState, BadgeVisual } from './types';

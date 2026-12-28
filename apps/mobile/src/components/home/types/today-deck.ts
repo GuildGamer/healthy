@@ -65,11 +65,7 @@ export type FinishedDeckItem = {
 };
 
 export type DeckItem =
-  | ChallengeDeckItem
-  | GroupDeckItem
-  | DayDoneDeckItem
-  | FinishedDeckItem
-  | StartGroupDeckItem;
+  ChallengeDeckItem | GroupDeckItem | DayDoneDeckItem | FinishedDeckItem | StartGroupDeckItem;
 
 export type TodayDeck = {
   segments: TallySegment[];
@@ -111,5 +107,13 @@ export type TallyLabel = {
 /** A challenge Today should open on, and how to say it has been. */
 export type TodayFocus = {
   challengeId: string;
+  onHandled: () => void;
+};
+
+/** What a push asked Today to open. */
+export type StreakPrompt = {
+  isRecovery: boolean;
+  quietChallengeId: string | null;
+  quietWeeks: number;
   onHandled: () => void;
 };

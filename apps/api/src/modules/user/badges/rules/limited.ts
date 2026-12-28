@@ -1,4 +1,4 @@
-import { BADGE_LIMITED_CATALOGUE } from '@product/contract';
+import { BADGE_CATALOGUE } from '@product/contract';
 import { HALFWAY_STREAK_DAYS, HEAT_CHECK_CONSECUTIVE_DAYS } from '../constants/badges.js';
 import type {
   AwardIntent,
@@ -33,7 +33,7 @@ function limitedAwardsForMonth(
 ): AwardIntent[] {
   const awards: AwardIntent[] = [];
 
-  for (const badge of BADGE_LIMITED_CATALOGUE) {
+  for (const badge of BADGE_CATALOGUE) {
     if (badge.month !== tally.month) {
       continue;
     }

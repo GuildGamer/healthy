@@ -31,7 +31,7 @@ import { PRISMA } from '../../shared-modules/database/prisma.tokens.js';
 import { AnalyticsService } from '../analytics/index.js';
 import { ChallengesService } from '../challenges/challenges.service.js';
 import { CrewSeatNotifierService, CrewsService } from '../crews/index.js';
-import { BadgeAwardService } from '../badges/index.js';
+import { BadgeAwardService, streakFact } from '../badges/index.js';
 import { StreakService } from '../streak/index.js';
 import { groupNameFor } from '../../../shared/utils/group-name.js';
 import { activityProofClipFrom } from '../../../shared/utils/activity-proof-clip.js';
@@ -990,12 +990,10 @@ export class MatchesService {
       performedAt: activeAt,
     });
     if (streak.advanced) {
-      await this.badges?.evaluateQuiet(user.id, {
-        kind: 'streak',
-        sourceId: `${user.id}:${streak.currentStreakDays}`,
-        currentStreakDays: streak.currentStreakDays,
-        occurredAt: activeAt,
-      });
+      await this.badges?.evaluateQuiet(
+        user.id,
+        streakFact(user.id, streak, activeAt),
+      );
     }
 
     if (isRecipient && priorRecipientAttempts === 0) {

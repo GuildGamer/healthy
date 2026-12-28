@@ -104,7 +104,8 @@ export function BadgeAnnouncementScreen() {
   const pan = useMemo(
     () =>
       PanResponder.create({
-        onMoveShouldSetPanResponder: (_event, gesture) => gesture.dy > 12 && Math.abs(gesture.dy) > Math.abs(gesture.dx),
+        onMoveShouldSetPanResponder: (_event, gesture) =>
+          gesture.dy > 12 && Math.abs(gesture.dy) > Math.abs(gesture.dx),
         onPanResponderRelease: (_event, gesture) => {
           if (gesture.dy > SWIPE_CLOSE_DY) {
             void closeAndAdvance();
@@ -204,7 +205,10 @@ function HandoverMoment({
 
   useEffect(() => {
     if (reduceMotion) {
-      fade.value = withTiming(1, { duration: HANDOVER.reduceMotionFadeMs, easing: Easing.out(Easing.cubic) });
+      fade.value = withTiming(1, {
+        duration: HANDOVER.reduceMotionFadeMs,
+        easing: Easing.out(Easing.cubic),
+      });
       void playMilestoneHaptic();
       return;
     }
@@ -239,10 +243,7 @@ function HandoverMoment({
     const textTimers = Array.from({ length: TEXT_LINES }, (_, index) =>
       setTimeout(() => setTextStep(index + 1), textMs + index * stagger),
     );
-    const doneTimer = setTimeout(
-      () => setDoneVisible(true),
-      textMs + DONE_AFTER_TEXT_MS,
-    );
+    const doneTimer = setTimeout(() => setDoneVisible(true), textMs + DONE_AFTER_TEXT_MS);
 
     return () => {
       clearTimeout(slapTimer);

@@ -17,6 +17,9 @@ import { DeckToast } from '@/components/deck';
 import { Glyph } from '@/components/icons';
 import type { MatchSessionRoute } from '@/components/matches/match-metric';
 import { waterGlassCount } from '@/components/challenges/water-glasses';
+import { QuietChallengeSheet } from '@/components/streak/QuietChallengeSheet';
+import { RecoveryPrompt } from '@/components/streak/RecoveryPrompt';
+import { weekDaysLabel } from '@/components/streak/week-streak-view';
 import { usePendingSync } from '@/lib/pending-sync-store';
 import { type Theme, useTheme, useThemedStyles } from '@/theme';
 import { CardActsProvider, useCardActs } from './CardActsProvider';
@@ -24,6 +27,7 @@ import { CardToastBar } from './CardToastBar';
 import { ChallengeDeckCard } from './ChallengeDeckCard';
 import { FinishedDeckCard } from './FinishedDeckCard';
 import { withFinishedCard } from './finished-deck';
+import { STREAK_COPY } from '@/components/streak/streak-copy';
 import { TODAY_COPY } from './constants/today-copy';
 import { DayDoneCard } from './DayDoneCard';
 import { dayShareParams } from './day-share-route';
@@ -34,15 +38,9 @@ import { DeckErrorCard, DeckSkeleton } from './PlainDeckCards';
 import { StartGroupDeckCard } from './StartGroupDeckCard';
 import { TodayDeck } from './TodayDeck';
 import { TodayHeader } from './TodayHeader';
-import {
-  dayMonthLabel,
-  lastUpdatedLabel,
-  runLabel,
-  tallyLabel,
-  weekdayLabel,
-} from './today-labels';
+import { dayMonthLabel, lastUpdatedLabel, tallyLabel, weekdayLabel } from './today-labels';
 import { TodayTally } from './TodayTally';
-import type { DeckItem, TallySegment, TodayFocus } from './types/today-deck';
+import type { DeckItem, StreakPrompt, TallySegment, TodayFocus } from './types/today-deck';
 import { usePendingBadgeAnnouncement } from './usePendingBadgeAnnouncement';
 import { useDayFinishedPage } from './useDayFinishedPage';
 import { useFinishedCard } from './useFinishedCard';
@@ -58,7 +56,13 @@ const SKELETON_SEGMENTS: readonly TallySegment[] = ['a', 'b', 'c', 'd'].map((id)
 
 type TodayData = ReturnType<typeof useTodayQueries>;
 
-export function HomeScreen({ focus = null }: { focus?: TodayFocus | null }) {
+export function HomeScreen({
+  focus = null,
+  prompt = null,
+}: {
+  focus?: TodayFocus | null;
+  prompt?: StreakPrompt | null;
+}) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const styles = useThemedStyles(createStyles);
@@ -90,6 +94,14 @@ export function HomeScreen({ focus = null }: { focus?: TodayFocus | null }) {
           <TodayHeader
             date={dayMonthLabel(now)}
             onOpenInbox={() => router.push('/notifications')}
+            streak={
+              today.me?.weekStreak
+                ? {
+                    weeks: today.me.weekStreak.weeks,
+                    onPress: () => router.navigate('/(tabs)/profile'),
+                  }
+                : null
+            }
             syncStatus={syncStatus}
             unreadCount={today.unreadCount}
             weekday={weekdayLabel(now)}
@@ -97,6 +109,7 @@ export function HomeScreen({ focus = null }: { focus?: TodayFocus | null }) {
           <TodayBody
             focus={focus}
             onGroupToast={setGroupToast}
+            prompt={prompt}
             today={today}
             weekday={weekdayLabel(now)}
           />
@@ -123,11 +136,13 @@ function TodayBody({
   today,
   weekday,
   focus,
+  prompt,
   onGroupToast,
 }: {
   today: TodayData;
   weekday: string;
   focus: TodayFocus | null;
+  prompt: StreakPrompt | null;
   onGroupToast: (message: string) => void;
 }) {
   const router = useRouter();
@@ -169,24 +184,37 @@ function TodayBody({
     );
   }
 
-  return <DeckSection focus={focus} onGroupToast={onGroupToast} today={today} weekday={weekday} />;
+  return (
+    <DeckSection
+      focus={focus}
+      onGroupToast={onGroupToast}
+      prompt={prompt}
+      today={today}
+      weekday={weekday}
+    />
+  );
 }
 
 function DeckSection({
   today,
   weekday,
   focus,
+  prompt,
   onGroupToast,
 }: {
   today: TodayData;
   weekday: string;
   focus: TodayFocus | null;
+  prompt: StreakPrompt | null;
   onGroupToast: (message: string) => void;
 }) {
   const styles = useThemedStyles(createStyles);
   const { deck, me, challengesQuery } = today;
-  const streakDays = me?.currentStreakDays ?? 0;
-  const isLapsed = me?.streakLapsedYesterday ?? false;
+  const streak = me?.weekStreak;
+  const quietChallenge =
+    challengesQuery.data?.challenges.find(
+      (challenge) => challenge.challengeId === prompt?.quietChallengeId,
+    ) ?? null;
   const finished = useFinishedCard();
   const renderItem = useDeckItemRenderer(today, weekday, finished, onGroupToast);
   const opensDayPage = useDayFinishedPage(finished.finish, deck.items, finished.dismiss);
@@ -198,21 +226,30 @@ function DeckSection({
 
   return (
     <View style={styles.section}>
-      {isLapsed ? (
+      {streak?.endedLastWeek && streak.weeks === 0 ? (
         <Text style={styles.sentence} testID="home-lapsed">
-          {TODAY_COPY.lapsedTitle} <Text style={styles.sentenceMuted}>{TODAY_COPY.lapsedBody}</Text>
+          {STREAK_COPY.fresh}
         </Text>
       ) : null}
       <TodayTally
         label={tallyLabel(deck)}
-        runLabel={runLabel({
-          streakDays,
-          lapsedYesterday: isLapsed,
-          bestStreakDays: me?.bestStreakDays ?? 0,
-        })}
+        runLabel={weekDaysLabel(streak)}
+        weekDots={streak ? { filled: streak.activeDayKeys.length, total: streak.targetDays } : null}
         segments={deck.segments}
         updatedLabel={isShowingStaleCopy ? lastUpdatedLabel(challengesQuery.dataUpdatedAt) : null}
         winLineAfter={deck.winLineAfter}
+      />
+      <RecoveryPrompt
+        forceOpen={prompt?.isRecovery ?? false}
+        onForceHandled={prompt?.onHandled}
+        streak={streak}
+        todayKey={today.dayKey}
+      />
+      <QuietChallengeSheet
+        challenge={quietChallenge}
+        onClose={() => prompt?.onHandled()}
+        onKept={onGroupToast}
+        weeks={prompt?.quietWeeks ?? 0}
       />
       <TodayDeck
         doneCount={deck.isDayDone ? 0 : deck.done.length}
@@ -256,7 +293,7 @@ function useDeckItemRenderer(
   const openChallenge = useOpenChallenge();
   const cardActs = useCardActs();
   const { deck, me } = today;
-  const streakDays = me?.currentStreakDays ?? 0;
+  const streakWeeks = me?.weekStreak?.weeks ?? 0;
 
   function actOnGroup(matchId: string, session: MatchSessionRoute | null) {
     router.push(session ? `/matches/${matchId}/${session}` : `/matches/${matchId}`);
@@ -271,7 +308,7 @@ function useDeckItemRenderer(
         completedCount: deck.win.filled,
         totalCount: deck.win.target,
         pointsToday: deck.pointsToday,
-        streakDays,
+        streakWeeks,
         kinds: deck.done.map((item) => item.kind),
       }),
     });
@@ -288,7 +325,8 @@ function useDeckItemRenderer(
           completedCount={deck.win.filled}
           onShare={openDayShare}
           pointsToday={deck.pointsToday}
-          streakDays={streakDays}
+          todayKey={today.dayKey}
+          weekStreak={me?.weekStreak}
           tomorrowTip={today.tomorrowTip}
           totalCount={deck.win.target}
           weekday={weekday}

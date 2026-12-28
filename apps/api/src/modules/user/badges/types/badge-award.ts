@@ -60,6 +60,9 @@ export type StreakFact = {
   kind: 'streak';
   sourceId: string;
   currentStreakDays: number;
+  currentStreakWeeks: number;
+  /** Every day ever moved, breaks allowed. */
+  activeDayCount: number;
   occurredAt: Date;
 };
 
@@ -100,6 +103,8 @@ export type CameraSetHistory = {
   lateSetCount: number;
   previousBestByMetric: ReadonlyMap<string, number>;
   personalBestMetricsToday: ReadonlySet<string>;
+  /** Days, this one included, on which any personal best fell. */
+  personalBestDayCount: number;
   month: LimitedMonthTally;
 };
 
@@ -110,6 +115,8 @@ export type MatchSettledHistory = {
   acceptedCount: number;
   winnerUserId: string | null;
   honorKinds: readonly string[];
+  /** Scored on every day of a contest that lasted a week or more. */
+  playedEveryDay: boolean;
   giantSlayer: boolean;
   lastMinute: boolean;
   runItBack: boolean;
@@ -119,6 +126,8 @@ export type MatchSettledHistory = {
 export type StreakHistory = {
   held: HeldById;
   currentStreakDays: number;
+  currentStreakWeeks: number;
+  activeDayCount: number;
   month: string;
 };
 

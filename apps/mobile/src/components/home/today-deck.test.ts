@@ -92,9 +92,11 @@ describe('buildTodayDeck', () => {
     );
 
     expect(deck.winLineAfter).toBe(2);
-    expect(
-      deck.items.flatMap((item) => (item.type === 'challenge' ? [item.tag] : [])),
-    ).toEqual([null, null, 'extra']);
+    expect(deck.items.flatMap((item) => (item.type === 'challenge' ? [item.tag] : []))).toEqual([
+      null,
+      null,
+      'extra',
+    ]);
     expect(deck.showsMembershipLine).toBe(false);
   });
 

@@ -104,16 +104,19 @@ export class BadgeBackfillService {
 
     const profile = await this.prisma.userProfile.findUnique({
       where: { userId },
-      select: { bestStreakDays: true, currentStreakDays: true },
+      select: { bestStreakDays: true, currentStreakDays: true, bestStreakWeeks: true },
     });
     const streakDays = Math.max(profile?.bestStreakDays ?? 0, profile?.currentStreakDays ?? 0);
-    if (streakDays > 0) {
+    const activeDayCount = await this.prisma.userActiveDay.count({ where: { userId } });
+    if (activeDayCount > 0) {
       await this.awards.evaluate(
         userId,
         {
           kind: 'streak',
           sourceId: `backfill-streak:${userId}`,
           currentStreakDays: streakDays,
+          currentStreakWeeks: profile?.bestStreakWeeks ?? 0,
+          activeDayCount,
           occurredAt: new Date(),
         },
         { seenAt },

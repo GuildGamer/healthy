@@ -24,6 +24,9 @@ export const QUIET_HOURS_END_MINUTE = 8 * 60;
 /** Skip habit slots when the member was active this recently. */
 export const RECENT_ACTIVITY_LOOKBACK_MS = 2 * 60 * 60 * 1000;
 
+/** Skip habit slots when any reminder went out this recently. */
+export const RECENT_NUDGE_LOOKBACK_MS = 60 * 60 * 1000;
+
 /** History window for “usual completion hour” lead picking. */
 export const LEAD_COMPLETION_LOOKBACK_DAYS = 30;
 
@@ -35,6 +38,8 @@ export const CADENCE_ENGAGEMENT_SOURCES = [
   'habit_slot',
   'clock_reminder',
   'in_progress_nudge',
+  'week_streak',
+  'quiet_challenge',
 ] as const satisfies readonly EngagementSource[];
 
 export type CadenceEngagementSource = (typeof CADENCE_ENGAGEMENT_SOURCES)[number];

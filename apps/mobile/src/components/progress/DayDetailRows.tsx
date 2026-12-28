@@ -51,9 +51,7 @@ export function DayDoneRows({ items }: { items: readonly ProgressDoneItem[] }) {
             accessibilityHint={hasClip ? ACTIVITY_COPY.openWithClipHint : ACTIVITY_COPY.openHint}
             isFirst={index === 0}
             key={item.userChallengeId}
-            leading={
-              <DeckDisc glyph={hasClip ? 'play' : undefined} kind={deckCardKindFor(item)} />
-            }
+            leading={<DeckDisc glyph={hasClip ? 'play' : undefined} kind={deckCardKindFor(item)} />}
             meta={doneMeta(item)}
             onPress={() => router.push(dayCompletionShareRoute(item))}
             testID={`history-done-${item.userChallengeId}`}
@@ -123,13 +121,7 @@ export function DayAlsoRows({ detail }: { detail: ProgressDayDetail }) {
   );
 }
 
-function ContestSetRow({
-  set,
-  isFirst,
-}: {
-  set: ProgressContestSetItem;
-  isFirst: boolean;
-}) {
+function ContestSetRow({ set, isFirst }: { set: ProgressContestSetItem; isFirst: boolean }) {
   const router = useRouter();
   const hasClip = set.proofClip !== null;
 
@@ -175,9 +167,7 @@ function PracticeRow({
         />
       }
       meta={clockTime(session.recordedAt)}
-      onPress={
-        hasClip ? () => router.push(activityRoute(dayKey, session.id)) : undefined
-      }
+      onPress={hasClip ? () => router.push(activityRoute(dayKey, session.id)) : undefined}
       testID={`history-practice-${session.id}`}
       title={session.title}
       trailing={<DeckRowAmount text={practiceAmount(session)} tone="quiet" />}

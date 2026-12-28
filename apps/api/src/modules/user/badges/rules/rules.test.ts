@@ -1,4 +1,4 @@
-import { BADGE_CATALOGUE, BADGE_LAUNCH_CATALOGUE } from '@product/contract';
+import { BADGE_ACTIVE_IDS, BADGE_CATALOGUE } from '@product/contract';
 import { describe, expect, it } from 'vitest';
 import type {
   CameraSetFact,
@@ -65,6 +65,7 @@ function cameraHistory(overrides: Partial<CameraSetHistory> = {}): CameraSetHist
     lateSetCount: 0,
     previousBestByMetric: new Map(),
     personalBestMetricsToday: new Set(),
+    personalBestDayCount: 0,
     month: month(),
     ...overrides,
   };
@@ -186,6 +187,13 @@ describe('camera set awards', () => {
     expect(ids(awards)).toContain('double_up');
   });
 
+  it('awards Toughest rival on the 20th day a best fell', () => {
+    const at = (personalBestDayCount: number) =>
+      ids(awardsForCameraSet(cameraFact(), cameraHistory({ personalBestDayCount })));
+    expect(at(19)).not.toContain('toughest_rival');
+    expect(at(20)).toContain('toughest_rival');
+  });
+
   it('awards December 100 when the day reaches 100 push-ups', () => {
     const awards = awardsForCameraSet(
       cameraFact({ count: 40 }),
@@ -225,6 +233,7 @@ describe('match settled awards', () => {
       acceptedCount: 5,
       winnerUserId: 'u1',
       honorKinds: ['champion'],
+      playedEveryDay: false,
       giantSlayer: false,
       lastMinute: false,
       runItBack: false,
@@ -241,6 +250,17 @@ describe('match settled awards', () => {
 
   it('needs five on the board for Squad up', () => {
     expect(ids(awardsForMatchSettled(settle({ acceptedCount: 4 })))).not.toContain('squad_up');
+  });
+
+  it('awards All in for playing every day, win or lose', () => {
+    expect(ids(awardsForMatchSettled(settle()))).not.toContain('iron_week');
+    const lost = settle({ playedEveryDay: true, winnerUserId: 'u2', honorKinds: [] });
+    expect(ids(awardsForMatchSettled(lost))).toContain('iron_week');
+    expect(
+      awardsForMatchSettled({ ...lost, held: held([['iron_week', 0, 1]]) }).find(
+        (award) => award.badgeId === 'iron_week',
+      )?.incrementCount,
+    ).toBe(true);
   });
 
   it('only counts Champion and Biggest day in a contest of four or more', () => {
@@ -279,7 +299,6 @@ describe('match settled awards', () => {
     'fastest_set',
     'best_set',
     'biggest_day',
-    'iron_week',
   ] as const)('awards the %s honor the viewer holds', (kind) => {
     expect(ids(awardsForMatchSettled(settle({ honorKinds: [kind] })))).toContain(kind);
     expect(
@@ -289,19 +308,40 @@ describe('match settled awards', () => {
 });
 
 describe('streak and deck awards', () => {
-  it('awards On a run bronze at 30 and Year one at 365', () => {
-    const history: StreakHistory = { held: emptyHeld, currentStreakDays: 30, month: '2026-12' };
-    expect(ids(awardsForStreak(history, month()))).toContain('on_a_run');
-    expect(
-      ids(awardsForStreak({ ...history, currentStreakDays: 29 }, month())),
-    ).not.toContain('on_a_run');
-    expect(
-      ids(awardsForStreak({ ...history, currentStreakDays: 365 }, month())),
-    ).toContain('year_one');
+  function streak(overrides: Partial<StreakHistory> = {}): StreakHistory {
+    return {
+      held: emptyHeld,
+      currentStreakDays: 1,
+      currentStreakWeeks: 0,
+      activeDayCount: 1,
+      month: '2026-12',
+      ...overrides,
+    };
+  }
+
+  it('awards On a run bronze at 8 weeks in a row', () => {
+    expect(ids(awardsForStreak(streak({ currentStreakWeeks: 7 }), month()))).toEqual([]);
+    expect(ids(awardsForStreak(streak({ currentStreakWeeks: 8 }), month()))).toEqual(['on_a_run']);
+  });
+
+  it('awards The long game for days moved, whatever the run', () => {
+    expect(ids(awardsForStreak(streak({ activeDayCount: 49 }), month()))).toEqual([]);
+    expect(awardsForStreak(streak({ activeDayCount: 150 }), month())[0]).toMatchObject({
+      badgeId: 'long_game',
+      eventLevels: [1, 2],
+    });
+  });
+
+  it('keeps a level earned when the run was counted in days', () => {
+    const awards = awardsForStreak(
+      streak({ currentStreakWeeks: 8, held: held([['on_a_run', 2]]) }),
+      month(),
+    );
+    expect(awards).toEqual([]);
   });
 
   it('awards Halfway when a 30-day run ends in June', () => {
-    const history: StreakHistory = { held: emptyHeld, currentStreakDays: 30, month: '2027-06' };
+    const history = streak({ currentStreakDays: 30, month: '2027-06' });
     expect(ids(awardsForStreak(history, month({ month: '2027-06' })))).toContain('halfway_2027');
   });
 
@@ -313,42 +353,10 @@ describe('streak and deck awards', () => {
 });
 
 describe('catalogue coverage', () => {
-  it('names every launch badge in at least one rule path', () => {
-    const covered = new Set<string>([
-      'squad_up',
-      'pushup_power',
-      'leg_day',
-      'iron_plank',
-      'no_breaks',
-      'core_memory',
-      'star_jumper',
-      'summit',
-      'long_stride',
-      'long_way_round',
-      'on_a_run',
-      'year_one',
-      'champion',
-      'comeback',
-      'photo_finish',
-      'fastest_set',
-      'best_set',
-      'biggest_day',
-      'iron_week',
-      'early_bird',
-      'after_dark',
-      'giant_slayer',
-      'last_minute',
-      'run_it_back',
-      'perfect_week',
-      'double_up',
-    ]);
-
-    for (const badge of BADGE_LAUNCH_CATALOGUE) {
-      expect(covered.has(badge.id), badge.id).toBe(true);
-    }
-
-    for (const badge of BADGE_CATALOGUE.filter((row) => row.group === 'limited')) {
-      expect(badge.month).toBeTruthy();
+  it('offers five badges, each in the catalogue', () => {
+    expect(BADGE_ACTIVE_IDS).toHaveLength(5);
+    for (const id of BADGE_ACTIVE_IDS) {
+      expect(BADGE_CATALOGUE.some((badge) => badge.id === id), id).toBe(true);
     }
   });
 });

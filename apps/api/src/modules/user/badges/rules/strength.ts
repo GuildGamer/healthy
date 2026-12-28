@@ -1,10 +1,10 @@
-import { BADGE_LAUNCH_CATALOGUE } from '@product/contract';
+import { BADGE_CATALOGUE } from '@product/contract';
 import type { AwardIntent, CameraSetFact, CameraSetHistory } from '../types/badge-award.js';
 import { strengthAmount } from './amount.js';
 import { ladderIntent } from './ladder.js';
 
-const STRENGTH_LADDERS = BADGE_LAUNCH_CATALOGUE.filter(
-  (badge) => badge.group === 'strength' && badge.kind === 'ladder' && badge.levels,
+const STRENGTH_LADDERS = BADGE_CATALOGUE.filter(
+  (badge) => badge.group === 'strength' && badge.kind === 'ladder' && badge.levels && badge.metric,
 );
 
 export function strengthAwards(fact: CameraSetFact, history: CameraSetHistory): AwardIntent[] {

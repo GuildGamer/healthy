@@ -20,10 +20,7 @@ export function onDayFromParam(value: string | string[] | undefined): string | u
 }
 
 /** Query string for `/share/report`. */
-export function reportShareHref(input: {
-  period: ReportPeriod;
-  onDay?: string;
-}): string {
+export function reportShareHref(input: { period: ReportPeriod; onDay?: string }): string {
   const parts = [`period=${encodeURIComponent(input.period)}`];
   if (input.onDay) {
     parts.push(`on=${encodeURIComponent(input.onDay)}`);

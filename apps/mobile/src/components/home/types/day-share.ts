@@ -7,7 +7,7 @@ export type DayShareContent = {
   completedCount: number;
   totalCount: number;
   pointsToday: number;
-  streakDays: number;
+  streakWeeks: number;
   /** The activities of the cards finished today, for the fan (up to four). */
   kinds?: DeckCardKind[];
 };

@@ -1,10 +1,7 @@
 import { badgeDefinitionById, type BadgesDetailOutput } from '@product/contract';
 import { detailContent } from './detail-content';
 
-function badgeDetail(
-  id: string,
-  overrides: Partial<BadgesDetailOutput> = {},
-): BadgesDetailOutput {
+function badgeDetail(id: string, overrides: Partial<BadgesDetailOutput> = {}): BadgesDetailOutput {
   const badge = badgeDefinitionById(id);
   if (!badge) {
     throw new Error(id);
@@ -89,8 +86,8 @@ describe('badge page copy', () => {
         }),
       ),
     ).toMatchObject({
-      headline: '19 days turn it silver.',
-      support: 'You’re already 41 days in.',
+      headline: '19 more weeks to silver.',
+      support: 'You’re at 41 weeks.',
     });
   });
 
@@ -126,7 +123,7 @@ describe('badge page copy', () => {
           earnedAt: '2026-11-28T10:00:00.000Z',
         }),
       ).headline,
-    ).toBe('1 day turns it gold.');
+    ).toBe('1 more week to gold.');
   });
 
   it('treats a ratio of exactly 0.5 as close', () => {
@@ -160,8 +157,8 @@ describe('badge page copy', () => {
     });
 
     expect(detailContent(badgeDetail('on_a_run', { best: 12, remaining: 18 }))).toMatchObject({
-      headline: 'Day 12. Keep it going.',
-      support: 'Bronze is at 30 days.',
+      headline: '18 more weeks and it’s yours.',
+      support: 'You’re at 12 weeks.',
     });
   });
 
@@ -184,8 +181,8 @@ describe('badge page copy', () => {
     );
 
     expect(content.ratio).toBeLessThan(0.5);
-    expect(content.headline).toBe('Day 12. Keep it going.');
-    expect(content.support).toBe('Silver is at 60 days.');
+    expect(content.headline).toBe('Beat your 12 weeks.');
+    expect(content.support).toBe('Any more is a new best.');
   });
 
   it('writes rarity copy and hides the pill when it should', () => {
@@ -201,16 +198,20 @@ describe('badge page copy', () => {
       detailContent(badgeDetail('pushup_power', { ...earnedSilver, nextRarity: undefined })).pill,
     ).toBeNull();
     expect(
-      detailContent(badgeDetail('pushup_power', { ...earnedSilver, nextRarity: rarity(0, 0) })).pill,
+      detailContent(badgeDetail('pushup_power', { ...earnedSilver, nextRarity: rarity(0, 0) }))
+        .pill,
     ).toBe('Nobody has gold yet');
     expect(
-      detailContent(badgeDetail('pushup_power', { ...earnedSilver, nextRarity: rarity(0.01) })).pill,
+      detailContent(badgeDetail('pushup_power', { ...earnedSilver, nextRarity: rarity(0.01) }))
+        .pill,
     ).toBe('Only 1% have gold');
     expect(
-      detailContent(badgeDetail('pushup_power', { ...earnedSilver, nextRarity: rarity(0.05) })).pill,
+      detailContent(badgeDetail('pushup_power', { ...earnedSilver, nextRarity: rarity(0.05) }))
+        .pill,
     ).toBe('Only 5% have gold');
     expect(
-      detailContent(badgeDetail('pushup_power', { ...earnedSilver, nextRarity: rarity(0.051) })).pill,
+      detailContent(badgeDetail('pushup_power', { ...earnedSilver, nextRarity: rarity(0.051) }))
+        .pill,
     ).toBe('6% have gold');
     expect(
       detailContent(

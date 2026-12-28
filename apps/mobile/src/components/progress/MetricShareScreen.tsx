@@ -23,11 +23,7 @@ import { goBackOrHome } from '@/lib/go-back';
 import { type Theme, useThemedStyles } from '@/theme';
 import { PROGRESS_COPY } from './constants/progress-copy';
 import { openFriendChallenge, type StatsPeriod } from './metric-stats-route';
-import {
-  metricPeriodPoster,
-  metricPeriodRunLine,
-  metricPeriodShareText,
-} from './period-posters';
+import { metricPeriodPoster, metricPeriodRunLine, metricPeriodShareText } from './period-posters';
 
 /** Poster + colour + Share → destination sheet for one metric period total. */
 export function MetricShareScreen({

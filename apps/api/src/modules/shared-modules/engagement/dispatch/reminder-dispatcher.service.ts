@@ -25,6 +25,7 @@ import {
   EngagementPolicyService,
   type CadencePlan,
 } from '../policy/engagement-policy.service.js';
+import { QuietChallengesService } from '../policy/quiet-challenges.service.js';
 import { isTreatmentVariant } from '../policy/habit-slot-minutes-for.js';
 import type { EngagementPush } from '../types/engagement-push.js';
 
@@ -116,6 +117,7 @@ export class ReminderDispatcherService {
     private readonly delivery: EngagementDeliveryService,
     private readonly policy: EngagementPolicyService,
     private readonly contexts: ReminderContextLoaderService,
+    private readonly quiet: QuietChallengesService,
   ) {}
 
   /**
@@ -167,6 +169,10 @@ export class ReminderDispatcherService {
       }
 
       if (plan.quietNow || plan.remainingBudget < 1 || plan.skipHabitForActivity) {
+        return false;
+      }
+
+      if (plan.skipHabitForRecentNudge) {
         return false;
       }
 
@@ -406,7 +412,10 @@ export class ReminderDispatcherService {
     }
 
     const undelivered = await this.excludeAlreadyDelivered(due);
-    const outstanding = await this.excludeCompleted(undelivered);
+    const outstanding = await this.excludeQuiet(
+      await this.excludeCompleted(undelivered),
+      now,
+    );
     const groups = await this.assignClockLeads(
       this.groupDueByUser(outstanding),
       now,
@@ -614,10 +623,13 @@ export class ReminderDispatcherService {
       dayKey,
     );
 
+    const quietKeys = await this.quietKeysFor([...openByUser.keys()], now);
     const candidates: HabitSlotCandidate[] = [];
 
     for (const profile of profiles) {
-      const openChallengeIds = openByUser.get(profile.userId) ?? [];
+      const openChallengeIds = (openByUser.get(profile.userId) ?? []).filter(
+        (challengeId) => !quietKeys.has(`${profile.userId}:${challengeId}`),
+      );
       if (openChallengeIds.length === 0) {
         continue;
       }
@@ -805,6 +817,17 @@ export class ReminderDispatcherService {
     return due.filter(
       (item) => !completedKeys.has(`${item.userId}:${item.challengeId}:${item.periodKey}`),
     );
+  }
+
+  /** An activity they keep skipping has its own slow reminders instead. */
+  private async excludeQuiet(due: readonly DueReminder[], now: Date): Promise<DueReminder[]> {
+    const quietKeys = await this.quietKeysFor([...new Set(due.map((item) => item.userId))], now);
+    return due.filter((item) => !quietKeys.has(`${item.userId}:${item.challengeId}`));
+  }
+
+  private async quietKeysFor(userIds: readonly string[], now: Date): Promise<Set<string>> {
+    const quiet = await this.quiet.quietFor(userIds, now);
+    return new Set(quiet.map((row) => `${row.userId}:${row.challengeId}`));
   }
 
   private async sendClockReminders(

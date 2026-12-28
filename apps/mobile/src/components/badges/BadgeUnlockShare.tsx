@@ -158,7 +158,13 @@ function UnlockRays({
   );
 }
 
-function rayPath(cx: number, cy: number, startDeg: number, sweepDeg: number, reach: number): string {
+function rayPath(
+  cx: number,
+  cy: number,
+  startDeg: number,
+  sweepDeg: number,
+  reach: number,
+): string {
   const a0 = ((startDeg - 90) * Math.PI) / 180;
   const a1 = ((startDeg + sweepDeg - 90) * Math.PI) / 180;
   return `M${cx} ${cy}L${cx + reach * Math.cos(a0)} ${cy + reach * Math.sin(a0)}L${cx + reach * Math.cos(a1)} ${cy + reach * Math.sin(a1)}Z`;

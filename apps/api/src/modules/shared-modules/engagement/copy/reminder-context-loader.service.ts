@@ -1,14 +1,13 @@
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import { resolveEnrollmentTargetCount } from '@product/contract';
 import type { PrismaClient } from '@product/db';
-import { dayKeyFor } from '../../../../shared/utils/day-key.js';
+import { dayKeyFor, shiftDayKey } from '../../../../shared/utils/day-key.js';
 import { PRISMA } from '../../database/prisma.tokens.js';
 import { REMINDER_RIVALRY_SOURCE } from '../engagement.tokens.js';
 import type {
   ReminderRivalry,
   ReminderRivalrySource,
 } from '../types/reminder-rivalry.js';
-import { reminderStreakFor } from './reminder-streak.js';
 import { firstNameFromDisplay } from './starter-steps.js';
 import type {
   ReminderContext,
@@ -27,6 +26,8 @@ export type ReminderContextRequest = {
   /** When set (in-progress), use this occurrence for status/draft. */
   userChallengeId?: string | null;
 };
+
+const RETURNING_AFTER_DAYS = 4;
 
 const FIRST_WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -78,7 +79,6 @@ export class ReminderContextLoaderService {
         select: {
           userId: true,
           displayName: true,
-          currentStreakDays: true,
           lastActiveDayKey: true,
           timeZone: true,
           user: { select: { name: true } },
@@ -202,16 +202,13 @@ export class ReminderContextLoaderService {
           row.userId === request.userId && row.periodKey === request.dayKey,
       ).length;
 
-      const streak = reminderStreakFor({
-        storedStreakDays: profile?.currentStreakDays ?? 0,
-        lastActiveDayKey: profile?.lastActiveDayKey ?? null,
-        todayKey: request.dayKey,
-      });
-      const enrolledAsOfYesterday = userEnrollments.filter(
-        (row) => dayKeyFor(request.timeZone, row.createdAt) < request.dayKey,
-      );
-      const missedYesterday =
-        enrolledAsOfYesterday.length > 0 && !streak.wasActiveYesterday;
+      // Three days a week leaves gaps of a few days; longer than that is a return.
+      const returningBefore = shiftDayKey(request.dayKey, -RETURNING_AFTER_DAYS);
+      const isReturning =
+        (profile?.lastActiveDayKey ?? '') < returningBefore &&
+        userEnrollments.some(
+          (row) => dayKeyFor(request.timeZone, row.createdAt) < returningBefore,
+        );
 
       const earliestEnrollment = userEnrollments
         .map((row) => row.createdAt.getTime())
@@ -239,11 +236,9 @@ export class ReminderContextLoaderService {
         firstName: firstNameFromDisplay(
           profile?.displayName ?? profile?.user.name ?? null,
         ),
-        streakDays: streak.streakDays,
-        streakAtRisk: streak.streakAtRisk,
         openCount: openSet.size > 0 ? openSet.size : request.leadChallengeId ? 1 : 0,
         doneCount: doneToday,
-        missedYesterday,
+        isReturning,
         firstWeek,
         lead,
         benefitBody: benefitBodyForLead(benefitTips, lead),

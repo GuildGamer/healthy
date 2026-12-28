@@ -33,9 +33,7 @@ export function statsPeriodFromParam(value: string | string[] | undefined): Stat
 }
 
 export function titleForMetric(metric: DeviceMetric): string {
-  return metric in MATCH_METRIC_LABEL
-    ? MATCH_METRIC_LABEL[metric as MatchMetric]
-    : metric;
+  return metric in MATCH_METRIC_LABEL ? MATCH_METRIC_LABEL[metric as MatchMetric] : metric;
 }
 
 export function openFriendChallenge(
@@ -52,9 +50,6 @@ export function openFriendChallenge(
 }
 
 /** Query string for `/share/metric`. */
-export function metricShareHref(input: {
-  metric: DeviceMetric;
-  period: StatsPeriod;
-}): string {
+export function metricShareHref(input: { metric: DeviceMetric; period: StatsPeriod }): string {
   return `/share/metric?metric=${encodeURIComponent(input.metric)}&period=${encodeURIComponent(input.period)}`;
 }

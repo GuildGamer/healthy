@@ -7,6 +7,9 @@ export type MeProfileRow = {
   currentStreakDays: number;
   bestStreakDays: number;
   lastActiveDayKey: string | null;
+  currentStreakWeeks: number;
+  bestStreakWeeks: number;
+  streakWeekKey: string | null;
   timeZone: string;
   countryCode: string | null;
   displayName: string | null;

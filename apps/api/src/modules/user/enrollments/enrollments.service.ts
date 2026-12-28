@@ -206,6 +206,10 @@ export class EnrollmentsService {
         frequency: chosenFrequency,
         isActive: isEnrolled,
         ...goal,
+        // Added back after a removal: a fresh start, with normal reminders.
+        ...(isEnrolled && existing?.isActive === false
+          ? { enrolledAt: new Date(), quietAskedAt: null, quietRemindedAt: null, quietKeptAt: null }
+          : {}),
       },
       select: { id: true },
     });
@@ -236,6 +240,23 @@ export class EnrollmentsService {
     }
 
     return this.listCatalog(user);
+  }
+
+  /** "Keep it", answering the question about an activity left alone. */
+  async keepChallenge(
+    currentUser: AuthenticatedUser | null | undefined,
+    challengeId: string,
+  ): Promise<{ isKept: true }> {
+    const user = requireUser(currentUser);
+    const kept = await this.prisma.challengeEnrollment.updateMany({
+      where: { userId: user.id, challengeId, isActive: true },
+      data: { quietKeptAt: new Date() },
+    });
+    if (kept.count === 0) {
+      throw new ORPCError('NOT_FOUND', { message: 'Challenge not found' });
+    }
+
+    return { isKept: true };
   }
 
   /**

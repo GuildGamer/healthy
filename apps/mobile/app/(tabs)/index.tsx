@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { ScreenLoader } from '@/components/feedback';
 import { HomeScreen } from '@/components/home';
@@ -7,8 +8,28 @@ import { TODAY_FOCUS_PARAM } from '@/lib/today-focus';
 export default function HomeTab() {
   const router = useRouter();
   const { data: session, isPending } = useSession();
-  const params = useLocalSearchParams<{ [TODAY_FOCUS_PARAM]?: string }>();
+  const params = useLocalSearchParams<{
+    [TODAY_FOCUS_PARAM]?: string;
+    recovery?: string;
+    quiet?: string;
+    quietWeeks?: string;
+  }>();
   const focusChallengeId = params[TODAY_FOCUS_PARAM];
+
+  const { recovery, quiet, quietWeeks } = params;
+  const prompt = useMemo(
+    () =>
+      recovery || quiet
+        ? {
+            isRecovery: Boolean(recovery),
+            quietChallengeId: quiet ?? null,
+            quietWeeks: Number(quietWeeks) || 0,
+            onHandled: () =>
+              router.setParams({ recovery: undefined, quiet: undefined, quietWeeks: undefined }),
+          }
+        : null,
+    [recovery, quiet, quietWeeks, router],
+  );
 
   if (isPending) {
     return <ScreenLoader />;
@@ -26,5 +47,5 @@ export default function HomeTab() {
       }
     : null;
 
-  return <HomeScreen focus={focus} />;
+  return <HomeScreen focus={focus} prompt={prompt} />;
 }

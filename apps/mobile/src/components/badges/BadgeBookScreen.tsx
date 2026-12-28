@@ -8,9 +8,9 @@ import { apiClient } from '@/lib/api';
 import { goBackOrHome } from '@/lib/go-back';
 import { type Theme, useThemedStyles } from '@/theme';
 import { formatRarityPercent } from './announcement-content';
-import { bookSections } from './book-content';
+import { bookRows, keptTiles } from './book-content';
 import { BOOK_COPY, BOOK_QUERY_KEY } from './constants/book-copy';
-import { currentMonthKey, daysLeftInMonth } from './badge-format';
+import { BadgeBookRow } from './BadgeBookRow';
 import { BadgeBookTile } from './BadgeBookTile';
 
 const YOU_HREF = '/(tabs)/profile' as Href;
@@ -72,7 +72,8 @@ function BookBody({
     );
   }
 
-  const sections = bookSections(book, currentMonthKey(), daysLeftInMonth());
+  const rows = bookRows(book);
+  const kept = keptTiles(book);
   const count = BOOK_COPY.ofTotal(book.earnedCount, book.totalCount);
   const rarest = book.rarestHeld
     ? BOOK_COPY.rarest(
@@ -88,11 +89,20 @@ function BookBody({
         {rarest ? ` · ${rarest}` : ''}
       </Text>
       {book.earnedCount === 0 ? <Text style={styles.empty}>{BOOK_COPY.emptyLead}</Text> : null}
-      {sections.map((section, index) => (
-        <View key={section.id}>
-          <DeckSectionTitle corner={section.meta} isFirst={index === 0} label={section.title} />
+      <View style={styles.rows}>
+        {rows.map((row) => (
+          <BadgeBookRow
+            key={row.tile.key}
+            onPress={() => openTile(router, row.tile.badgeId)}
+            row={row}
+          />
+        ))}
+      </View>
+      {kept.length > 0 ? (
+        <View>
+          <DeckSectionTitle corner={String(kept.length)} label={BOOK_COPY.keptTitle} />
           <View style={styles.grid}>
-            {section.tiles.map((tile) => (
+            {kept.map((tile) => (
               <BadgeBookTile
                 key={tile.key}
                 onPress={() => openTile(router, tile.badgeId)}
@@ -101,7 +111,7 @@ function BookBody({
             ))}
           </View>
         </View>
-      ))}
+      ) : null}
     </View>
   );
 }
@@ -132,6 +142,10 @@ const createStyles = (theme: Theme) =>
       color: theme.colors.text,
       fontSize: fontSize.sm,
       fontWeight: fontWeight.medium,
+    },
+    rows: {
+      marginTop: spacing.md,
+      gap: 10,
     },
     grid: {
       flexDirection: 'row',

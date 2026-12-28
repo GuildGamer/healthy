@@ -6,6 +6,7 @@ import type { BadgeLevel } from './types';
 
 const LEVEL_NAME = ['', BOOK_COPY.bronze, BOOK_COPY.silver, BOOK_COPY.gold] as const;
 const CLOSE_RATIO = 0.5;
+const COUNTED_NOUN = { weeks: 'week', days_moved: 'day moved', best_days: 'best day' } as const;
 
 export type DetailContent = {
   name: string;
@@ -114,7 +115,9 @@ function closeHeadline(
   metal: string,
 ): string {
   if (unit === 'seconds') {
-    return first ? BOOK_COPY.closeSecondsFirst(remaining) : BOOK_COPY.closeSeconds(remaining, metal);
+    return first
+      ? BOOK_COPY.closeSecondsFirst(remaining)
+      : BOOK_COPY.closeSeconds(remaining, metal);
   }
 
   if (unit === 'metres') {
@@ -124,6 +127,10 @@ function closeHeadline(
 
   if (unit === 'days') {
     return first ? BOOK_COPY.closeDaysFirst(remaining) : BOOK_COPY.closeDays(remaining, metal);
+  }
+
+  if (unit === 'weeks' || unit === 'days_moved' || unit === 'best_days') {
+    return BOOK_COPY.closeCounted(remaining, COUNTED_NOUN[unit], first ? null : metal);
   }
 
   return first ? BOOK_COPY.closeMoreFirst(remaining) : BOOK_COPY.closeMore(remaining, metal);
@@ -140,6 +147,10 @@ function closeSupport(unit: BadgeLevels['unit'], best: number): string {
 
   if (unit === 'days') {
     return BOOK_COPY.alreadyDays(best);
+  }
+
+  if (unit === 'weeks' || unit === 'days_moved' || unit === 'best_days') {
+    return BOOK_COPY.alreadyCounted(best, COUNTED_NOUN[unit]);
   }
 
   return BOOK_COPY.alreadyDone(String(best));
@@ -184,6 +195,10 @@ function formatBest(value: number, unit: BadgeLevels['unit']): string {
     return `${value} days`;
   }
 
+  if (unit === 'weeks' || unit === 'days_moved' || unit === 'best_days') {
+    return countedAmount(value, unit);
+  }
+
   return String(value);
 }
 
@@ -202,7 +217,9 @@ function rarityPill(rarity: BadgeRarity | null | undefined, metal: string): stri
     return figure > 5 ? BOOK_COPY.rarityOwnPlain(percent) : BOOK_COPY.rarityOwn(percent);
   }
 
-  return figure > 5 ? BOOK_COPY.rarityNextPlain(percent, metal) : BOOK_COPY.rarityNext(percent, metal);
+  return figure > 5
+    ? BOOK_COPY.rarityNextPlain(percent, metal)
+    : BOOK_COPY.rarityNext(percent, metal);
 }
 
 function nextLevelName(level: number): string {
@@ -233,4 +250,8 @@ function asLevel(level: number): BadgeLevel {
   }
 
   return 0;
+}
+
+function countedAmount(value: number, unit: keyof typeof COUNTED_NOUN): string {
+  return unit === 'days_moved' ? `${value} days moved` : `${value} ${COUNTED_NOUN[unit]}s`;
 }

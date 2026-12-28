@@ -62,7 +62,9 @@ export function BadgeDetailScreen({ badgeId }: { badgeId: string }) {
     0,
     entries.findIndex((entry) => entry.badge.id === badgeId),
   );
+  const badgeSize = badgeSizeFor(windowHeight, insets.bottom, fontScale);
   const swipe = useBadgeSheetSwipe({
+    badgeSize,
     count: Math.max(entries.length, 1),
     startIndex,
     reduceMotion,
@@ -77,7 +79,6 @@ export function BadgeDetailScreen({ badgeId }: { badgeId: string }) {
   const pinned = (bookQuery.data?.pinnedBadgeId ?? null) === centredId;
   const sheetBackground =
     theme.scheme === 'light' ? BADGE_SHEET_DAY.background : theme.colors.background;
-  const badgeSize = badgeSizeFor(windowHeight, insets.bottom, fontScale);
   const finished = Boolean(content?.earned && !content.nextOpen);
 
   useEffect(() => {
@@ -146,7 +147,7 @@ export function BadgeDetailScreen({ badgeId }: { badgeId: string }) {
       </View>
       {/* Drag anywhere above the buttons, not only on the badge. */}
       <GestureDetector gesture={swipe.gesture}>
-        <View collapsable={false} style={styles.dragArea}>
+        <View collapsable={false} onLayout={swipe.onLayout} style={styles.dragArea}>
           {bookQuery.isPending && entries.length === 0 ? (
             <View style={styles.loading}>
               <Loader />
@@ -161,7 +162,6 @@ export function BadgeDetailScreen({ badgeId }: { badgeId: string }) {
               offset={swipe.offset}
               onDecrement={() => swipe.goTo(swipe.index - 1)}
               onIncrement={() => swipe.goTo(swipe.index + 1)}
-              onSelect={swipe.goTo}
               ratio={content?.ratio ?? null}
               reduceMotion={reduceMotion}
               size={badgeSize}

@@ -201,7 +201,9 @@ const createStyles = (theme: Theme) =>
     far: {
       ...StyleSheet.absoluteFillObject,
       borderRadius: DECK_CARD_RADIUS,
-      backgroundColor: theme.deckCards.hasToneRail ? theme.colors.border : theme.colors.surfaceRaised,
+      backgroundColor: theme.deckCards.hasToneRail
+        ? theme.colors.border
+        : theme.colors.surfaceRaised,
     },
     /** Clinic white draws the card behind as a plain grey edge, with no rail or face. */
     underCover: {

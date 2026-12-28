@@ -41,7 +41,6 @@ export function composeReminderCopy(
   const copyInput: CopyInput = {
     firstName,
     step,
-    streakDays: context.streakDays,
     doneCount: context.doneCount,
     openCount: context.openCount,
     measuredCount: context.lead?.measuredCount ?? null,
@@ -87,7 +86,6 @@ export function pickCopyVersion(
 type CopyInput = {
   firstName: string | null;
   step: string;
-  streakDays: number;
   doneCount: number;
   openCount: number;
   measuredCount: number | null;
@@ -182,7 +180,7 @@ function copyForSituation(
         body: `Even ${input.step} counts.`,
       };
 
-    case 'missed_yesterday':
+    case 'returning':
       return {
         title: withName('Fresh start', input.firstName),
         body: `One easy one today: ${input.step}?`,
@@ -217,24 +215,6 @@ function copyForSituation(
           input.openCount === 1 && input.leadTitle
             ? `Just ${shortLabel(input.leadTitle)} left: ${input.step}.`
             : `${input.openCount} still open. Start with ${input.step}.`,
-      };
-
-    case 'streak_at_risk':
-      return {
-        title: withName(
-          `Your ${input.streakDays}-day streak ends tonight`,
-          input.firstName,
-        ),
-        body: `${capitalize(input.step)} is all it takes.`,
-      };
-
-    case 'evening_streak':
-      return {
-        title: withName(
-          `${input.streakDays} day${input.streakDays === 1 ? '' : 's'} and counting`,
-          input.firstName,
-        ),
-        body: `${capitalize(input.step)} keeps it going.`,
       };
 
     case 'evening_open':

@@ -10,7 +10,7 @@ export function dayShareParams(content: DayShareContent): Record<string, string>
     completedCount: String(content.completedCount),
     totalCount: String(content.totalCount),
     pointsToday: String(content.pointsToday),
-    streakDays: String(content.streakDays),
+    streakWeeks: String(content.streakWeeks),
     ...(content.kinds && content.kinds.length > 0 ? { kinds: content.kinds.join(',') } : {}),
   };
 }
@@ -19,15 +19,15 @@ export function dayShareParams(content: DayShareContent): Record<string, string>
 export function parseDayShareContent(
   params: Partial<Record<keyof DayShareContent, string>>,
 ): DayShareContent | null {
-  const { weekday, dateLabel, completedCount, totalCount, pointsToday, streakDays } = params;
-  if (!weekday || !dateLabel || !completedCount || !totalCount || !pointsToday || !streakDays) {
+  const { weekday, dateLabel, completedCount, totalCount, pointsToday, streakWeeks } = params;
+  if (!weekday || !dateLabel || !completedCount || !totalCount || !pointsToday || !streakWeeks) {
     return null;
   }
 
   const completed = Number(completedCount);
   const total = Number(totalCount);
   const points = Number(pointsToday);
-  const streak = Number(streakDays);
+  const streak = Number(streakWeeks);
   if (
     !Number.isFinite(completed) ||
     !Number.isFinite(total) ||
@@ -43,7 +43,7 @@ export function parseDayShareContent(
     completedCount: completed,
     totalCount: total,
     pointsToday: points,
-    streakDays: streak,
+    streakWeeks: streak,
     ...(params.kinds ? { kinds: parseKinds(params.kinds) } : {}),
   };
 }

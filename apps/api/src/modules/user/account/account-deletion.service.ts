@@ -164,6 +164,8 @@ export class AccountDeletionService {
       data: { externalId: null },
     });
     await transaction.challengeEnrollment.deleteMany({ where: { userId } });
+    await transaction.userActiveDay.deleteMany({ where: { userId } });
+    await transaction.streakRecovery.deleteMany({ where: { userId } });
     await transaction.pushDevice.deleteMany({ where: { userId } });
     await transaction.notification.deleteMany({ where: { userId } });
     await transaction.engagementDelivery.deleteMany({ where: { userId } });

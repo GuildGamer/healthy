@@ -24,7 +24,8 @@ interface BadgeStickerProps {
 /** Share-image badge: white die-cut edge, no number, no ground, no shine. */
 export function BadgeSticker({ badge, level, size, tilt }: BadgeStickerProps) {
   const height = size / BADGE_STICKER_ASPECT;
-  const shadowWidth = size * ((STICKER_VIEW_WIDTH + BADGE_STICKER_SHADOW_PAD * 2) / STICKER_VIEW_WIDTH);
+  const shadowWidth =
+    size * ((STICKER_VIEW_WIDTH + BADGE_STICKER_SHADOW_PAD * 2) / STICKER_VIEW_WIDTH);
   const shadowHeight =
     height *
     ((STICKER_VIEW_HEIGHT + BADGE_STICKER_SHADOW_PAD * 2 + BADGE_STICKER_SHADOW_TAIL) /

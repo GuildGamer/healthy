@@ -78,6 +78,22 @@ const pushups = {
   target: { durationMinutes: null, distanceMeters: null, count: 20 },
 } as const;
 
+function weekStreak(
+  overrides: Partial<NonNullable<MeOutput['weekStreak']>> = {},
+): NonNullable<MeOutput['weekStreak']> {
+  return {
+    weeks: 7,
+    bestWeeks: 7,
+    targetDays: 3,
+    activeDayKeys: [],
+    recoveriesLeft: 2,
+    recoveriesPerMonth: 2,
+    recovery: null,
+    endedLastWeek: false,
+    ...overrides,
+  };
+}
+
 function me(overrides: Partial<MeOutput> = {}): MeOutput {
   return {
     id: 'u1',
@@ -88,6 +104,7 @@ function me(overrides: Partial<MeOutput> = {}): MeOutput {
     currentStreakDays: 7,
     streakLapsedYesterday: false,
     bestStreakDays: 7,
+    weekStreak: weekStreak(),
     // Matches the device zone under test, so no sync request is triggered.
     timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     countryCode: null,
@@ -237,7 +254,7 @@ describe('HomeScreen', () => {
     const { cleanup } = renderHome();
 
     expect(await screen.findByText('Alpha')).toBeOnTheScreen();
-    expect(screen.getByText('7 days running')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Streak: 7 weeks')).toBeOnTheScreen();
     expect(screen.getByText('1 done')).toBeOnTheScreen();
     expect(screen.getByText('2 of 2')).toBeOnTheScreen();
     expect(screen.getByTestId('home-done-uc2')).toBeOnTheScreen();
@@ -459,17 +476,17 @@ describe('HomeScreen', () => {
     await cleanup();
   });
 
-  it('says a missed day once, as a sentence, and keeps the best run in the tally', async () => {
+  it('says a short week once, as a sentence, and keeps the best run in the tally', async () => {
     mockedApi.me.mockResolvedValue(
-      me({ currentStreakDays: 0, streakLapsedYesterday: true, bestStreakDays: 12 }),
+      me({ weekStreak: weekStreak({ weeks: 0, bestWeeks: 12, endedLastWeek: true }) }),
     );
     givenChallenges([todayChallenge({ title: 'Alpha' })]);
     const { cleanup } = renderHome();
 
     expect(await screen.findByTestId('home-lapsed')).toHaveTextContent(
-      'Yesterday slipped. Today starts a new run.',
+      'New week, new streak. Three days to go.',
     );
-    expect(screen.getByText('Best run 12 days')).toBeOnTheScreen();
+    expect(screen.getByText('0 of 3 days')).toBeOnTheScreen();
 
     await cleanup();
   });
@@ -795,7 +812,7 @@ describe('HomeScreen', () => {
     expect(await screen.findByText('+250')).toBeOnTheScreen();
     expect(await screen.findByText('4th')).toBeOnTheScreen();
     expect(screen.getByText('this week, up 2')).toBeOnTheScreen();
-    expect(screen.getByText('One week straight.')).toBeOnTheScreen();
+    expect(screen.getByText('3 more days make it 8 weeks.')).toBeOnTheScreen();
     expect(screen.getByText('FOR TOMORROW')).toBeOnTheScreen();
     expect(screen.queryByTestId('home-done-chips')).toBeNull();
 

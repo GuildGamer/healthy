@@ -26,6 +26,7 @@ function detailPrisma(input: { badgeId: string; level: number | null }) {
     deviceActivityLog: {
       findMany: vi.fn(async () => []),
     },
+    userActiveDay: { count: vi.fn(async () => 0) },
     userProfile: {
       findUnique: vi.fn(async () => ({
         timeZone: 'UTC',
@@ -116,18 +117,19 @@ describe('BadgesService.markSeen', () => {
 });
 
 describe('BadgesService.detail', () => {
-  it('returns nextRarity for not earned, bronze, silver, gold, and a badge with no ladder', async () => {
+  it('returns nextRarity for not earned, bronze, silver, gold, a badge with no ladder, and a retired one', async () => {
     const cases: Array<{
       badgeId: string;
       level: number | null;
       expectedNextLevel: number | null;
       expectedHolders: number | null;
     }> = [
-      { badgeId: 'pushup_power', level: null, expectedNextLevel: 1, expectedHolders: 80 },
-      { badgeId: 'pushup_power', level: 1, expectedNextLevel: 2, expectedHolders: 40 },
-      { badgeId: 'pushup_power', level: 2, expectedNextLevel: 3, expectedHolders: 10 },
-      { badgeId: 'pushup_power', level: 3, expectedNextLevel: null, expectedHolders: null },
+      { badgeId: 'toughest_rival', level: null, expectedNextLevel: 1, expectedHolders: 80 },
+      { badgeId: 'toughest_rival', level: 1, expectedNextLevel: 2, expectedHolders: 40 },
+      { badgeId: 'toughest_rival', level: 2, expectedNextLevel: 3, expectedHolders: 10 },
+      { badgeId: 'toughest_rival', level: 3, expectedNextLevel: null, expectedHolders: null },
       { badgeId: 'champion', level: 0, expectedNextLevel: null, expectedHolders: null },
+      { badgeId: 'pushup_power', level: 1, expectedNextLevel: null, expectedHolders: null },
     ];
 
     for (const testCase of cases) {

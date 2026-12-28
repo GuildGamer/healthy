@@ -74,76 +74,76 @@ export function ChallengeDeckCard({
 
   return (
     <Animated.View style={bumpStyle}>
-    <DeckCardFrame
-      accessibilityHint="Opens the challenge"
-      accessibilityLabel={challenge.title}
-      fill={deckCards[kind]}
-      footer={
-        <>
-          <View style={styles.proof}>
-            <Glyph color={deckCards.subtext} name={proof.glyph} size={16} />
-            <Text numberOfLines={1} style={styles.proofText}>
-              {proof.line}
-            </Text>
-          </View>
-          <View style={styles.action}>
-            {onDecrement ? (
-              <DeckRoundButton
-                accessibilityLabel="Take one back"
-                glyph="minus"
-                onPress={onDecrement}
-                testID={`decrement-challenge-${challenge.id}`}
+      <DeckCardFrame
+        accessibilityHint="Opens the challenge"
+        accessibilityLabel={challenge.title}
+        fill={deckCards[kind]}
+        footer={
+          <>
+            <View style={styles.proof}>
+              <Glyph color={deckCards.subtext} name={proof.glyph} size={16} />
+              <Text numberOfLines={1} style={styles.proofText}>
+                {proof.line}
+              </Text>
+            </View>
+            <View style={styles.action}>
+              {onDecrement ? (
+                <DeckRoundButton
+                  accessibilityLabel="Take one back"
+                  glyph="minus"
+                  onPress={onDecrement}
+                  testID={`decrement-challenge-${challenge.id}`}
+                />
+              ) : null}
+              <DeckButton
+                isFlexible
+                label={deckCardVerb(challenge)}
+                loading={isBusy}
+                onPress={onAct}
+                testID={`advance-challenge-${challenge.id}`}
               />
-            ) : null}
-            <DeckButton
-              isFlexible
-              label={deckCardVerb(challenge)}
-              loading={isBusy}
-              onPress={onAct}
-              testID={`advance-challenge-${challenge.id}`}
-            />
-          </View>
-        </>
-      }
-      onPress={onOpen}
-      railColor={deckCards.hasToneRail ? tone : null}
-      testID={`open-challenge-${challenge.challengeId}`}
-    >
-      <View style={styles.head}>
-        <DeckEyebrow
-          corner={positionLabel(item.position, totalCount)}
-          glyph={DECK_KIND_GLYPH[kind]}
-          label={healthCategoryName(challenge.category)}
-          labelColor={deckCards.hasToneRail ? tone : undefined}
-          tag={tag ? DECK_TAG_LABEL[tag] : null}
-        />
-        <Text numberOfLines={2} style={styles.title}>
-          {challenge.title}
-        </Text>
-        {tip ? (
-          <View style={styles.tip} testID="deck-card-tip">
-            <Glyph color={deckCards.subtext} name="leaf" size={14} />
-            <Text numberOfLines={2} style={styles.tipText}>
-              {tip.title}
-            </Text>
-          </View>
-        ) : null}
-      </View>
-      <View style={styles.measure}>
-        <ChallengeMeasure
-          measure={deckCardMeasure(challenge, { detail, todayKey, phoneSteps })}
-          tone={tone}
-        />
-        {showsWeek ? (
-          <WeekStrip
-            activeDayKeys={detail.activeDayKeys}
-            dayKeys={weekDayKeys}
-            todayKey={todayKey}
+            </View>
+          </>
+        }
+        onPress={onOpen}
+        railColor={deckCards.hasToneRail ? tone : null}
+        testID={`open-challenge-${challenge.challengeId}`}
+      >
+        <View style={styles.head}>
+          <DeckEyebrow
+            corner={positionLabel(item.position, totalCount)}
+            glyph={DECK_KIND_GLYPH[kind]}
+            label={healthCategoryName(challenge.category)}
+            labelColor={deckCards.hasToneRail ? tone : undefined}
+            tag={tag ? DECK_TAG_LABEL[tag] : null}
+          />
+          <Text numberOfLines={2} style={styles.title}>
+            {challenge.title}
+          </Text>
+          {tip ? (
+            <View style={styles.tip} testID="deck-card-tip">
+              <Glyph color={deckCards.subtext} name="leaf" size={14} />
+              <Text numberOfLines={2} style={styles.tipText}>
+                {tip.title}
+              </Text>
+            </View>
+          ) : null}
+        </View>
+        <View style={styles.measure}>
+          <ChallengeMeasure
+            measure={deckCardMeasure(challenge, { detail, todayKey, phoneSteps })}
             tone={tone}
           />
-        ) : null}
-      </View>
-    </DeckCardFrame>
+          {showsWeek ? (
+            <WeekStrip
+              activeDayKeys={detail.activeDayKeys}
+              dayKeys={weekDayKeys}
+              todayKey={todayKey}
+              tone={tone}
+            />
+          ) : null}
+        </View>
+      </DeckCardFrame>
     </Animated.View>
   );
 }

@@ -5,11 +5,7 @@ import type {
   TodayOccurrenceDetail,
 } from '@product/client';
 import { isPoseMetric } from '@product/contract/match-board';
-import {
-  deckCardVerb,
-  isCountedOnCard,
-  isDoneOnCard,
-} from '@/components/challenges/challenge-act';
+import { deckCardVerb, isCountedOnCard, isDoneOnCard } from '@/components/challenges/challenge-act';
 import { challengeProgress } from '@/components/challenges/challenge-progress';
 import { waterGlassCount, waterGlassGoal } from '@/components/challenges/water-glasses';
 import { TODAY_COPY } from './constants/today-copy';
@@ -52,9 +48,7 @@ export function deckCardProof(challenge: DeckChallenge): DeckProof {
     return {
       glyph: 'camera',
       line:
-        challenge.capture.metric === 'plank'
-          ? 'Timed by your camera'
-          : 'Counted by your camera',
+        challenge.capture.metric === 'plank' ? 'Timed by your camera' : 'Counted by your camera',
     };
   }
 

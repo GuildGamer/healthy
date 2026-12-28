@@ -74,7 +74,7 @@ describe('FriendMilestoneNotifierService', () => {
 
     await service.notifyAcquaintances({
       actorUserId: actorId,
-      milestoneKey: 'streak_7',
+      milestoneKey: 'streak_weeks_4',
       now: midday,
     });
 
@@ -102,7 +102,7 @@ describe('FriendMilestoneNotifierService', () => {
 
     await service.notifyAcquaintances({
       actorUserId: actorId,
-      milestoneKey: 'streak_7',
+      milestoneKey: 'streak_weeks_4',
       now: new Date('2026-10-24T22:30:00.000Z'),
     });
 
@@ -116,7 +116,7 @@ describe('FriendMilestoneNotifierService', () => {
 
     await service.notifyAcquaintances({
       actorUserId: actorId,
-      milestoneKey: 'streak_7',
+      milestoneKey: 'streak_weeks_4',
       now: midday,
     });
 
@@ -132,7 +132,7 @@ describe('FriendMilestoneNotifierService', () => {
 
     await service.notifyAcquaintances({
       actorUserId: actorId,
-      milestoneKey: 'streak_14',
+      milestoneKey: 'streak_weeks_8',
       now: midday,
     });
 

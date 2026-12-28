@@ -32,9 +32,7 @@ describe('rivalFor', () => {
   });
 
   it('has no rival when you are the only one playing', () => {
-    expect(
-      rivalFor([groupStanding({ userId: 'u1', rank: 1, isYou: true })]),
-    ).toBeNull();
+    expect(rivalFor([groupStanding({ userId: 'u1', rank: 1, isYou: true })])).toBeNull();
   });
 });
 
@@ -66,7 +64,9 @@ describe('groupStakeFor', () => {
   });
 
   it('is ending today when less than a day remains', () => {
-    expect(groupStakeFor(liveGroup({ endsAt: '2026-08-29T08:00:00.000Z' }), NOW)).toBe('ends_today');
+    expect(groupStakeFor(liveGroup({ endsAt: '2026-08-29T08:00:00.000Z' }), NOW)).toBe(
+      'ends_today',
+    );
   });
 
   it('is close behind when the gap is one set', () => {

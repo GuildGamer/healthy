@@ -6,9 +6,10 @@ import type {
   MatchSettledHistory,
   StreakHistory,
 } from '../types/badge-award.js';
-import { contestHonorAwards, lastMinuteAward, squadUpAward } from './contests.js';
+import { allInAward, contestHonorAwards, lastMinuteAward, squadUpAward } from './contests.js';
 import { hiddenCameraAwards, hiddenSettleAwards, perfectWeekAwards } from './hidden.js';
 import { limitedCameraAwards, limitedSettleAwards, limitedStreakAwards } from './limited.js';
+import { rivalAwards } from './rival.js';
 import { runsAwards } from './runs.js';
 import { strengthAwards } from './strength.js';
 import type { LimitedMonthTally } from '../types/badge-award.js';
@@ -16,6 +17,7 @@ import type { LimitedMonthTally } from '../types/badge-award.js';
 export function awardsForCameraSet(fact: CameraSetFact, history: CameraSetHistory): AwardIntent[] {
   return [
     ...strengthAwards(fact, history),
+    ...rivalAwards(history),
     ...hiddenCameraAwards(fact, history),
     ...limitedCameraAwards(history),
   ];
@@ -24,9 +26,11 @@ export function awardsForCameraSet(fact: CameraSetFact, history: CameraSetHistor
 export function awardsForMatchSettled(history: MatchSettledHistory): AwardIntent[] {
   const lastMinute = lastMinuteAward(history);
   const squadUp = squadUpAward(history);
+  const allIn = allInAward(history);
 
   return [
     ...contestHonorAwards(history),
+    ...(allIn ? [allIn] : []),
     ...(squadUp ? [squadUp] : []),
     ...hiddenSettleAwards(history),
     ...(lastMinute ? [lastMinute] : []),

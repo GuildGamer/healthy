@@ -29,9 +29,8 @@ export function useFirstRunSuggestions(isDayEmpty: boolean, categories: readonly
   const catalog = catalogQuery.data?.challenges ?? [];
   const suggestions: CatalogChallenge[] = pickFirstRunSuggestions(catalog, categories);
   const pushups =
-    catalog.find(
-      (challenge) => challenge.capture.metric === 'pushups' && !challenge.isLocked,
-    ) ?? null;
+    catalog.find((challenge) => challenge.capture.metric === 'pushups' && !challenge.isLocked) ??
+    null;
 
   async function startPushupSet() {
     if (!pushups) {

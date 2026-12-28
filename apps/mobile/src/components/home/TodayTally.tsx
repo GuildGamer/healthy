@@ -3,6 +3,7 @@ import { Fragment } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { BuildUpFill } from '@/components/celebration';
 import { type Theme, useTheme, useThemedStyles } from '@/theme';
+import { StreakDots } from '@/components/streak/StreakDots';
 import type { TallyLabel, TallySegment } from './types/today-deck';
 
 const SEGMENT_HEIGHT = 6;
@@ -12,6 +13,7 @@ interface TodayTallyProps {
   winLineAfter: number | null;
   label: TallyLabel | null;
   runLabel: string | null;
+  weekDots?: { filled: number; total: number } | null;
   updatedLabel?: string | null;
 }
 
@@ -25,6 +27,7 @@ export function TodayTally({
   label,
   runLabel,
   updatedLabel = null,
+  weekDots = null,
 }: TodayTallyProps) {
   const theme = useTheme();
   const styles = useThemedStyles(createStyles);
@@ -55,7 +58,12 @@ export function TodayTally({
         ) : (
           <View style={styles.labelSkeleton} />
         )}
-        {runLabel ? <Text style={styles.label}>{runLabel}</Text> : null}
+        {runLabel ? (
+          <View style={styles.run}>
+            {weekDots ? <StreakDots filled={weekDots.filled} total={weekDots.total} /> : null}
+            <Text style={styles.label}>{runLabel}</Text>
+          </View>
+        ) : null}
       </View>
       {updatedLabel ? (
         <Text style={styles.updated} testID="home-last-updated">
@@ -92,6 +100,11 @@ const createStyles = (theme: Theme) =>
       justifyContent: 'space-between',
       marginTop: spacing.sm,
       paddingHorizontal: spacing.xs,
+    },
+    run: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
     },
     label: {
       color: theme.colors.muted,

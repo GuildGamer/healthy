@@ -9,7 +9,7 @@ import { DEFAULT_TIME_ZONE, dayKeyFor } from '../../../shared/utils/day-key.js';
 import { PRISMA } from '../../shared-modules/database/prisma.tokens.js';
 import { ChallengesService } from '../challenges/index.js';
 import { MatchesService } from '../matches/index.js';
-import { BadgeAwardService } from '../badges/index.js';
+import { BadgeAwardService, streakFact } from '../badges/index.js';
 import { StreakService } from '../streak/index.js';
 import { PRACTICE_TALLY_LOOKBACK_MS } from './constants/practice.js';
 import { PRACTICE_MEMBERSHIP_REQUIRED } from './errors/practice.errors.js';
@@ -101,12 +101,10 @@ export class PracticeService {
       proofClipId: input.proofClipId ?? null,
     });
     if (streak.advanced) {
-      await this.badges?.evaluateQuiet(user.id, {
-        kind: 'streak',
-        sourceId: `${user.id}:${streak.currentStreakDays}`,
-        currentStreakDays: streak.currentStreakDays,
-        occurredAt: Number.isNaN(activeAt.getTime()) ? new Date() : activeAt,
-      });
+      await this.badges?.evaluateQuiet(
+        user.id,
+        streakFact(user.id, streak, Number.isNaN(activeAt.getTime()) ? new Date() : activeAt),
+      );
     }
     // Finish Mine first so a set that also lands on a contest board does not
     // leave the daily goal open after the work is already done.

@@ -47,6 +47,8 @@ model User {
   blocksReceived         UserBlock[]             @relation("UserBlockBlocked")
   cameraCountingStarts   CameraCountingStart[]
   badgeAwards            BadgeAward[]
+  activeDays             UserActiveDay[]
+  streakRecoveries       StreakRecovery[]
   badgeAwardEvents       BadgeAwardEvent[]
 
   @@map("user")
@@ -137,6 +139,14 @@ model UserProfile {
   /// Last local day (`YYYY-MM-DD`) with any logged activity: a challenge
   /// completion, a contest set, or a practice session. Drives the streak.
   lastActiveDayKey            String?
+  /// Weeks in a row with enough active days. A week saved with recoveries
+  /// keeps the run but does not add to it.
+  currentStreakWeeks          Int              @default(0)
+  /// Longest such run ever.
+  bestStreakWeeks             Int              @default(0)
+  /// Monday (`YYYY-MM-DD`) of the last week the run includes. The run expires
+  /// on read once that week is too far behind.
+  streakWeekKey               String?
   /// IANA zone deciding when the user's challenge day rolls over.
   timeZone                    String           @default("UTC")
   /// ISO 3166-1 alpha-2 country chosen at sign-up (or later in profile).
@@ -306,6 +316,37 @@ model Challenge {
   @@map("challenges")
 }
 
+/// One local day with any logged activity. The weekly streak and the total of
+/// days moved are both counted from these rows.
+model UserActiveDay {
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// `YYYY-MM-DD` in the member's zone when the activity happened.
+  dayKey    String
+  createdAt DateTime @default(now())
+
+  @@id([userId, dayKey])
+  @@map("user_active_days")
+}
+
+/// One recovery used to fill one missing day of a short week.
+model StreakRecovery {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Monday of the short week it filled.
+  weekKey     String
+  /// 0 for the first missing day, 1 for the second, so a retry cannot spend twice.
+  slot        Int
+  /// Local day it was used on; its month is the allowance it came out of.
+  usedDayKey  String
+  createdAt   DateTime @default(now())
+
+  @@unique([userId, weekKey, slot])
+  @@index([userId, usedDayKey])
+  @@map("streak_recoveries")
+}
+
 /// A user's standing opt-in to a catalog challenge, with their own cadence.
 model ChallengeEnrollment {
   id                    String              @id @default(cuid())
@@ -320,6 +361,14 @@ model ChallengeEnrollment {
   targetDurationMinutes Int?
   /// Deactivated rather than deleted so completion history keeps its context.
   isActive              Boolean             @default(true)
+  /// When it was last added. Adding it back after a removal starts fresh.
+  enrolledAt            DateTime            @default(now())
+  /// Last time we asked "Still want this one?" about an activity left alone.
+  quietAskedAt          DateTime?
+  /// Last slow reminder sent while the activity is left alone.
+  quietRemindedAt       DateTime?
+  /// They chose to keep it, so the weekly reminders start over from here.
+  quietKeptAt           DateTime?
   createdAt             DateTime            @default(now())
   updatedAt             DateTime            @updatedAt
   assignments           UserChallenge[]

@@ -2,7 +2,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { ENVIRONMENT } from '../../config/config.tokens.js';
 import type { Environment } from '../../config/environment.js';
-import { ReminderDispatcherService } from './reminder-dispatcher.service.js';
+import { ReminderRunService } from './reminder-run.service.js';
 
 /**
  * The in-process trigger. It owns no logic of its own — the same dispatch runs
@@ -18,7 +18,7 @@ export class ReminderScheduler {
 
   constructor(
     @Inject(ENVIRONMENT) private readonly environment: Environment,
-    private readonly dispatcher: ReminderDispatcherService,
+    private readonly reminders: ReminderRunService,
   ) {}
 
   @Cron(CronExpression.EVERY_MINUTE)
@@ -35,11 +35,7 @@ export class ReminderScheduler {
     this.isDispatching = true;
 
     try {
-      // Clock reminders own the minute: a user-set challenge CTA beats the
-      // generic habit-slot nudge when both are due.
-      const clock = await this.dispatcher.dispatchDue();
-      await this.dispatcher.dispatchHabitSlots(new Date(), clock.sentUserIds);
-      await this.dispatcher.dispatchInProgressNudges();
+      await this.reminders.run();
     } catch (error) {
       // Throwing here would take down the timer, and reminders would stop
       // silently until the next deploy.

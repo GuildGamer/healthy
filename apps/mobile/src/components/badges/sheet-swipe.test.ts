@@ -4,30 +4,39 @@ import {
   sheetDistance,
   sheetDragOffset,
   sheetDrawCentre,
+  sheetReleaseVelocity,
   sheetMetalOpacity,
   sheetRestOffset,
   sheetSnapIndex,
+  sheetTapStep,
   sheetVisibleIndexes,
 } from './sheet-swipe';
 
 describe('sheetSnapIndex', () => {
-  it('springs back under a fifth of a step and commits past it', () => {
-    expect(sheetSnapIndex(2, 8, -18, 0)).toBe(2);
-    expect(sheetSnapIndex(2, 8, -SHEET_STEP / 4, 0)).toBe(3);
-    expect(sheetSnapIndex(2, 8, SHEET_STEP / 4, 0)).toBe(1);
+  it('moves one badge for any real swipe, even a short slow one', () => {
+    expect(sheetSnapIndex(2, 8, -16, 0)).toBe(3);
+    expect(sheetSnapIndex(2, 8, 16, 0)).toBe(1);
+    expect(sheetSnapIndex(2, 8, -60, 0)).toBe(3);
   });
 
-  it('lets a flick commit even when the finger barely moved', () => {
-    expect(sheetSnapIndex(2, 8, -8, -400)).toBe(3);
-    expect(sheetSnapIndex(2, 8, 8, 400)).toBe(1);
+  it('never moves more than one, however long or fast the swipe', () => {
+    expect(sheetSnapIndex(2, 8, -140, 0)).toBe(3);
+    expect(sheetSnapIndex(2, 8, -340, -3000)).toBe(3);
+    expect(sheetSnapIndex(5, 8, 340, 3000)).toBe(4);
   });
 
-  it('goes as far as the finger went instead of pulling back to the next badge', () => {
-    expect(sheetSnapIndex(2, 8, -SHEET_STEP * 1.7, 0)).toBe(4);
-    expect(sheetSnapIndex(4, 8, SHEET_STEP * 2.05, 0)).toBe(2);
+  it('lets a flick count even when the finger barely moved', () => {
+    expect(sheetSnapIndex(2, 8, -6, -400)).toBe(3);
+    expect(sheetSnapIndex(2, 8, 6, 400)).toBe(1);
   });
 
-  it('lets a flick back cancel the swipe', () => {
+  it('does not snap back when the finger wobbles as it lifts', () => {
+    expect(sheetSnapIndex(2, 8, -30, 250)).toBe(3);
+    expect(sheetSnapIndex(2, 8, 30, -250)).toBe(1);
+  });
+
+  it('stays put for a nudge, or a clear flick back', () => {
+    expect(sheetSnapIndex(2, 8, -8, 0)).toBe(2);
     expect(sheetSnapIndex(2, 8, -40, 600)).toBe(2);
     expect(sheetSnapIndex(2, 8, 40, -600)).toBe(2);
   });
@@ -75,10 +84,45 @@ describe('sheetDistance', () => {
 });
 
 describe('sheetDragOffset', () => {
-  it('follows the finger inside the row and gives a little past the ends', () => {
-    expect(sheetDragOffset(200, 8)).toBe(200);
-    expect(sheetDragOffset(-100, 8)).toBe(-30);
-    expect(sheetDragOffset(sheetRestOffset(7) + 100, 8)).toBe(sheetRestOffset(7) + 30);
+  const from = sheetRestOffset(3);
+
+  it('follows the finger as far as the next badge', () => {
+    expect(sheetDragOffset(from + 40, 3, 8)).toBe(from + 40);
+    expect(sheetDragOffset(from - SHEET_STEP, 3, 8)).toBe(sheetRestOffset(2));
+  });
+
+  it('holds at the next badge on a long drag, so it lands where it looks', () => {
+    const dragged = sheetDragOffset(from + SHEET_STEP * 3, 3, 8);
+
+    expect(dragged).toBeGreaterThan(sheetRestOffset(4));
+    expect(dragged).toBeLessThan(sheetRestOffset(4) + SHEET_STEP / 3);
+  });
+
+  it('gives a little past the first and last badge', () => {
+    expect(sheetDragOffset(-100, 0, 8)).toBe(-30);
+    expect(sheetDragOffset(sheetRestOffset(7) + 100, 7, 8)).toBe(sheetRestOffset(7) + 30);
+  });
+});
+
+describe('sheetReleaseVelocity', () => {
+  it('keeps a gentle pace, and slows a hard flick to what the way left can take', () => {
+    expect(sheetReleaseVelocity(-300, 340, 440)).toBe(300);
+    expect(sheetReleaseVelocity(-3000, 340, 440)).toBe(1200);
+    expect(sheetReleaseVelocity(3000, 100, 0)).toBe(-1200);
+  });
+
+  it('is still when the row is already there, or the finger moved away', () => {
+    expect(sheetReleaseVelocity(-3000, 450, 440)).toBe(0);
+    expect(sheetReleaseVelocity(300, 340, 440)).toBe(0);
+  });
+});
+
+describe('sheetTapStep', () => {
+  it('goes to the badge on the side you tap, and nowhere from the middle one', () => {
+    expect(sheetTapStep(30, 390, 272)).toBe(-1);
+    expect(sheetTapStep(360, 390, 272)).toBe(1);
+    expect(sheetTapStep(195, 390, 272)).toBe(0);
+    expect(sheetTapStep(270, 390, 272)).toBe(0);
   });
 });
 

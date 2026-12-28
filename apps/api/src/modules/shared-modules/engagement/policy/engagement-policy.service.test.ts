@@ -44,11 +44,26 @@ describe('EngagementPolicyService.cadencePlanFor', () => {
       habitMinutes: TREATMENT_HABIT_SLOT_MINUTES,
       remainingBudget: 1,
       skipHabitForActivity: false,
+      skipHabitForRecentNudge: false,
       quietNow: true,
       timeZone: 'UTC',
       dayKey: '2026-08-29',
       localMinute: 22 * 60 + 30,
     });
+  });
+
+  it('stands a habit slot down for an hour after any reminder', async () => {
+    const prisma = createPrisma({
+      profiles: [{ userId: 'u1', timeZone: 'UTC' }],
+      deliveries: [{ userId: 'u1', sentAt: new Date('2026-08-29T14:00:00.000Z') }],
+    });
+    const service = new EngagementPolicyService(prisma as never);
+    const at = async (time: string) =>
+      (await service.cadencePlanFor(['u1'], new Date(`2026-08-29T${time}:00.000Z`))).get('u1')
+        ?.skipHabitForRecentNudge;
+
+    expect(await at('14:01')).toBe(true);
+    expect(await at('19:00')).toBe(false);
   });
 
   it('marks recently active members to skip habit slots', async () => {

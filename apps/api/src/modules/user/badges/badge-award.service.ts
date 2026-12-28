@@ -1,4 +1,5 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
+import { isBadgeActive } from '@product/contract';
 import type { PrismaClient } from '@product/db';
 import { dayKeyFor } from '../../../shared/utils/day-key.js';
 import { PRISMA } from '../../shared-modules/database/prisma.tokens.js';
@@ -42,7 +43,10 @@ export class BadgeAwardService {
     fact: BadgeFact,
     options: { seenAt?: Date } = {},
   ): Promise<void> {
-    const intents = await this.intentsFor(userId, fact);
+    // Retired badges keep their rules but are never handed out.
+    const intents = (await this.intentsFor(userId, fact)).filter((intent) =>
+      isBadgeActive(intent.badgeId),
+    );
     if (intents.length === 0) {
       return;
     }

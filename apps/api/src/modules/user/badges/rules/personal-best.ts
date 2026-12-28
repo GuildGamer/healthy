@@ -11,6 +11,49 @@ export interface PersonalBestRow {
   createdAt: Date;
 }
 
+/**
+ * Days on which at least one activity's best fell. One a day at most, however
+ * many bests fell. The first day of an activity has nothing to beat, so it
+ * never counts.
+ */
+export function personalBestDayKeys(
+  rows: readonly PersonalBestRow[],
+  dayKeyOf: (at: Date) => string,
+): Set<string> {
+  const bestByDay = new Map<string, Map<string, number>>();
+  for (const row of rows) {
+    const amount = strengthAmount({
+      metric: row.metric,
+      source: row.source,
+      count: row.count ?? 0,
+      durationSeconds: row.durationSeconds ?? 0,
+      distanceMeters: row.distanceMeters ?? 0,
+    });
+    if (amount === null || amount <= 0) {
+      continue;
+    }
+
+    const dayKey = dayKeyOf(row.endedAt ?? row.createdAt);
+    const byMetric = bestByDay.get(dayKey) ?? new Map<string, number>();
+    byMetric.set(row.metric, Math.max(byMetric.get(row.metric) ?? 0, amount));
+    bestByDay.set(dayKey, byMetric);
+  }
+
+  const bests = new Map<string, number>();
+  const days = new Set<string>();
+  for (const dayKey of [...bestByDay.keys()].sort()) {
+    for (const [metric, amount] of bestByDay.get(dayKey) ?? []) {
+      const before = bests.get(metric);
+      if (before !== undefined && amount > before) {
+        days.add(dayKey);
+      }
+      bests.set(metric, Math.max(before ?? 0, amount));
+    }
+  }
+
+  return days;
+}
+
 /** The set being asked about may already be saved; it is skipped if it landed this recently. */
 export const PERSONAL_BEST_SELF_WINDOW_MS = 15 * 60 * 1000;
 

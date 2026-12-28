@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { ORPCError } from '@orpc/server';
 import {
   badgeDefinitionById,
+  isBadgeActive,
   type BadgeAwardSourceKind,
   type BadgeKind,
   type BadgePendingEvent,
@@ -18,7 +19,7 @@ import { dayKeyFor } from '../../../shared/utils/day-key.js';
 import { PRISMA } from '../../shared-modules/database/prisma.tokens.js';
 import { BADGE_HIDDEN, BADGE_NOT_HELD, BADGE_UNKNOWN } from './errors/badges.errors.js';
 import { rarityFromStat } from './rarity-from-stat.js';
-import { personalBestFrom } from './rules/personal-best.js';
+import { personalBestDayKeys, personalBestFrom } from './rules/personal-best.js';
 import { buildBadgeBook, statKey, type BookAward } from './badge-book.js';
 import { buildBadgeDetail, type ProofSource } from './badge-detail.js';
 import {
@@ -37,11 +38,10 @@ export class BadgesService {
 
   async book(currentUser: AuthenticatedUser | null): Promise<BadgesBookOutput> {
     const user = requireUser(currentUser);
-    const [awards, stats, facts, timeZone, profile] = await Promise.all([
+    const [awards, stats, facts, profile] = await Promise.all([
       this.loadAwards(user.id),
       this.loadStats(),
       this.loadFacts(user.id),
-      loadTimeZone(this.prisma, user.id),
       this.prisma.userProfile.findUnique({
         where: { userId: user.id },
         select: { pinnedBadgeId: true },
@@ -52,7 +52,6 @@ export class BadgesService {
       awards,
       stats,
       facts,
-      currentMonth: dayKeyFor(timeZone, new Date()).slice(0, 7),
       pinnedBadgeId: profile?.pinnedBadgeId ?? null,
     });
   }
@@ -86,13 +85,15 @@ export class BadgesService {
       this.loadFacts(user.id),
     ]);
 
-    if (badge.hidden && !award) {
-      throw new ORPCError('NOT_FOUND', { message: BADGE_HIDDEN });
+    if (!isBadgeActive(badge.id) && !award) {
+      throw new ORPCError('NOT_FOUND', { message: badge.hidden ? BADGE_HIDDEN : BADGE_UNKNOWN });
     }
 
     const latest = events[events.length - 1] ?? null;
     const heldLevel = award?.level ?? 0;
-    const nextLevel = nextLadderStatLevel(badge.kind, badge.levels !== null, heldLevel);
+    const nextLevel = isBadgeActive(badge.id)
+      ? nextLadderStatLevel(badge.kind, badge.levels !== null, heldLevel)
+      : null;
     const [stat, nextStat, proofSource] = await Promise.all([
       this.prisma.badgeStat.findUnique({
         where: { badgeId_level: { badgeId, level: heldLevel } },
@@ -233,12 +234,18 @@ export class BadgesService {
   }
 
   private async loadFacts(userId: string): Promise<BookFacts> {
-    const [logs, timeZone, profile] = await Promise.all([
+    const [logs, timeZone, activeDayCount, profile] = await Promise.all([
       loadActivityRows(this.prisma, userId),
       loadTimeZone(this.prisma, userId),
+      this.prisma.userActiveDay.count({ where: { userId } }),
       this.prisma.userProfile.findUnique({
         where: { userId },
-        select: { currentStreakDays: true, bestStreakDays: true },
+        select: {
+          currentStreakDays: true,
+          bestStreakDays: true,
+          currentStreakWeeks: true,
+          bestStreakWeeks: true,
+        },
       }),
     ]);
     const today = dayKeyFor(timeZone, new Date());
@@ -253,6 +260,9 @@ export class BadgesService {
     return {
       bestByMetric: bestByMetricFrom(logs),
       streakDays: Math.max(profile?.bestStreakDays ?? 0, profile?.currentStreakDays ?? 0),
+      streakWeeks: Math.max(profile?.bestStreakWeeks ?? 0, profile?.currentStreakWeeks ?? 0),
+      activeDayCount,
+      personalBestDayCount: personalBestDayKeys(logs, (at) => dayKeyFor(timeZone, at)).size,
       month: monthTally(logs, timeZone, month, today, contestsFinished),
     };
   }
@@ -275,7 +285,7 @@ export class BadgesService {
     }
 
     return {
-      summary: event.sourceKind === 'streak' ? 'Day after day' : 'The whole deck',
+      summary: event.sourceKind === 'streak' ? 'Week after week' : 'The whole deck',
       durationSeconds: null,
       occurredAt: event.createdAt,
     };

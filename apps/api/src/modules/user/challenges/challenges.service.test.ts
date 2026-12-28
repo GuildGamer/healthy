@@ -1027,6 +1027,12 @@ function createCompletePrismaMock(
       delete: vi.fn().mockResolvedValue({}),
       upsert: vi.fn().mockResolvedValue({}),
     },
+    userActiveDay: {
+      createMany: vi.fn().mockResolvedValue({ count: 1 }),
+      findMany: vi.fn().mockResolvedValue([]),
+      count: vi.fn().mockResolvedValue(1),
+    },
+    streakRecovery: { findMany: vi.fn().mockResolvedValue([]) },
     userProfile: {
       upsert: vi.fn().mockResolvedValue(profile),
       update: vi.fn().mockResolvedValue(profile),

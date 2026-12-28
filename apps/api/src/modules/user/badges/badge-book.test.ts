@@ -1,4 +1,4 @@
-import { BADGE_LAUNCH_COUNT } from '@product/contract';
+import { BADGE_ACTIVE_IDS } from '@product/contract';
 import { describe, expect, it } from 'vitest';
 import { buildBadgeBook } from './badge-book.js';
 import type { BookFacts } from './badge-progress.js';
@@ -6,6 +6,9 @@ import type { BookFacts } from './badge-progress.js';
 const emptyFacts: BookFacts = {
   bestByMetric: new Map(),
   streakDays: 0,
+  streakWeeks: 0,
+  activeDayCount: 0,
+  personalBestDayCount: 0,
   month: {
     month: '2026-12',
     setCount: 0,
@@ -23,16 +26,15 @@ const emptyFacts: BookFacts = {
 };
 
 describe('buildBadgeBook', () => {
-  it('shows unearned badges as not yet and hides unearned hidden badges', () => {
+  it('shows the five badges, and no retired one that was never earned', () => {
     const book = buildBadgeBook({
       awards: [],
       stats: new Map(),
       facts: emptyFacts,
-      currentMonth: '2026-12',
     });
 
     expect(book.earnedCount).toBe(0);
-    expect(book.totalCount).toBe(BADGE_LAUNCH_COUNT);
+    expect(book.totalCount).toBe(5);
     expect(book.rarestHeld).toBeNull();
     expect(book.pinnedBadgeId).toBeNull();
 
@@ -41,9 +43,9 @@ describe('buildBadgeBook', () => {
     );
     expect(champion).toMatchObject({ hidden: false, earnedAt: null, level: 0 });
 
-    const hidden = book.slots.filter((slot) => slot.hidden);
-    expect(hidden.length).toBe(7);
-    expect(hidden[0]).toEqual({ hidden: true, shape: 'blob' });
+    expect(book.slots.map((slot) => (slot.hidden ? null : slot.badge.id))).toEqual([
+      ...BADGE_ACTIVE_IDS,
+    ]);
   });
 
   it('names the rarest held badge when rarity is known', () => {
@@ -72,10 +74,12 @@ describe('buildBadgeBook', () => {
         ...emptyFacts,
         bestByMetric: new Map([['pushups', 100]]),
       },
-      currentMonth: '2026-12',
     });
 
-    expect(book.earnedCount).toBe(2);
+    // Push-up power is retired: still theirs, but not one of the five.
+    expect(book.earnedCount).toBe(1);
+    expect(book.slots).toHaveLength(6);
+    expect(book.slots[5]).toMatchObject({ badge: { id: 'pushup_power' }, progress: { next: null } });
     expect(book.rarestHeld).toMatchObject({
       badgeId: 'pushup_power',
       name: 'Push-up power',
@@ -96,14 +100,12 @@ describe('buildBadgeBook', () => {
       ],
       stats: new Map(),
       facts: emptyFacts,
-      currentMonth: '2026-12',
       pinnedBadgeId: 'pushup_power',
     });
     const stale = buildBadgeBook({
       awards: [],
       stats: new Map(),
       facts: emptyFacts,
-      currentMonth: '2026-12',
       pinnedBadgeId: 'pushup_power',
     });
 

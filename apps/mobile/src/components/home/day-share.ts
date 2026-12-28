@@ -6,8 +6,8 @@ type DayShareFact = { label: string; value: string };
 
 /** A run is the shareable fact; on its first day the day's count stands in. */
 export function dayShareHero(content: DayShareContent): DayShareHero {
-  if (content.streakDays > 1) {
-    return { value: String(content.streakDays), unit: 'days running' };
+  if (content.streakWeeks > 1) {
+    return { value: String(content.streakWeeks), unit: 'weeks running' };
   }
 
   return {
@@ -19,12 +19,15 @@ export function dayShareHero(content: DayShareContent): DayShareHero {
 /** Counts only: no challenge name, condition or reading ever leaves the phone. */
 export function dayShareFacts(content: DayShareContent): DayShareFact[] {
   const points = { label: 'Points', value: `+${content.pointsToday}` };
-  if (content.streakDays > 1) {
+  if (content.streakWeeks > 1) {
     return [
       { label: 'Finished', value: `${content.completedCount} of ${content.totalCount}` },
       points,
     ];
   }
 
-  return [points, { label: 'Run', value: content.streakDays === 1 ? 'Day one' : 'Fresh start' }];
+  return [
+    points,
+    { label: 'Streak', value: content.streakWeeks === 1 ? 'Week one' : 'Fresh start' },
+  ];
 }

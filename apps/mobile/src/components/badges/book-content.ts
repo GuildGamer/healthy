@@ -1,3 +1,4 @@
+import { type BadgeLevels, isBadgeActive } from '@product/contract';
 import type { BadgeBookEntry, BadgeBookSlot, BadgesBookOutput } from '@product/contract';
 import { BOOK_COPY } from './constants/book-copy';
 import { formatLongDay, formatHold, formatKm } from './badge-format';
@@ -302,10 +303,7 @@ function asLevel(level: number): BadgeLevel {
   return 0;
 }
 
-export function formatProgressValue(
-  value: number,
-  unit: 'reps' | 'seconds' | 'metres' | 'days',
-): string {
+export function formatProgressValue(value: number, unit: BadgeLevels['unit']): string {
   if (unit === 'seconds') {
     return formatHold(value);
   }
@@ -338,4 +336,57 @@ export function newestTiles(sections: readonly BookSection[], limit: number): Bo
     })
     .sort((a, b) => (b.earnedAt ?? '').localeCompare(a.earnedAt ?? ''))
     .slice(0, limit);
+}
+
+export type BookRow = { tile: BookTile; howToEarn: string; stateLine: string };
+
+/** The badges you can still earn, one row each. */
+export function bookRows(book: BadgesBookOutput): BookRow[] {
+  const newestId = newestEarnedId(book.slots);
+  return book.slots.flatMap((slot, index) => {
+    if (slot.hidden || !isBadgeActive(slot.badge.id)) {
+      return [];
+    }
+
+    const tile = tileFromSlot(slot, newestId, `row-${index}`, '');
+    return [{ tile, howToEarn: slot.badge.howToEarn, stateLine: rowStateLine(slot) }];
+  });
+}
+
+/** Badges no longer on offer that you hold. They stay yours. */
+export function keptTiles(book: BadgesBookOutput): BookTile[] {
+  const newestId = newestEarnedId(book.slots);
+  return book.slots.flatMap((slot, index) =>
+    !slot.hidden && slot.earnedAt && !isBadgeActive(slot.badge.id)
+      ? [tileFromSlot(slot, newestId, `kept-${index}`, '')]
+      : [],
+  );
+}
+
+const ROW_UNIT: Partial<Record<BadgeLevels['unit'], [before: string, after: string]>> = {
+  weeks: ['Best ', ' weeks'],
+  days_moved: ['', ' days'],
+  best_days: ['', ' days'],
+};
+
+function rowStateLine(slot: BadgeBookEntry): string {
+  if (slot.badge.kind === 'repeatable') {
+    if (!slot.earnedAt) {
+      return BOOK_COPY.notEarned;
+    }
+    const times = Math.max(slot.count, 1);
+    return times === 1 ? BOOK_COPY.wonOnce : BOOK_COPY.wonTimes(times);
+  }
+
+  const { levels } = slot.badge;
+  const next = slot.progress?.next;
+  if (!levels || next == null || slot.level >= 3) {
+    return slot.earnedAt
+      ? LEVEL_NAME[asLevel(slot.level)] || BOOK_COPY.earned
+      : BOOK_COPY.notEarned;
+  }
+
+  const [before, after] = ROW_UNIT[levels.unit] ?? ['', ''];
+  const metal = (LEVEL_NAME[asLevel(slot.level + 1)] ?? '').toLowerCase();
+  return `${before}${slot.progress?.best ?? 0} of ${next}${after} for ${metal}`;
 }

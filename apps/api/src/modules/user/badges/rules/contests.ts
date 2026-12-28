@@ -9,7 +9,6 @@ const CONTEST_HONOR_IDS = [
   'fastest_set',
   'best_set',
   'biggest_day',
-  'iron_week',
 ] as const;
 
 /** Honors that mean little in a small group: they need a contest of 4 or more. */
@@ -30,6 +29,13 @@ export function contestHonorAwards(history: MatchSettledHistory): AwardIntent[] 
   }
 
   return awards;
+}
+
+/** All in: every day of a contest that lasted a week or more, whatever the result. */
+export function allInAward(history: MatchSettledHistory): AwardIntent | null {
+  return history.playedEveryDay
+    ? repeatableIntent('iron_week', alreadyHeld(history.held, 'iron_week'))
+    : null;
 }
 
 export function lastMinuteAward(history: MatchSettledHistory): AwardIntent | null {

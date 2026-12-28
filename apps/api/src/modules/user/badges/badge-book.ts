@@ -1,8 +1,8 @@
 import {
+  BADGE_ACTIVE_IDS,
   BADGE_CATALOGUE,
-  BADGE_LAUNCH_COUNT,
   badgeDefinitionById,
-  isLaunchBadge,
+  isBadgeActive,
   type BadgeBookSlot,
   type BadgeDefinition,
   type BadgeRarity,
@@ -23,46 +23,31 @@ export function buildBadgeBook(input: {
   awards: readonly BookAward[];
   stats: ReadonlyMap<string, BadgeStatRow>;
   facts: BookFacts;
-  currentMonth: string;
   pinnedBadgeId?: string | null;
 }): BadgesBookOutput {
   const held = new Map(input.awards.map((award) => [award.badgeId, award]));
   const slots: BadgeBookSlot[] = [];
 
   for (const badge of BADGE_CATALOGUE) {
-    if (!includeInBook(badge, input.currentMonth)) {
+    const award = held.get(badge.id);
+    // A retired badge shows only to someone who earned it.
+    if (!award && !isBadgeActive(badge.id)) {
       continue;
     }
 
-    slots.push(slotFor(badge, held.get(badge.id), input.facts));
+    slots.push(slotFor(badge, award, input.facts));
   }
-
-  const launchHeld = input.awards.filter((award) => {
-    const badge = BADGE_CATALOGUE.find((entry) => entry.id === award.badgeId);
-    return badge !== undefined && isLaunchBadge(badge);
-  });
 
   const pinned = input.pinnedBadgeId ?? null;
   const pinnedHeld = pinned !== null && held.has(pinned) && badgeDefinitionById(pinned) !== undefined;
 
   return {
-    earnedCount: launchHeld.length,
-    totalCount: BADGE_LAUNCH_COUNT,
+    earnedCount: BADGE_ACTIVE_IDS.filter((id) => held.has(id)).length,
+    totalCount: BADGE_ACTIVE_IDS.length,
     rarestHeld: rarestHeld(input.awards, input.stats),
     slots,
     pinnedBadgeId: pinnedHeld ? pinned : null,
   };
-}
-
-function includeInBook(
-  badge: BadgeDefinition,
-  currentMonth: string,
-): boolean {
-  if (badge.kind !== 'limited' || !badge.month) {
-    return true;
-  }
-
-  return badge.month <= currentMonth;
 }
 
 function slotFor(
@@ -70,10 +55,6 @@ function slotFor(
   award: BookAward | undefined,
   facts: BookFacts,
 ): BadgeBookSlot {
-  if (badge.hidden && !award) {
-    return { hidden: true, shape: badge.shape };
-  }
-
   const level = award?.level ?? 0;
   return {
     hidden: false,

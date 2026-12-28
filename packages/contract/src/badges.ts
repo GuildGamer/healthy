@@ -3,8 +3,14 @@ import { z } from 'zod';
 import { deviceMetricSchema } from './challenge-capture.js';
 import { matchMetricSchema } from './match-board.js';
 
-/** Launch book size: strength, runs, contests, and hidden. Limited editions sit outside this count. */
-export const BADGE_LAUNCH_COUNT = 26;
+/** The badges members can earn today, in book order. Every other one is retired. */
+export const BADGE_ACTIVE_IDS = [
+  'on_a_run',
+  'long_game',
+  'toughest_rival',
+  'champion',
+  'iron_week',
+] as const;
 
 /** Rarity percentages stay hidden until this many members have played in the last 30 days. */
 export const BADGE_RARITY_MIN_ACTIVE_MEMBERS = 1_000;
@@ -43,7 +49,20 @@ export const badgeArtSchema = z.enum([
   'sleepy',
 ]);
 
-export const badgeLevelUnitSchema = z.enum(['reps', 'seconds', 'metres', 'days']);
+/**
+ * `weeks` are in a row. `days` were in a row, for badges from before the streak
+ * counted weeks. `days_moved` is every active day added up. `best_days` is days
+ * on which a personal best fell.
+ */
+export const badgeLevelUnitSchema = z.enum([
+  'reps',
+  'seconds',
+  'metres',
+  'days',
+  'weeks',
+  'days_moved',
+  'best_days',
+]);
 
 export const badgeMonthSchema = z.string().regex(/^\d{4}-\d{2}$/);
 
@@ -134,7 +153,7 @@ export type BadgeLevels = z.infer<typeof badgeLevelsSchema>;
 export type BadgeDefinition = z.infer<typeof badgeDefinitionSchema>;
 export type BadgeId = BadgeDefinition['id'];
 
-const launchBadges = [
+const launchBadges: readonly BadgeDefinition[] = [
   {
     id: 'pushup_power',
     name: 'Push-up power',
@@ -264,15 +283,43 @@ const launchBadges = [
   {
     id: 'on_a_run',
     name: 'On a run',
-    story: 'Day after day after day.',
-    howToEarn: '30 / 60 / 100 days running',
+    story: 'Week after week after week.',
+    howToEarn: 'Move 3 days a week, every week.',
     group: 'runs',
     kind: 'ladder',
-    levels: { unit: 'days', thresholds: [30, 60, 100] },
+    levels: { unit: 'weeks', thresholds: [8, 26, 52] },
     metric: null,
     shape: 'round',
     tone: 'amber',
     art: 'victory',
+    hidden: false,
+  },
+  {
+    id: 'long_game',
+    name: 'The long game',
+    story: 'It all adds up.',
+    howToEarn: 'Any day you move. Breaks are fine.',
+    group: 'runs',
+    kind: 'ladder',
+    levels: { unit: 'days_moved', thresholds: [50, 150, 365] },
+    metric: null,
+    shape: 'round',
+    tone: 'amber',
+    art: 'walk',
+    hidden: false,
+  },
+  {
+    id: 'toughest_rival',
+    name: 'Toughest rival',
+    story: 'You, last week.',
+    howToEarn: 'Beat your own best, in any activity.',
+    group: 'strength',
+    kind: 'ladder',
+    levels: { unit: 'best_days', thresholds: [20, 50, 100] },
+    metric: null,
+    shape: 'shield',
+    tone: 'strength',
+    art: 'flex',
     hidden: false,
   },
   {
@@ -293,7 +340,7 @@ const launchBadges = [
     id: 'champion',
     name: 'Champion',
     story: 'Top spot when a contest ends.',
-    howToEarn: 'Top spot when a contest of 4 or more people ends',
+    howToEarn: 'Win a contest of 4 people or more.',
     group: 'contests',
     kind: 'repeatable',
     levels: null,
@@ -375,9 +422,9 @@ const launchBadges = [
   },
   {
     id: 'iron_week',
-    name: 'Iron week',
-    story: 'Played every day of a 7-day contest.',
-    howToEarn: 'Played every day of a 7-day contest',
+    name: 'All in',
+    story: 'Every day of the contest. No days off.',
+    howToEarn: 'Play every single day of a contest that lasts a week or more.',
     group: 'contests',
     kind: 'repeatable',
     levels: null,
@@ -499,7 +546,7 @@ const launchBadges = [
     art: 'flex',
     hidden: true,
   },
-] as const satisfies readonly BadgeDefinition[];
+];
 
 /**
  * First-year limited editions from the design catalogue. October–December 2026
@@ -654,16 +701,13 @@ function limitedBadge(input: {
   };
 }
 
-/** The 30 launch badges, in book order. */
-export const BADGE_LAUNCH_CATALOGUE: readonly BadgeDefinition[] = launchBadges;
+const activeIds: ReadonlySet<string> = new Set(BADGE_ACTIVE_IDS);
 
-/** Monthly limited editions currently in the catalogue. */
-export const BADGE_LIMITED_CATALOGUE: readonly BadgeDefinition[] = limitedBadges;
-
-/** Launch badges plus limited editions. */
+/** Every badge ever offered. Retired ones stay so members keep what they earned. */
 export const BADGE_CATALOGUE: readonly BadgeDefinition[] = [
-  ...BADGE_LAUNCH_CATALOGUE,
-  ...BADGE_LIMITED_CATALOGUE,
+  ...BADGE_ACTIVE_IDS.flatMap((id) => launchBadges.filter((badge) => badge.id === id)),
+  ...launchBadges.filter((badge) => !activeIds.has(badge.id)),
+  ...limitedBadges,
 ];
 
 const badgeById = new Map(BADGE_CATALOGUE.map((badge) => [badge.id, badge]));
@@ -672,8 +716,9 @@ export function badgeDefinitionById(id: string): BadgeDefinition | undefined {
   return badgeById.get(id);
 }
 
-export function isLaunchBadge(badge: BadgeDefinition): boolean {
-  return badge.group !== 'limited';
+/** Whether members can still earn this badge. */
+export function isBadgeActive(id: string): boolean {
+  return activeIds.has(id);
 }
 
 export const badgeRarityBandSchema = z.enum(['common', 'uncommon', 'rare', 'legendary']);
@@ -688,7 +733,7 @@ export const badgeRaritySchema = z.object({
 
 export const badgeProgressSchema = z.object({
   best: z.number().int().nonnegative(),
-  /** Next threshold still open, or null when the badge (or gold) is held. */
+  /** Next threshold still open, or null when the badge (or gold) is held, or it is retired. */
   next: z.number().int().positive().nullable(),
 });
 

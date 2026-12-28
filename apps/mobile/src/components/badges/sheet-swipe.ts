@@ -1,17 +1,14 @@
 /** Finger travel that moves one badge, in points. */
 export const SHEET_STEP = 110;
 
-/** A release past this share of a step goes to the next badge. */
-export const SHEET_COMMIT_RATIO = 0.2;
+/** Let go past this and the swipe counts, however slowly it was made. */
+export const SHEET_COMMIT_DISTANCE = 16;
 
-/**
- * How far ahead a release looks, in seconds, so a flick can commit.
- * Same window the Today deck uses; the plan names a flick without a speed.
- */
-export const SHEET_MOMENTUM_SECONDS = 0.2;
+/** Points a second. A flick this fast counts even when the finger barely moved. */
+export const SHEET_FLICK_SPEED = 200;
 
-/** The most badges one drag can cross. */
-export const SHEET_MAX_TRAVEL = 3;
+/** Points a second. Only a clear flick back calls a swipe off, not a finger wobbling as it lifts. */
+export const SHEET_CANCEL_SPEED = 400;
 
 /** Settles quickly, with only a hint of overshoot. */
 export const SHEET_SPRING = { duration: 380, dampingRatio: 0.82 } as const;
@@ -19,8 +16,14 @@ export const SHEET_SPRING = { duration: 380, dampingRatio: 0.82 } as const;
 /** The row has come to rest by now, so drawing new badges cannot make it stutter. */
 export const SHEET_REST_MS = 450;
 
+/** Slower than the spring closes a gap by itself, so the finger's speed adds no overshoot. */
+const RELEASE_SPEED_PER_POINT = 12;
+
 /** How much the row still gives when pulled past either end. */
 const END_GIVE = 0.3;
+
+/** How much it gives past the next badge, since one swipe only goes that far. */
+const NEXT_GIVE = 0.12;
 
 export const SHEET_BADGE_SIZE = 272;
 export const SHEET_NEIGHBOUR_GAP = 172;
@@ -76,16 +79,23 @@ export function sheetDistance(index: number, offset: number): number {
   return index - offset / SHEET_STEP;
 }
 
-/** The row under the finger. Follows freely, and drags its feet past either end. */
-export function sheetDragOffset(offset: number, count: number): number {
+/**
+ * The row under the finger. It follows freely up to the badge either side of
+ * `from`, the one the swipe started on, then holds there: what you see is
+ * where it will land. Past the first or last badge it only gives a little.
+ */
+export function sheetDragOffset(offset: number, from: number, count: number): number {
   'worklet';
 
-  const last = sheetRestOffset(Math.max(0, count - 1));
-  if (offset < 0) {
-    return offset * END_GIVE;
+  const first = 0;
+  const last = Math.max(0, count - 1);
+  const low = sheetRestOffset(Math.max(first, from - 1));
+  const high = sheetRestOffset(Math.min(last, from + 1));
+  if (offset < low) {
+    return low + (offset - low) * (from <= first ? END_GIVE : NEXT_GIVE);
   }
 
-  return offset > last ? last + (offset - last) * END_GIVE : offset;
+  return offset > high ? high + (offset - high) * (from >= last ? END_GIVE : NEXT_GIVE) : offset;
 }
 
 /** How present the next metal is: full in the middle, gone before a badge is a neighbour. */
@@ -116,8 +126,8 @@ export function sheetVisibleIndexes(centre: number, count: number): number[] {
 }
 
 /**
- * Where a release lands: as many badges as the finger crossed, plus one more
- * past a fifth of a step or on a flick. Stops at both ends.
+ * Where a release lands: one badge along in the direction of the swipe, never
+ * more, or back where it started if the finger hardly moved or flicked back.
  */
 export function sheetSnapIndex(
   current: number,
@@ -127,29 +137,45 @@ export function sheetSnapIndex(
 ): number {
   'worklet';
 
-  if (count <= 0) {
+  if (count <= 0 || dragX === 0) {
+    return current;
+  }
+
+  // Dragging left brings the next badge in.
+  const direction = dragX < 0 ? 1 : -1;
+  const speed = -velocityX * direction;
+  const isCancelled = speed <= -SHEET_CANCEL_SPEED;
+  const isSwipe = Math.abs(dragX) >= SHEET_COMMIT_DISTANCE || speed >= SHEET_FLICK_SPEED;
+  const next = isSwipe && !isCancelled ? current + direction : current;
+  return Math.min(count - 1, Math.max(0, next));
+}
+
+/**
+ * Speed handed to the spring on release, in points a second. It keeps the
+ * finger's pace but only as much as the way left can take, so a hard flick
+ * glides in instead of shooting past the badge it lands on.
+ */
+export function sheetReleaseVelocity(velocityX: number, offset: number, rest: number): number {
+  'worklet';
+
+  const left = rest - offset;
+  const speed = -velocityX;
+  if (left * speed <= 0) {
     return 0;
   }
 
-  const travelled = -dragX / SHEET_STEP;
-  const carried = -velocityX * (SHEET_MOMENTUM_SECONDS / SHEET_STEP);
-  const crossed = Math.trunc(travelled);
-  const rest = travelled - crossed;
-  let step = crossed;
+  const limit = Math.abs(left) * RELEASE_SPEED_PER_POINT;
+  return Math.sign(speed) * Math.min(Math.abs(speed), limit);
+}
 
-  if (rest >= SHEET_COMMIT_RATIO || rest + carried >= SHEET_COMMIT_RATIO) {
-    step = crossed + 1;
-  } else if (rest <= -SHEET_COMMIT_RATIO || rest + carried <= -SHEET_COMMIT_RATIO) {
-    step = crossed - 1;
+/** Which way a tap goes: the badge on that side, or nowhere when it lands on the middle one. */
+export function sheetTapStep(x: number, width: number, badgeSize: number): -1 | 0 | 1 {
+  'worklet';
+
+  const fromMiddle = x - width / 2;
+  if (Math.abs(fromMiddle) < badgeSize * 0.42) {
+    return 0;
   }
 
-  // A flick back the other way cancels the part step, not the badges crossed.
-  if (rest > 0 && rest + carried < 0) {
-    step = crossed;
-  } else if (rest < 0 && rest + carried > 0) {
-    step = crossed;
-  }
-
-  const limited = Math.min(SHEET_MAX_TRAVEL, Math.max(-SHEET_MAX_TRAVEL, step));
-  return Math.min(count - 1, Math.max(0, current + limited));
+  return fromMiddle < 0 ? -1 : 1;
 }

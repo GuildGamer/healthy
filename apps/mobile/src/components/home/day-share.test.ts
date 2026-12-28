@@ -7,13 +7,13 @@ const day: DayShareContent = {
   completedCount: 4,
   totalCount: 4,
   pointsToday: 500,
-  streakDays: 7,
+  streakWeeks: 7,
 };
 
 describe('dayShareHero', () => {
   it('leads with the run, or the day’s count on its first day', () => {
-    expect(dayShareHero(day)).toEqual({ value: '7', unit: 'days running' });
-    expect(dayShareHero({ ...day, streakDays: 1, completedCount: 1 })).toEqual({
+    expect(dayShareHero(day)).toEqual({ value: '7', unit: 'weeks running' });
+    expect(dayShareHero({ ...day, streakWeeks: 1, completedCount: 1 })).toEqual({
       value: '1',
       unit: 'challenge done',
     });
@@ -26,9 +26,9 @@ describe('dayShareFacts', () => {
       { label: 'Finished', value: '4 of 4' },
       { label: 'Points', value: '+500' },
     ]);
-    expect(dayShareFacts({ ...day, streakDays: 1 })).toEqual([
+    expect(dayShareFacts({ ...day, streakWeeks: 1 })).toEqual([
       { label: 'Points', value: '+500' },
-      { label: 'Run', value: 'Day one' },
+      { label: 'Streak', value: 'Week one' },
     ]);
   });
 });

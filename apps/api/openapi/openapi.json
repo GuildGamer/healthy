@@ -94,6 +94,103 @@
                       "type": "integer",
                       "minimum": 0
                     },
+                    "weekStreak": {
+                      "type": "object",
+                      "properties": {
+                        "weeks": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "bestWeeks": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "targetDays": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "activeDayKeys": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                          }
+                        },
+                        "recoveriesLeft": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "recoveriesPerMonth": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "recovery": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "state": {
+                                  "enum": [
+                                    "offered",
+                                    "used"
+                                  ],
+                                  "type": "string"
+                                },
+                                "weekKey": {
+                                  "type": "string",
+                                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                },
+                                "activeDayKeys": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                  }
+                                },
+                                "days": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                "usedDayKey": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "state",
+                                "weekKey",
+                                "activeDayKeys",
+                                "days",
+                                "usedDayKey"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "endedLastWeek": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "weeks",
+                        "bestWeeks",
+                        "targetDays",
+                        "activeDayKeys",
+                        "recoveriesLeft",
+                        "recoveriesPerMonth",
+                        "recovery",
+                        "endedLastWeek"
+                      ]
+                    },
                     "timeZone": {
                       "type": "string"
                     },
@@ -316,6 +413,103 @@
                       "type": "integer",
                       "minimum": 0
                     },
+                    "weekStreak": {
+                      "type": "object",
+                      "properties": {
+                        "weeks": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "bestWeeks": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "targetDays": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "activeDayKeys": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                          }
+                        },
+                        "recoveriesLeft": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "recoveriesPerMonth": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "recovery": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "state": {
+                                  "enum": [
+                                    "offered",
+                                    "used"
+                                  ],
+                                  "type": "string"
+                                },
+                                "weekKey": {
+                                  "type": "string",
+                                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                },
+                                "activeDayKeys": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                  }
+                                },
+                                "days": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                "usedDayKey": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "state",
+                                "weekKey",
+                                "activeDayKeys",
+                                "days",
+                                "usedDayKey"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "endedLastWeek": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "weeks",
+                        "bestWeeks",
+                        "targetDays",
+                        "activeDayKeys",
+                        "recoveriesLeft",
+                        "recoveriesPerMonth",
+                        "recovery",
+                        "endedLastWeek"
+                      ]
+                    },
                     "timeZone": {
                       "type": "string"
                     },
@@ -529,6 +723,103 @@
                       "type": "integer",
                       "minimum": 0
                     },
+                    "weekStreak": {
+                      "type": "object",
+                      "properties": {
+                        "weeks": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "bestWeeks": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "targetDays": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "activeDayKeys": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                          }
+                        },
+                        "recoveriesLeft": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "recoveriesPerMonth": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "recovery": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "state": {
+                                  "enum": [
+                                    "offered",
+                                    "used"
+                                  ],
+                                  "type": "string"
+                                },
+                                "weekKey": {
+                                  "type": "string",
+                                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                },
+                                "activeDayKeys": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                  }
+                                },
+                                "days": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                "usedDayKey": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "state",
+                                "weekKey",
+                                "activeDayKeys",
+                                "days",
+                                "usedDayKey"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "endedLastWeek": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "weeks",
+                        "bestWeeks",
+                        "targetDays",
+                        "activeDayKeys",
+                        "recoveriesLeft",
+                        "recoveriesPerMonth",
+                        "recovery",
+                        "endedLastWeek"
+                      ]
+                    },
                     "timeZone": {
                       "type": "string"
                     },
@@ -741,6 +1032,103 @@
                     "bestStreakDays": {
                       "type": "integer",
                       "minimum": 0
+                    },
+                    "weekStreak": {
+                      "type": "object",
+                      "properties": {
+                        "weeks": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "bestWeeks": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "targetDays": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "activeDayKeys": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                          }
+                        },
+                        "recoveriesLeft": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "recoveriesPerMonth": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "recovery": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "state": {
+                                  "enum": [
+                                    "offered",
+                                    "used"
+                                  ],
+                                  "type": "string"
+                                },
+                                "weekKey": {
+                                  "type": "string",
+                                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                },
+                                "activeDayKeys": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                  }
+                                },
+                                "days": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                "usedDayKey": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "state",
+                                "weekKey",
+                                "activeDayKeys",
+                                "days",
+                                "usedDayKey"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "endedLastWeek": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "weeks",
+                        "bestWeeks",
+                        "targetDays",
+                        "activeDayKeys",
+                        "recoveriesLeft",
+                        "recoveriesPerMonth",
+                        "recovery",
+                        "endedLastWeek"
+                      ]
                     },
                     "timeZone": {
                       "type": "string"
@@ -958,6 +1346,103 @@
                     "bestStreakDays": {
                       "type": "integer",
                       "minimum": 0
+                    },
+                    "weekStreak": {
+                      "type": "object",
+                      "properties": {
+                        "weeks": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "bestWeeks": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "targetDays": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "activeDayKeys": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                          }
+                        },
+                        "recoveriesLeft": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "recoveriesPerMonth": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "recovery": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "state": {
+                                  "enum": [
+                                    "offered",
+                                    "used"
+                                  ],
+                                  "type": "string"
+                                },
+                                "weekKey": {
+                                  "type": "string",
+                                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                },
+                                "activeDayKeys": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                  }
+                                },
+                                "days": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                "usedDayKey": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "state",
+                                "weekKey",
+                                "activeDayKeys",
+                                "days",
+                                "usedDayKey"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "endedLastWeek": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "weeks",
+                        "bestWeeks",
+                        "targetDays",
+                        "activeDayKeys",
+                        "recoveriesLeft",
+                        "recoveriesPerMonth",
+                        "recovery",
+                        "endedLastWeek"
+                      ]
                     },
                     "timeZone": {
                       "type": "string"
@@ -1195,6 +1680,103 @@
                       "type": "integer",
                       "minimum": 0
                     },
+                    "weekStreak": {
+                      "type": "object",
+                      "properties": {
+                        "weeks": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "bestWeeks": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "targetDays": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "activeDayKeys": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                          }
+                        },
+                        "recoveriesLeft": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "recoveriesPerMonth": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "recovery": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "state": {
+                                  "enum": [
+                                    "offered",
+                                    "used"
+                                  ],
+                                  "type": "string"
+                                },
+                                "weekKey": {
+                                  "type": "string",
+                                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                },
+                                "activeDayKeys": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                  }
+                                },
+                                "days": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                "usedDayKey": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "state",
+                                "weekKey",
+                                "activeDayKeys",
+                                "days",
+                                "usedDayKey"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "endedLastWeek": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "weeks",
+                        "bestWeeks",
+                        "targetDays",
+                        "activeDayKeys",
+                        "recoveriesLeft",
+                        "recoveriesPerMonth",
+                        "recovery",
+                        "endedLastWeek"
+                      ]
+                    },
                     "timeZone": {
                       "type": "string"
                     },
@@ -1410,6 +1992,103 @@
                       "type": "integer",
                       "minimum": 0
                     },
+                    "weekStreak": {
+                      "type": "object",
+                      "properties": {
+                        "weeks": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "bestWeeks": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "targetDays": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "activeDayKeys": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                          }
+                        },
+                        "recoveriesLeft": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "recoveriesPerMonth": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "recovery": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "state": {
+                                  "enum": [
+                                    "offered",
+                                    "used"
+                                  ],
+                                  "type": "string"
+                                },
+                                "weekKey": {
+                                  "type": "string",
+                                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                },
+                                "activeDayKeys": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                  }
+                                },
+                                "days": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                "usedDayKey": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "state",
+                                "weekKey",
+                                "activeDayKeys",
+                                "days",
+                                "usedDayKey"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "endedLastWeek": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "weeks",
+                        "bestWeeks",
+                        "targetDays",
+                        "activeDayKeys",
+                        "recoveriesLeft",
+                        "recoveriesPerMonth",
+                        "recovery",
+                        "endedLastWeek"
+                      ]
+                    },
                     "timeZone": {
                       "type": "string"
                     },
@@ -1624,6 +2303,103 @@
                     "bestStreakDays": {
                       "type": "integer",
                       "minimum": 0
+                    },
+                    "weekStreak": {
+                      "type": "object",
+                      "properties": {
+                        "weeks": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "bestWeeks": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "targetDays": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "activeDayKeys": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                          }
+                        },
+                        "recoveriesLeft": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "recoveriesPerMonth": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "recovery": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "state": {
+                                  "enum": [
+                                    "offered",
+                                    "used"
+                                  ],
+                                  "type": "string"
+                                },
+                                "weekKey": {
+                                  "type": "string",
+                                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                },
+                                "activeDayKeys": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                  }
+                                },
+                                "days": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                "usedDayKey": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "state",
+                                "weekKey",
+                                "activeDayKeys",
+                                "days",
+                                "usedDayKey"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "endedLastWeek": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "weeks",
+                        "bestWeeks",
+                        "targetDays",
+                        "activeDayKeys",
+                        "recoveriesLeft",
+                        "recoveriesPerMonth",
+                        "recovery",
+                        "endedLastWeek"
+                      ]
                     },
                     "timeZone": {
                       "type": "string"
@@ -1863,6 +2639,103 @@
                     "bestStreakDays": {
                       "type": "integer",
                       "minimum": 0
+                    },
+                    "weekStreak": {
+                      "type": "object",
+                      "properties": {
+                        "weeks": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "bestWeeks": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "targetDays": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "activeDayKeys": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                          }
+                        },
+                        "recoveriesLeft": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "recoveriesPerMonth": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "recovery": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "state": {
+                                  "enum": [
+                                    "offered",
+                                    "used"
+                                  ],
+                                  "type": "string"
+                                },
+                                "weekKey": {
+                                  "type": "string",
+                                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                },
+                                "activeDayKeys": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                  }
+                                },
+                                "days": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                "usedDayKey": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "state",
+                                "weekKey",
+                                "activeDayKeys",
+                                "days",
+                                "usedDayKey"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "endedLastWeek": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "weeks",
+                        "bestWeeks",
+                        "targetDays",
+                        "activeDayKeys",
+                        "recoveriesLeft",
+                        "recoveriesPerMonth",
+                        "recovery",
+                        "endedLastWeek"
+                      ]
                     },
                     "timeZone": {
                       "type": "string"
@@ -3516,6 +4389,50 @@
                     "enrolledCount",
                     "hasMembership",
                     "maxRemindersPerChallenge"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/challenges/enrollment/keep": {
+      "post": {
+        "operationId": "keepChallenge",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "challengeId": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "challengeId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "isKept": {
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "isKept"
                   ]
                 }
               }
@@ -12889,6 +13806,103 @@
                           "type": "integer",
                           "minimum": 0
                         },
+                        "weekStreak": {
+                          "type": "object",
+                          "properties": {
+                            "weeks": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "bestWeeks": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "targetDays": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "activeDayKeys": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                              }
+                            },
+                            "recoveriesLeft": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "recoveriesPerMonth": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "recovery": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "state": {
+                                      "enum": [
+                                        "offered",
+                                        "used"
+                                      ],
+                                      "type": "string"
+                                    },
+                                    "weekKey": {
+                                      "type": "string",
+                                      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                    },
+                                    "activeDayKeys": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string",
+                                        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                      }
+                                    },
+                                    "days": {
+                                      "type": "integer",
+                                      "minimum": 0
+                                    },
+                                    "usedDayKey": {
+                                      "anyOf": [
+                                        {
+                                          "type": "string",
+                                          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "state",
+                                    "weekKey",
+                                    "activeDayKeys",
+                                    "days",
+                                    "usedDayKey"
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "endedLastWeek": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "weeks",
+                            "bestWeeks",
+                            "targetDays",
+                            "activeDayKeys",
+                            "recoveriesLeft",
+                            "recoveriesPerMonth",
+                            "recovery",
+                            "endedLastWeek"
+                          ]
+                        },
                         "timeZone": {
                           "type": "string"
                         },
@@ -17191,7 +18205,10 @@
                                               "reps",
                                               "seconds",
                                               "metres",
-                                              "days"
+                                              "days",
+                                              "weeks",
+                                              "days_moved",
+                                              "best_days"
                                             ],
                                             "type": "string"
                                           },
@@ -17469,7 +18486,10 @@
                                     "reps",
                                     "seconds",
                                     "metres",
-                                    "days"
+                                    "days",
+                                    "weeks",
+                                    "days_moved",
+                                    "best_days"
                                   ],
                                   "type": "string"
                                 },
@@ -17861,7 +18881,10 @@
                                           "reps",
                                           "seconds",
                                           "metres",
-                                          "days"
+                                          "days",
+                                          "weeks",
+                                          "days_moved",
+                                          "best_days"
                                         ],
                                         "type": "string"
                                       },

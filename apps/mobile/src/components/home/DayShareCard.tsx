@@ -32,7 +32,7 @@ export function DayShareCard({
 }) {
   const hero = dayShareHero(content);
   const brandMeta =
-    content.streakDays > 1
+    content.streakWeeks > 1
       ? `${content.completedCount} of ${content.totalCount}`
       : `+${content.pointsToday}`;
 

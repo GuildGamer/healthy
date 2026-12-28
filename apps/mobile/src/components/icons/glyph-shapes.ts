@@ -73,10 +73,12 @@ export type GlyphName =
   | 'bellOff'
   | 'doc'
   | 'history'
+  | 'recover'
   | 'calendar'
   | 'clap'
   | 'inbox'
   | 'flame'
+  | 'flameFilled'
   | 'repeat'
   | 'bookmark'
   | 'link'
@@ -333,6 +335,10 @@ export const GLYPH_SHAPES: Record<GlyphName, readonly GlyphShape[]> = {
     { kind: 'path', d: 'M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z' },
     { kind: 'path', d: 'M14 3v5h5M9 13h6M9 17h6' },
   ],
+  recover: [
+    { kind: 'path', d: 'M3 12a9 9 0 1 0 3-6.7L3 8' },
+    { kind: 'path', d: 'M3 3v5h5' },
+  ],
   history: [
     { kind: 'path', d: 'M3 12a9 9 0 1 0 3-6.7L3 8' },
     { kind: 'path', d: 'M3 3v5h5M12 7v5l3 2' },
@@ -355,6 +361,13 @@ export const GLYPH_SHAPES: Record<GlyphName, readonly GlyphShape[]> = {
     {
       kind: 'path',
       d: 'M12 2.5c1 3.5 5 5.5 5 10.5a5 5 0 0 1-10 0c0-2.4 1.2-3.8 2.5-5 .3 1.6 1 2.6 2 3 0-3 .5-5.5.5-8.5z',
+    },
+  ],
+  flameFilled: [
+    {
+      kind: 'path',
+      d: 'M12 2.5c1 3.5 5 5.5 5 10.5a5 5 0 0 1-10 0c0-2.4 1.2-3.8 2.5-5 .3 1.6 1 2.6 2 3 0-3 .5-5.5.5-8.5z',
+      fill: 'solid',
     },
   ],
   repeat: [

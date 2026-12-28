@@ -12,11 +12,9 @@ function context(overrides: Partial<ReminderContext> = {}): ReminderContext {
     localMinute: 8 * 60,
     nudgeKind: 'habit_slot',
     firstName: 'Ada',
-    streakDays: 0,
-    streakAtRisk: false,
     openCount: 1,
     doneCount: 0,
-    missedYesterday: false,
+    isReturning: false,
     firstWeek: false,
     lead: {
       challengeId: 'c1',
@@ -165,56 +163,30 @@ describe('composeReminderCopy', () => {
     expect(none.title).toMatch(/left off/i);
   });
 
-  it('covers missed yesterday and first week', () => {
+  it('covers a return and first week', () => {
     expect(
-      composeReminderCopy(context({ missedYesterday: true })).situation,
-    ).toBe('missed_yesterday');
+      composeReminderCopy(context({ isReturning: true })).situation,
+    ).toBe('returning');
     expect(composeReminderCopy(context({ firstWeek: true })).situation).toBe(
       'first_week',
     );
     expect(
-      composeReminderCopy(context({ missedYesterday: true })).body.toLowerCase(),
+      composeReminderCopy(context({ isReturning: true })).body.toLowerCase(),
     ).not.toMatch(/missed yesterday/);
   });
 
-  it('covers midday, evening streak, and evening open', () => {
+  it('covers midday and evening', () => {
     expect(
       composeReminderCopy(
         context({ localMinute: 14 * 60, doneCount: 2, openCount: 1 }),
       ).situation,
     ).toBe('midday_almost_done');
 
-    const streak = composeReminderCopy(
-      context({ localMinute: 18 * 60, streakDays: 12, streakAtRisk: true }),
-    );
-    expect(streak.situation).toBe('evening_streak');
-    expect(streak.title).toMatch(/12 days/);
-
     expect(
       composeReminderCopy(
-        context({ localMinute: 19 * 60, streakDays: 0 }),
+        context({ localMinute: 19 * 60 }),
       ).situation,
     ).toBe('evening_open');
-  });
-
-  it('says the run ends tonight, with the starter step and no tip line', () => {
-    const benefit = 'Muscle-strengthening work helps every day.';
-    for (let index = 0; index < 20; index += 1) {
-      const composed = composeReminderCopy(
-        context({
-          userId: `at-risk-${index}`,
-          localMinute: 19 * 60,
-          streakDays: 12,
-          streakAtRisk: true,
-          benefitBody: benefit,
-        }),
-      );
-
-      expect(composed.situation).toBe('streak_at_risk');
-      expect(composed.templateKey).toBe('cadence.streak_at_risk');
-      expect(composed.title).toMatch(/^Your 12-day streak ends tonight/);
-      expect(composed.body).toBe('5 push-ups is all it takes.');
-    }
   });
 
   it('never appends a benefit tip line', () => {
@@ -268,13 +240,11 @@ describe('composeReminderCopy', () => {
   it('keeps every situation free of em dashes and doubled words', () => {
     const samples: ReminderContext[] = [
       context({ firstWeek: true }),
-      context({ missedYesterday: true }),
+      context({ isReturning: true }),
       context(),
       context({ localMinute: 14 * 60, doneCount: 1, openCount: 1 }),
       context({ localMinute: 14 * 60, doneCount: 1, openCount: 2 }),
-      context({ localMinute: 18 * 60, streakDays: 3, streakAtRisk: true }),
-      context({ localMinute: 19 * 60, streakDays: 3, streakAtRisk: true }),
-      context({ localMinute: 19 * 60, streakDays: 0 }),
+      context({ localMinute: 19 * 60 }),
       context({
         nudgeKind: 'clock_reminder',
         lead: {

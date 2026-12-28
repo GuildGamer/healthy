@@ -9,11 +9,9 @@ function context(overrides: Partial<ReminderContext> = {}): ReminderContext {
     localMinute: 10 * 60,
     nudgeKind: 'habit_slot',
     firstName: 'Ada',
-    streakDays: 0,
-    streakAtRisk: false,
     openCount: 1,
     doneCount: 0,
-    missedYesterday: false,
+    isReturning: false,
     firstWeek: false,
     lead: {
       challengeId: 'c1',
@@ -90,10 +88,10 @@ describe('selectSituation', () => {
     ).toBe('in_progress_none');
   });
 
-  it('prefers missed yesterday and first week over time-of-day', () => {
+  it('prefers a return and the first week over time-of-day', () => {
     expect(
-      selectSituation(context({ missedYesterday: true, firstWeek: true })),
-    ).toBe('missed_yesterday');
+      selectSituation(context({ isReturning: true, firstWeek: true })),
+    ).toBe('returning');
     expect(selectSituation(context({ firstWeek: true }))).toBe('first_week');
   });
 
@@ -106,73 +104,7 @@ describe('selectSituation', () => {
         context({ localMinute: 14 * 60, doneCount: 2, openCount: 1 }),
       ),
     ).toBe('midday_almost_done');
-    expect(
-      selectSituation(
-        context({ localMinute: 18 * 60, streakDays: 12, streakAtRisk: true }),
-      ),
-    ).toBe('evening_streak');
-    expect(
-      selectSituation(
-        context({ localMinute: 19 * 60, streakDays: 0, openCount: 1 }),
-      ),
-    ).toBe('evening_open');
-  });
-
-  it('warns that an unprotected run of two or more ends tonight from 19:00', () => {
-    expect(
-      selectSituation(
-        context({ localMinute: 19 * 60, streakDays: 12, streakAtRisk: true }),
-      ),
-    ).toBe('streak_at_risk');
-    expect(
-      selectSituation(
-        context({
-          localMinute: 19 * 60,
-          streakDays: 3,
-          streakAtRisk: true,
-          firstWeek: true,
-        }),
-      ),
-    ).toBe('streak_at_risk');
-  });
-
-  it('keeps a single day on the gentler evening streak copy', () => {
-    expect(
-      selectSituation(
-        context({ localMinute: 19 * 60, streakDays: 1, streakAtRisk: true }),
-      ),
-    ).toBe('evening_streak');
-  });
-
-  it('does not push a run that today already protects', () => {
-    expect(
-      selectSituation(
-        context({ localMinute: 19 * 60, streakDays: 12, streakAtRisk: false }),
-      ),
-    ).toBe('evening_open');
-  });
-
-  it('lets a live group outrank a run at risk', () => {
-    expect(
-      selectSituation(
-        context({
-          localMinute: 19 * 60,
-          streakDays: 12,
-          streakAtRisk: true,
-          rivalry: {
-            matchId: 'm1',
-            situation: 'group_closing',
-            contestTitle: 'Push-up Sunday',
-            scoringMode: 'cumulative_total',
-            metric: 'pushups',
-            rivalName: 'Tunde',
-            rivalScore: 26,
-            yourScore: 20,
-            timeLeft: '5 hours left',
-          },
-        }),
-      ),
-    ).toBe('group_closing');
+    expect(selectSituation(context({ localMinute: 18 * 60 }))).toBe('evening_open');
   });
 
   it('lets a live group outrank every solo situation in daily reminders', () => {
@@ -188,7 +120,7 @@ describe('selectSituation', () => {
       timeLeft: '5 hours left',
     };
 
-    expect(selectSituation(context({ rivalry, missedYesterday: true }))).toBe('group_closing');
+    expect(selectSituation(context({ rivalry, isReturning: true }))).toBe('group_closing');
     expect(
       selectSituation(context({ rivalry, nudgeKind: 'clock_reminder' })),
     ).toBe('group_closing');

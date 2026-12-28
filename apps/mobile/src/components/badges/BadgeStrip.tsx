@@ -54,7 +54,9 @@ export function BadgeStrip({ book, onPress }: BadgeStripProps) {
       <View style={styles.header}>
         <Text style={styles.title}>{BOOK_COPY.stripTitle}</Text>
         <View style={styles.count}>
-          <Text style={styles.countText}>{BOOK_COPY.ofTotal(book.earnedCount, book.totalCount)}</Text>
+          <Text style={styles.countText}>
+            {BOOK_COPY.ofTotal(book.earnedCount, book.totalCount)}
+          </Text>
           <Glyph color={theme.colors.muted} name="forward" size={14} strokeWidth={2.2} />
         </View>
       </View>
@@ -78,7 +80,9 @@ function stripLine(book: BadgesBookOutput, newest: BookTile | undefined): string
   }
   const parts = [BOOK_COPY.stripNewest(newest.name)];
   if (book.rarestHeld) {
-    const heldBy = book.rarestHeld.rarity ? `, ${formatRarityPercent(book.rarestHeld.rarity.share)}` : '';
+    const heldBy = book.rarestHeld.rarity
+      ? `, ${formatRarityPercent(book.rarestHeld.rarity.share)}`
+      : '';
     parts.push(`Rarest: ${book.rarestHeld.name}${heldBy}`);
   }
   return parts.join(' · ');
@@ -102,10 +106,7 @@ function DriftingBadge({ tile, index }: { tile: BookTile; index: number }) {
   }, [index, phase, reduceMotion]);
 
   const drift = useAnimatedStyle(() => ({
-    transform: [
-      { translateY: -1.5 + phase.value * 3 },
-      { rotate: `${-1 + phase.value * 2}deg` },
-    ],
+    transform: [{ translateY: -1.5 + phase.value * 3 }, { rotate: `${-1 + phase.value * 2}deg` }],
   }));
 
   return (

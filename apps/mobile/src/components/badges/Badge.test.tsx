@@ -22,7 +22,11 @@ function visual(id: string): BadgeVisual {
 }
 
 function renderBadge(
-  props: Partial<{ state: 'earned' | 'locked' | 'hidden'; level: 0 | 1 | 2 | 3; shine: boolean }> = {},
+  props: Partial<{
+    state: 'earned' | 'locked' | 'hidden';
+    level: 0 | 1 | 2 | 3;
+    shine: boolean;
+  }> = {},
 ) {
   render(
     <ThemeProvider>
@@ -122,8 +126,22 @@ describe('badge drawing', () => {
   });
 
   it('keeps gradient ids unique per badge on screen', () => {
-    const a = badgeSvg({ id: 'after_dark', group: 'hidden', state: 'earned', level: 0, number: '', uid: 'one' });
-    const b = badgeSvg({ id: 'after_dark', group: 'hidden', state: 'earned', level: 0, number: '', uid: 'two' });
+    const a = badgeSvg({
+      id: 'after_dark',
+      group: 'hidden',
+      state: 'earned',
+      level: 0,
+      number: '',
+      uid: 'one',
+    });
+    const b = badgeSvg({
+      id: 'after_dark',
+      group: 'hidden',
+      state: 'earned',
+      level: 0,
+      number: '',
+      uid: 'two',
+    });
 
     expect(a).not.toContain('__U__');
     expect(a).toContain('aonem');
@@ -131,7 +149,14 @@ describe('badge drawing', () => {
   });
 
   it('uses each group colour for the face', () => {
-    const xml = badgeSvg({ id: 'champion', group: 'contests', state: 'earned', level: 0, number: '', uid: 'x' });
+    const xml = badgeSvg({
+      id: 'champion',
+      group: 'contests',
+      state: 'earned',
+      level: 0,
+      number: '',
+      uid: 'x',
+    });
     expect(BADGE_GROUP_FACE.contests).toBe('#2F7CF6');
     expect(xml).toContain('#2F7CF6');
   });

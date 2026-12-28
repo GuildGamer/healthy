@@ -12,7 +12,7 @@ export default function DayShareRoute() {
     completedCount?: string;
     totalCount?: string;
     pointsToday?: string;
-    streakDays?: string;
+    streakWeeks?: string;
   }>();
   const content = parseDayShareContent(params);
 

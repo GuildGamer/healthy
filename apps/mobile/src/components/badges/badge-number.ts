@@ -36,6 +36,9 @@ export function formatThreshold(value: number, unit: BadgeLevels['unit']): strin
       return `${Math.round(value / 1000)}K`;
     case 'reps':
     case 'days':
+    case 'weeks':
+    case 'days_moved':
+    case 'best_days':
       return String(value);
   }
 }

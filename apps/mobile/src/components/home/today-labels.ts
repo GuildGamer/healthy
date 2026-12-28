@@ -21,29 +21,6 @@ export function lastUpdatedLabel(updatedAt: number): string {
   return `Last updated ${formatClockTime(new Date(updatedAt))}`;
 }
 
-function daysLabel(days: number): string {
-  return days === 1 ? '1 day' : `${days} days`;
-}
-
-type RunState = {
-  streakDays: number;
-  lapsedYesterday: boolean;
-  bestStreakDays: number;
-};
-
-/** The right-hand side of the tally: the run, else the record, so the past still counts. */
-export function runLabel({ streakDays, lapsedYesterday, bestStreakDays }: RunState): string | null {
-  if (streakDays > 0) {
-    return `${daysLabel(streakDays)} running`;
-  }
-
-  if (bestStreakDays > 1) {
-    return `Best run ${daysLabel(bestStreakDays)}`;
-  }
-
-  return lapsedYesterday ? TODAY_COPY.newRun : null;
-}
-
 /** When a reading was last logged; never what it said. */
 export function lastReadingLabel(lastDayKey: string, todayKey: string): string {
   const daysAgo = daysBetweenDayKeys(lastDayKey, todayKey);
@@ -84,30 +61,6 @@ export function minutesAgoLabel(at: string, now: Date): string {
   }
 
   return `${Math.floor(minutes / MINUTES_PER_HOUR)} h ago`;
-}
-
-const STREAK_MILESTONE_COPY: Record<number, string> = {
-  7: 'One week straight.',
-  30: 'Thirty days.',
-  100: 'A hundred days.',
-};
-
-/** Milestone line on the day-done card; null when today is not a milestone. */
-export function streakMilestoneLine(streakDays: number): string | null {
-  return STREAK_MILESTONE_COPY[streakDays] ?? null;
-}
-
-export function streakSentence(streakDays: number): string | null {
-  if (streakDays <= 1) {
-    return null;
-  }
-
-  const milestone = streakMilestoneLine(streakDays);
-  if (milestone) {
-    return milestone;
-  }
-
-  return `${streakDays} days in a row.`;
 }
 
 type TallyCounts = Pick<
@@ -151,8 +104,8 @@ export function nextDayKey(dayKey: string): string {
 }
 
 /** Says what was done, never what was measured: no reading leaves the phone. */
-export function shareDayMessage(completedCount: number, streakDays: number): string {
+export function shareDayMessage(completedCount: number, streakWeeks: number): string {
   const challenges = completedCount === 1 ? '1 challenge' : `${completedCount} challenges`;
-  const run = streakDays > 1 ? ` ${streakDays} days in a row.` : '';
+  const run = streakWeeks > 1 ? ` ${streakWeeks} weeks in a row.` : '';
   return `I finished ${challenges} on Beatset today.${run}`;
 }

@@ -65,11 +65,8 @@ export function periodReportRunLine(report: PeriodReport): string | null {
 
 /** Every measured workout under the days-active hero, in API report order. */
 export function periodReportFacts(report: PeriodReport): ProgressFact[] {
-  const rows = report.metrics.length > 0
-    ? report.metrics
-    : report.highlight
-      ? [report.highlight]
-      : [];
+  const rows =
+    report.metrics.length > 0 ? report.metrics : report.highlight ? [report.highlight] : [];
 
   return rows.map((row) => ({
     label: isMatchMetric(row.metric) ? MATCH_METRIC_LABEL[row.metric] : row.metric,
@@ -79,10 +76,7 @@ export function periodReportFacts(report: PeriodReport): ProgressFact[] {
 
 export function periodReportShareText(report: PeriodReport): string {
   const highlight = highlightLine(report);
-  const days =
-    report.activeDays === 1
-      ? '1 day active'
-      : `${report.activeDays} days active`;
+  const days = report.activeDays === 1 ? '1 day active' : `${report.activeDays} days active`;
   return highlight
     ? `I had ${days} on Beatset (${report.periodLabel}). ${highlight}.`
     : `I had ${days} on Beatset (${report.periodLabel}).`;
@@ -91,9 +85,7 @@ export function periodReportShareText(report: PeriodReport): string {
 /** Metric period poster: activity fill, total as the hero. */
 export function metricPeriodPoster(stats: MetricPeriodStats): SharePoster {
   const kind = DECK_KIND_BY_METRIC[stats.metric] ?? 'walk';
-  const label = isMatchMetric(stats.metric)
-    ? MATCH_METRIC_LABEL[stats.metric]
-    : stats.metric;
+  const label = isMatchMetric(stats.metric) ? MATCH_METRIC_LABEL[stats.metric] : stats.metric;
 
   return {
     kind,
@@ -133,8 +125,6 @@ export function metricPeriodRunLine(stats: MetricPeriodStats): string | null {
 }
 
 export function metricPeriodShareText(stats: MetricPeriodStats): string {
-  const label = isMatchMetric(stats.metric)
-    ? MATCH_METRIC_LABEL[stats.metric]
-    : stats.metric;
+  const label = isMatchMetric(stats.metric) ? MATCH_METRIC_LABEL[stats.metric] : stats.metric;
   return `I did ${formatCount(stats.count)} ${stats.unit} on Beatset (${stats.periodLabel}). ${label}.`;
 }

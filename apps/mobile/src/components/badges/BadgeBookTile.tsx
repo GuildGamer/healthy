@@ -35,7 +35,9 @@ export function BadgeBookTile({ tile, onPress }: BadgeBookTileProps) {
         <Text numberOfLines={2} style={styles.name}>
           {tile.name || ' '}
         </Text>
-        {tile.isNew ? <View style={[styles.dot, { backgroundColor: theme.colors.primary }]} /> : null}
+        {tile.isNew ? (
+          <View style={[styles.dot, { backgroundColor: theme.colors.primary }]} />
+        ) : null}
       </View>
       <Text style={styles.meta}>{tile.stateLine}</Text>
       {tile.progress != null ? (

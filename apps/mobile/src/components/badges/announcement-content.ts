@@ -1,4 +1,4 @@
-import type { MatchMetric, BadgePendingEvent } from '@product/contract';
+import type { BadgeLevels, MatchMetric, BadgePendingEvent } from '@product/contract';
 import { DECK_KIND_BY_METRIC, type DeckCardKind } from '@/components/deck';
 import { MATCH_METRIC_LABEL, MATCH_METRIC_UNIT } from '@/components/matches/match-metric';
 import { ANNOUNCEMENT_COPY } from './constants/announcement-copy';
@@ -187,7 +187,7 @@ function formatProofDay(iso: string): string {
   return `${WEEKDAYS[date.getDay()]} ${date.getDate()} ${MONTHS[date.getMonth()]}`;
 }
 
-function formatThreshold(threshold: number, unit: 'reps' | 'seconds' | 'metres' | 'days'): string {
+function formatThreshold(threshold: number, unit: BadgeLevels['unit']): string {
   if (unit === 'seconds') {
     return threshold % 60 === 0 ? `${threshold / 60} min` : `${threshold}s`;
   }
@@ -199,12 +199,21 @@ function formatThreshold(threshold: number, unit: 'reps' | 'seconds' | 'metres' 
   return String(threshold);
 }
 
-function levelCaption(
-  unit: 'reps' | 'seconds' | 'metres' | 'days',
-  metric: MatchMetric | null,
-): string {
+function levelCaption(unit: BadgeLevels['unit'], metric: MatchMetric | null): string {
   if (unit === 'days') {
     return 'days running';
+  }
+
+  if (unit === 'weeks') {
+    return 'weeks running';
+  }
+
+  if (unit === 'days_moved') {
+    return 'days moved';
+  }
+
+  if (unit === 'best_days') {
+    return 'best days';
   }
 
   if (unit === 'metres') {

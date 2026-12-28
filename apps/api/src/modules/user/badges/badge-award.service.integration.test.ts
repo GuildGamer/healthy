@@ -32,30 +32,14 @@ beforeEach(async () => {
 });
 
 describe('BadgeAwardService.evaluate', () => {
-  it('awards a camera set once when the same source is saved twice', async () => {
-    const log = await prisma.deviceActivityLog.create({
-      data: {
-        userId: user.id,
-        source: 'in_app_pose',
-        metric: 'pushups',
-        count: 40,
-        durationSeconds: 60,
-        endedAt: new Date('2026-12-17T12:00:00.000Z'),
-        externalId: 'set-1',
-      },
-    });
-
+  it('awards a streak badge once when the same day is evaluated twice', async () => {
     const fact = {
-      kind: 'camera_set' as const,
-      sourceKind: 'practice_set' as const,
-      sourceId: log.id,
-      metric: 'pushups',
-      source: 'in_app_pose',
-      count: 40,
-      durationSeconds: 60,
-      distanceMeters: 0,
+      kind: 'streak' as const,
+      sourceId: `${user.id}:2026-12-17`,
+      currentStreakDays: 1,
+      currentStreakWeeks: 3,
+      activeDayCount: 50,
       occurredAt: new Date('2026-12-17T12:00:00.000Z'),
-      proofClipId: null,
     };
 
     await awards.evaluate(user.id, fact);
@@ -64,9 +48,25 @@ describe('BadgeAwardService.evaluate', () => {
     const held = await prisma.badgeAward.findMany({ where: { userId: user.id } });
     const events = await prisma.badgeAwardEvent.findMany({ where: { userId: user.id } });
 
-    expect(held.map((row) => row.badgeId).sort()).toEqual(['pushup_power']);
-    expect(held.find((row) => row.badgeId === 'pushup_power')?.level).toBe(1);
-    expect(events.filter((row) => row.badgeId === 'pushup_power')).toHaveLength(1);
-    expect(events.filter((row) => row.seenAt === null)).toHaveLength(1);
+    expect(held).toEqual([expect.objectContaining({ badgeId: 'long_game', level: 1, count: 1 })]);
+    expect(events).toHaveLength(1);
+    expect(events[0]?.seenAt).toBeNull();
+  });
+
+  it('never hands out a retired badge', async () => {
+    await awards.evaluate(user.id, {
+      kind: 'camera_set',
+      sourceKind: 'practice_set',
+      sourceId: 'set-1',
+      metric: 'pushups',
+      source: 'in_app_pose',
+      count: 100,
+      durationSeconds: 60,
+      distanceMeters: 0,
+      occurredAt: new Date('2026-12-17T12:00:00.000Z'),
+      proofClipId: null,
+    });
+
+    expect(await prisma.badgeAward.count({ where: { userId: user.id } })).toBe(0);
   });
 });

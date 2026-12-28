@@ -3,6 +3,8 @@ export const ENGAGEMENT_SOURCES = [
   'habit_slot',
   'clock_reminder',
   'in_progress_nudge',
+  'week_streak',
+  'quiet_challenge',
   'invite_accepted',
   'board_move',
   'match_reaction',

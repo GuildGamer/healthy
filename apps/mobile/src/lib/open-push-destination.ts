@@ -24,6 +24,17 @@ export function hrefForPushData(data: unknown): Href {
   const userChallengeId = readTrimmedString(payload, 'userChallengeId');
   const destination = typeof payload.destination === 'string' ? payload.destination : '';
 
+  if (destination === 'streak_recovery') {
+    return { pathname: '/(tabs)', params: { recovery: '1' } };
+  }
+
+  if (destination === 'quiet_challenge' && challengeId.length > 0) {
+    return {
+      pathname: '/(tabs)',
+      params: { quiet: challengeId, quietWeeks: readTrimmedString(payload, 'weeks') },
+    };
+  }
+
   if (destination === 'match_result' && matchId.length > 0) {
     return `/matches/${matchId}/result`;
   }
@@ -105,7 +116,7 @@ export function isNavigablePushData(data: unknown): boolean {
     return true;
   }
 
-  if (destination === 'today') {
+  if (destination === 'today' || destination === 'streak_recovery') {
     return true;
   }
 

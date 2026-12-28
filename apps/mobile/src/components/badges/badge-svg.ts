@@ -20,8 +20,7 @@ export const BADGE_STICKER_GROW = 9.3;
 
 export const BADGE_STICKER_VIEW_BOX = `${-BADGE_STICKER_GROW} ${-2 - BADGE_STICKER_GROW} ${100 + BADGE_STICKER_GROW * 2} ${106 + BADGE_STICKER_GROW * 2}`;
 
-export const BADGE_STICKER_ASPECT =
-  (100 + BADGE_STICKER_GROW * 2) / (106 + BADGE_STICKER_GROW * 2);
+export const BADGE_STICKER_ASPECT = (100 + BADGE_STICKER_GROW * 2) / (106 + BADGE_STICKER_GROW * 2);
 
 /** Room around the sticker so the soft drop shadow is not clipped. */
 export const BADGE_STICKER_SHADOW_PAD = 18;
@@ -63,6 +62,12 @@ const HIDDEN_FACE = ['#3A4256', '#2A3140'] as const;
 /** Limited editions share one illustration until each month has its own. */
 const LIMITED_FALLBACK_ART = 'december_100';
 
+/** Newer badges wearing art already drawn. */
+const ART_ALIAS: Readonly<Record<string, string>> = {
+  long_game: 'summit',
+  toughest_rival: 'giant_slayer',
+};
+
 const NUMBER_FONT = 'ArchivoBlack_400Regular';
 
 export interface BadgeDrawing {
@@ -82,7 +87,11 @@ export interface BadgeDrawing {
 }
 
 export function badgeArtFor(id: string, group: BadgeGroup): string | null {
-  return BADGE_ART_SVG[id] ?? (group === 'limited' ? BADGE_ART_SVG[LIMITED_FALLBACK_ART] : null) ?? null;
+  return (
+    BADGE_ART_SVG[ART_ALIAS[id] ?? id] ??
+    (group === 'limited' ? BADGE_ART_SVG[LIMITED_FALLBACK_ART] : null) ??
+    null
+  );
 }
 
 export function badgeSvg(drawing: BadgeDrawing): string {
@@ -123,7 +132,9 @@ function badgeRimMarkup({ id, group, state, level, uid, sticker = false }: Badge
   const ground = sticker
     ? ''
     : `<radialGradient id="${shadowId}" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#000" stop-opacity="0.3"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>`;
-  const ellipse = sticker ? '' : `<ellipse cx="50" cy="100" rx="34" ry="4" fill="url(#${shadowId})"/>`;
+  const ellipse = sticker
+    ? ''
+    : `<ellipse cx="50" cy="100" rx="34" ry="4" fill="url(#${shadowId})"/>`;
   const edge = sticker ? stickerEdge() : '';
 
   return `<defs>
@@ -170,7 +181,11 @@ function badgeFaceMarkup(
   const face = FACE_OVERRIDE[id] ?? BADGE_GROUP_FACE[group];
   const earned = state === 'earned';
   const hidden = state === 'hidden';
-  const faceStops = hidden ? HIDDEN_FACE : earned ? [lighten(face, 0.62), darken(face, 0.8)] : LOCKED_FACE;
+  const faceStops = hidden
+    ? HIDDEN_FACE
+    : earned
+      ? [lighten(face, 0.62), darken(face, 0.8)]
+      : LOCKED_FACE;
   const hasNumber = hasPlateNumber(drawing);
   const faceId = `f${uid}`;
   const clipId = `c${uid}`;

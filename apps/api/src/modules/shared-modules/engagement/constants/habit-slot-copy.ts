@@ -29,11 +29,11 @@ const HABIT_SLOT_COPY: Record<HabitSlotMinute, HabitSlotCopy> = {
     body: 'One challenge is still open',
   },
   [17 * 60]: {
-    title: 'Keep your streak going',
+    title: 'Still time today',
     body: 'One challenge still open',
   },
   [19 * 60]: {
-    title: 'Keep your streak going',
+    title: 'Still time today',
     body: 'One challenge still open',
   },
   [21 * 60]: {

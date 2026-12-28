@@ -130,9 +130,7 @@ function PopLine({
 }) {
   const popStyle = usePop(trigger);
 
-  return (
-    <Animated.View style={[popStyle, { opacity: visible ? 1 : 0 }]}>{children}</Animated.View>
-  );
+  return <Animated.View style={[popStyle, { opacity: visible ? 1 : 0 }]}>{children}</Animated.View>;
 }
 
 const createStyles = (theme: Theme) =>

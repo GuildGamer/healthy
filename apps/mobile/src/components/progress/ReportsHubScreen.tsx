@@ -45,15 +45,14 @@ export function ReportsHubScreen() {
             title={PROGRESS_COPY.periodOverviewTitle}
           />
           {metrics.map((row) => {
-            const kind = DECK_KIND_BY_METRIC[row.metric as keyof typeof DECK_KIND_BY_METRIC] ?? 'walk';
+            const kind =
+              DECK_KIND_BY_METRIC[row.metric as keyof typeof DECK_KIND_BY_METRIC] ?? 'walk';
             return (
               <DeckListRow
                 key={row.metric}
                 leading={<DeckDisc glyph={DECK_KIND_GLYPH[kind]} />}
                 meta={PROGRESS_COPY.activityStatsMeta}
-                onPress={() =>
-                  router.push(`/progress/metric/${row.metric}?period=week` as Href)
-                }
+                onPress={() => router.push(`/progress/metric/${row.metric}?period=week` as Href)}
                 testID={`reports-open-metric-${row.metric}`}
                 title={row.title}
               />

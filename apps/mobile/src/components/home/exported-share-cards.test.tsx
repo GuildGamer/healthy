@@ -13,7 +13,7 @@ const day: DayShareContent = {
   completedCount: 4,
   totalCount: 4,
   pointsToday: 500,
-  streakDays: 7,
+  streakWeeks: 7,
 };
 
 function fill(testID: string): unknown {

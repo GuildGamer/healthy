@@ -1,13 +1,6 @@
 import { useId } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Svg, {
-  ClipPath,
-  Defs,
-  LinearGradient,
-  Path,
-  Rect,
-  Stop,
-} from 'react-native-svg';
+import Svg, { ClipPath, Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import type { ShareCorners } from '@/components/challenges/GymPhotoShareCard';
 import { SHARE_POSTER_RADIUS } from '@/components/challenges/SharePosterCard';
 import { SharePosterText } from '@/components/challenges/SharePosterText';

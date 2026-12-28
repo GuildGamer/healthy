@@ -7,8 +7,8 @@ import {
 
 describe('friendMilestonePushCopy', () => {
   it('names the friend and the streak in the title', () => {
-    expect(friendMilestonePushCopy('Ada', friendStreakMilestoneKey(14))).toEqual({
-      title: 'Ada hit 14 days',
+    expect(friendMilestonePushCopy('Ada', friendStreakMilestoneKey(8))).toEqual({
+      title: 'Ada hit 8 weeks in a row',
       body: 'Think you can outlast them? Start a contest.',
     });
   });

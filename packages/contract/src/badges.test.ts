@@ -1,65 +1,40 @@
 import { describe, expect, it } from 'vitest';
 import {
+  BADGE_ACTIVE_IDS,
   BADGE_CATALOGUE,
-  BADGE_LAUNCH_CATALOGUE,
-  BADGE_LAUNCH_COUNT,
-  BADGE_LIMITED_CATALOGUE,
   badgeDefinitionById,
   badgeDefinitionSchema,
   badgesDetailInputSchema,
   badgesMarkSeenInputSchema,
   badgesPinInputSchema,
+  isBadgeActive,
 } from './badges.js';
 
-describe('BADGE_LAUNCH_CATALOGUE', () => {
-  it('holds the 26 launch badges with unique ids', () => {
-    expect(BADGE_LAUNCH_CATALOGUE).toHaveLength(BADGE_LAUNCH_COUNT);
-    const ids = BADGE_LAUNCH_CATALOGUE.map((badge) => badge.id);
-    expect(new Set(ids).size).toBe(ids.length);
-  });
-
-  it('parses every launch entry against the catalogue schema', () => {
-    for (const badge of BADGE_LAUNCH_CATALOGUE) {
+describe('BADGE_CATALOGUE', () => {
+  it('parses every entry and keeps ids unique', () => {
+    for (const badge of BADGE_CATALOGUE) {
       expect(badgeDefinitionSchema.parse(badge).id).toBe(badge.id);
     }
-  });
-
-  it('keeps hidden badges in the hidden group and nowhere else', () => {
-    for (const badge of BADGE_LAUNCH_CATALOGUE) {
-      expect(badge.hidden).toBe(badge.group === 'hidden');
-    }
-    expect(BADGE_LAUNCH_CATALOGUE.filter((badge) => badge.hidden)).toHaveLength(7);
-  });
-
-  it('gives every strength ladder bronze, silver and gold thresholds', () => {
-    const ladders = BADGE_LAUNCH_CATALOGUE.filter((badge) => badge.group === 'strength');
-    expect(ladders).toHaveLength(9);
-    expect(badgeDefinitionById('pushup_power')?.levels).toEqual({
-      unit: 'reps',
-      thresholds: [40, 75, 100],
-    });
-    expect(badgeDefinitionById('iron_plank')?.levels).toEqual({
-      unit: 'seconds',
-      thresholds: [120, 180, 300],
-    });
-    expect(badgeDefinitionById('long_way_round')?.levels).toEqual({
-      unit: 'metres',
-      thresholds: [10_000, 15_000, 21_000],
-    });
-  });
-});
-
-describe('BADGE_LIMITED_CATALOGUE', () => {
-  it('names a month on every limited edition and keeps ids unique across the full catalogue', () => {
-    expect(BADGE_LIMITED_CATALOGUE.length).toBeGreaterThan(0);
-    for (const badge of BADGE_LIMITED_CATALOGUE) {
-      expect(badge.kind).toBe('limited');
-      expect(badge.month).toMatch(/^\d{4}-\d{2}$/);
-      expect(badgeDefinitionSchema.parse(badge).id).toBe(badge.id);
-    }
-
     const ids = BADGE_CATALOGUE.map((badge) => badge.id);
     expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it('opens with the five badges members can earn', () => {
+    expect(BADGE_CATALOGUE.slice(0, 5).map((badge) => badge.id)).toEqual([...BADGE_ACTIVE_IDS]);
+    expect(BADGE_CATALOGUE.filter((badge) => isBadgeActive(badge.id))).toHaveLength(5);
+  });
+
+  it('keeps retired badges so earned ones still have a name', () => {
+    for (const id of ['pushup_power', 'year_one', 'giant_slayer', 'december_100_2026']) {
+      expect(badgeDefinitionById(id)?.name).toBeTruthy();
+      expect(isBadgeActive(id)).toBe(false);
+    }
+  });
+
+  it('ties no active badge to one activity', () => {
+    for (const id of BADGE_ACTIVE_IDS) {
+      expect(badgeDefinitionById(id)?.metric).toBeNull();
+    }
   });
 });
 

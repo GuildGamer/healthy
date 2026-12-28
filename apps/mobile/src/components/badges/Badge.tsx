@@ -52,7 +52,12 @@ export function Badge({
       style={{ width: size, height }}
       testID={testID}
     >
-      <SvgXml height={height} testID={testID ? `${testID}-art` : undefined} width={size} xml={xml} />
+      <SvgXml
+        height={height}
+        testID={testID ? `${testID}-art` : undefined}
+        width={size}
+        xml={xml}
+      />
       {shine && !sticker && state === 'earned' ? <BadgeShine size={size} /> : null}
     </View>
   );

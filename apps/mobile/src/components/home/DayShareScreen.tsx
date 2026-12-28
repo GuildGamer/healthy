@@ -25,7 +25,7 @@ export function DayShareScreen({ content }: { content: DayShareContent }) {
   const insets = useSafeAreaInsets();
   const [fillId, setFillId] = useState<ShareFillId>(() => defaultShareFillId('streak'));
   const [sheetPayload, setSheetPayload] = useState<SharePayload | null>(null);
-  const caption = shareDayMessage(content.completedCount, content.streakDays);
+  const caption = shareDayMessage(content.completedCount, content.streakWeeks);
   const destinations = useShareDestinations({
     buildPayload: () => ({
       caption,

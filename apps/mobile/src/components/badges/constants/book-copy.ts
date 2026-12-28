@@ -20,6 +20,10 @@ export const BOOK_COPY = {
   daysLeft: (days: number) => (days === 1 ? '1 day left' : `${days} days left`),
   groupCount: (earned: number, total: number) => `${earned} of ${total}`,
   earned: 'Earned',
+  notEarned: 'Not earned yet',
+  wonOnce: 'Won once',
+  wonTimes: (count: number) => `Won ${count} times`,
+  keptTitle: 'Also yours',
   gone: 'Gone',
   keepPlaying: 'Keep playing',
   notYet: 'Not yet',
@@ -59,6 +63,12 @@ export const BOOK_COPY = {
   alreadyHeld: (best: string) => `You’ve already held ${best}.`,
   alreadyWalked: (best: string) => `You’ve already walked ${best}.`,
   alreadyDays: (best: number) => `You’re already ${best} days in.`,
+  closeCounted: (remaining: number, noun: string, metal: string | null) => {
+    const amount = `${remaining} more ${remaining === 1 ? noun : plural(noun)}`;
+    return metal ? `${amount} to ${metal}.` : `${amount} and it’s yours.`;
+  },
+  alreadyCounted: (best: number, noun: string) =>
+    `You’re at ${best} ${best === 1 ? noun : plural(noun)}.`,
   beatYour: (best: string) => `Beat your ${best}.`,
   oneMoreBest: 'One more is a new best.',
   anyMoreBest: 'Any more is a new best.',
@@ -82,4 +92,8 @@ export const MATCHES_QUERY_KEY = ['matches'] as const;
 
 export function detailQueryKey(badgeId: string): readonly ['badges', 'detail', string] {
   return ['badges', 'detail', badgeId];
+}
+
+function plural(noun: string): string {
+  return noun === 'day moved' ? 'days moved' : `${noun}s`;
 }

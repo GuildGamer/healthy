@@ -194,6 +194,11 @@ function createPolicy(options?: {
   };
 }
 
+/** Nobody has left an activity alone. */
+function noQuiet(quiet: Array<{ userId: string; challengeId: string }> = []) {
+  return { quietFor: vi.fn().mockResolvedValue(quiet) };
+}
+
 function createContexts(options?: { contexts?: Map<string, ReminderContext> }) {
   return {
     loadMany: vi.fn().mockResolvedValue(options?.contexts ?? new Map()),
@@ -207,6 +212,7 @@ describe('ReminderDispatcherService', () => {
       createDelivery() as never,
       createPolicy() as never,
       createContexts() as never,
+      noQuiet() as never,
     );
 
     await expect(service.dispatchDue()).resolves.toEqual({
@@ -240,6 +246,7 @@ describe('ReminderDispatcherService', () => {
       delivery as never,
       createPolicy() as never,
       createContexts() as never,
+      noQuiet() as never,
     );
 
     await expect(service.dispatchDue(today)).resolves.toEqual({
@@ -272,6 +279,7 @@ describe('ReminderDispatcherService', () => {
       delivery as never,
       createPolicy() as never,
       createContexts() as never,
+      noQuiet() as never,
     );
 
     await expect(service.dispatchDue(today)).resolves.toEqual({
@@ -345,6 +353,7 @@ describe('ReminderDispatcherService', () => {
       delivery as never,
       createPolicy() as never,
       createContexts() as never,
+      noQuiet() as never,
     );
 
     await expect(service.dispatchDue(today)).resolves.toEqual({
@@ -402,6 +411,7 @@ describe('ReminderDispatcherService', () => {
       delivery as never,
       createPolicy() as never,
       createContexts() as never,
+      noQuiet() as never,
     );
 
     await expect(service.dispatchDue(today)).resolves.toEqual({
@@ -443,6 +453,7 @@ describe('ReminderDispatcherService', () => {
       delivery as never,
       createPolicy() as never,
       createContexts() as never,
+      noQuiet() as never,
     );
 
     await expect(service.dispatchDue(today)).resolves.toEqual({
@@ -466,6 +477,7 @@ describe('ReminderDispatcherService', () => {
       delivery as never,
       createPolicy() as never,
       createContexts() as never,
+      noQuiet() as never,
     );
 
     await expect(service.dispatchHabitSlots(morning)).resolves.toEqual({
@@ -511,6 +523,7 @@ describe('ReminderDispatcherService', () => {
       delivery as never,
       createPolicy() as never,
       createContexts() as never,
+      noQuiet() as never,
     );
 
     await expect(service.dispatchHabitSlots(morning, ['u1'])).resolves.toEqual({
@@ -548,6 +561,7 @@ describe('ReminderDispatcherService', () => {
         ]),
       }) as never,
       createContexts() as never,
+      noQuiet() as never,
     );
 
     const clock = await service.dispatchDue(slotMinute);
@@ -584,6 +598,7 @@ describe('ReminderDispatcherService', () => {
       delivery as never,
       createPolicy() as never,
       createContexts() as never,
+      noQuiet() as never,
     );
 
     await expect(service.dispatchHabitSlots(morning)).resolves.toEqual({
@@ -610,6 +625,7 @@ describe('ReminderDispatcherService', () => {
       delivery as never,
       createPolicy() as never,
       createContexts() as never,
+      noQuiet() as never,
     );
 
     await expect(service.dispatchHabitSlots(morning)).resolves.toEqual({
@@ -643,6 +659,7 @@ describe('ReminderDispatcherService', () => {
       delivery as never,
       createPolicy() as never,
       createContexts() as never,
+      noQuiet() as never,
     );
 
     await expect(service.dispatchDue(today)).resolves.toEqual({
@@ -698,11 +715,9 @@ describe('ReminderDispatcherService', () => {
               localMinute: 8 * 60,
               nudgeKind: 'clock_reminder',
               firstName: 'Nurul',
-              streakDays: 0,
-              streakAtRisk: false,
               openCount: 2,
               doneCount: 0,
-              missedYesterday: false,
+              isReturning: false,
               firstWeek: false,
               lead: {
                 challengeId: 'c-gym',
@@ -720,6 +735,7 @@ describe('ReminderDispatcherService', () => {
           ],
         ]),
       }) as never,
+      noQuiet() as never,
     );
 
     await service.dispatchDue(now);
@@ -737,6 +753,25 @@ describe('ReminderDispatcherService', () => {
     });
     // Only one reminder is due this minute, so effort ranking is not consulted.
     expect(policy.pickLeadForOpenChallenges).not.toHaveBeenCalled();
+  });
+
+  it('leaves out an activity that has gone quiet', async () => {
+    const delivery = createDelivery();
+    const service = new ReminderDispatcherService(
+      createPrismaMock({
+        profiles: [{ userId: 'u1', timeZone: 'UTC' }],
+        enrollments: [{ userId: 'u1', challengeId: 'c1' }],
+      }) as never,
+      delivery as never,
+      createPolicy() as never,
+      createContexts() as never,
+      noQuiet([{ userId: 'u1', challengeId: 'c1' }]) as never,
+    );
+
+    const summary = await service.dispatchHabitSlots(new Date('2026-08-29T08:00:00.000Z'));
+
+    expect(summary.dueCount).toBe(0);
+    expect(delivery.send).not.toHaveBeenCalled();
   });
 
   it('skips habit slots outside the three-slot schedule', async () => {
@@ -758,6 +793,7 @@ describe('ReminderDispatcherService', () => {
         ]),
       }) as never,
       createContexts() as never,
+      noQuiet() as never,
     );
 
     await expect(service.dispatchHabitSlots(midMorning)).resolves.toMatchObject({
@@ -792,6 +828,7 @@ describe('ReminderDispatcherService', () => {
         ]),
       }) as never,
       createContexts() as never,
+      noQuiet() as never,
     );
 
     await expect(service.dispatchHabitSlots(afternoon)).resolves.toMatchObject({
@@ -832,6 +869,7 @@ describe('ReminderDispatcherService', () => {
         ]),
       }) as never,
       createContexts() as never,
+      noQuiet() as never,
     );
 
     await expect(service.dispatchDue(late)).resolves.toMatchObject({
@@ -867,11 +905,9 @@ describe('ReminderDispatcherService', () => {
             localMinute: 8 * 60,
             nudgeKind: 'habit_slot',
             firstName: 'Ada',
-            streakDays: 0,
-            streakAtRisk: false,
             openCount: 3,
             doneCount: 0,
-            missedYesterday: false,
+            isReturning: false,
             firstWeek: false,
             lead: {
               challengeId: 'c2',
@@ -894,6 +930,7 @@ describe('ReminderDispatcherService', () => {
       delivery as never,
       policy as never,
       contexts as never,
+      noQuiet() as never,
     );
 
     await expect(service.dispatchHabitSlots(morning)).resolves.toMatchObject({
@@ -943,11 +980,9 @@ describe('ReminderDispatcherService', () => {
             localMinute: 8 * 60,
             nudgeKind: 'habit_slot',
             firstName: 'Bee',
-            streakDays: 0,
-            streakAtRisk: false,
             openCount: 2,
             doneCount: 0,
-            missedYesterday: false,
+            isReturning: false,
             firstWeek: false,
             lead: null,
             benefitBody: null,
@@ -971,6 +1006,7 @@ describe('ReminderDispatcherService', () => {
       delivery as never,
       policy as never,
       contexts as never,
+      noQuiet() as never,
     );
 
     await service.dispatchHabitSlots(morning);
@@ -1008,6 +1044,7 @@ describe('ReminderDispatcherService', () => {
         plans: new Map([['u1', holdoutSafePlan()]]),
       }) as never,
       contexts as never,
+      noQuiet() as never,
     );
 
     await service.dispatchHabitSlots(morning);
@@ -1057,11 +1094,9 @@ describe('ReminderDispatcherService', () => {
               localMinute: 12 * 60,
               nudgeKind: 'in_progress_nudge',
               firstName: null,
-              streakDays: 0,
-              streakAtRisk: false,
               openCount: 1,
               doneCount: 0,
-              missedYesterday: false,
+              isReturning: false,
               firstWeek: false,
               lead: {
                 challengeId: 'c1',
@@ -1079,6 +1114,7 @@ describe('ReminderDispatcherService', () => {
           ],
         ]),
       }) as never,
+      noQuiet() as never,
     );
 
     await expect(service.dispatchInProgressNudges(now)).resolves.toMatchObject({
@@ -1128,6 +1164,7 @@ describe('ReminderDispatcherService', () => {
         ]),
       }) as never,
       createContexts() as never,
+      noQuiet() as never,
     );
 
     await expect(service.dispatchInProgressNudges(now)).resolves.toMatchObject({
@@ -1157,6 +1194,7 @@ describe('ReminderDispatcherService', () => {
       delivery as never,
       createPolicy() as never,
       createContexts() as never,
+      noQuiet() as never,
     );
 
     await expect(service.dispatchInProgressNudges(now)).resolves.toEqual({

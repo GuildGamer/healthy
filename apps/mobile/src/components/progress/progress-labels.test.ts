@@ -105,8 +105,6 @@ describe('day detail labels', () => {
   });
 
   it('puts points beside the clock on a done row', () => {
-    expect(doneMeta({ completedAt: '2026-10-28T17:30:00.000Z', points: 30 })).toMatch(
-      / · \+30$/,
-    );
+    expect(doneMeta({ completedAt: '2026-10-28T17:30:00.000Z', points: 30 })).toMatch(/ · \+30$/);
   });
 });

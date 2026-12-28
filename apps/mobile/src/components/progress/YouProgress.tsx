@@ -71,6 +71,7 @@ export function YouProgress({ afterStats = null }: { afterStats?: ReactNode } = 
             onPress={() => router.push('/progress/report?period=week' as Href)}
             summary={buildWeekSummary(days)}
             todayKey={days.dayKey}
+            weekStreak={me?.weekStreak}
             weekStartKey={days.weekStartKey}
           />
           {me ? <ProgressStats stats={youStats(me, standing ?? { kind: 'unranked' })} /> : null}

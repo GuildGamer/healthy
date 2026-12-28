@@ -1,10 +1,8 @@
 import { fontSize, fontWeight, spacing } from '@product/brand';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import {
-  SyncStatusLine,
-  type SyncStatusTone,
-} from '@/components/feedback/SyncStatusLine';
+import { SyncStatusLine, type SyncStatusTone } from '@/components/feedback/SyncStatusLine';
 import { Glyph } from '@/components/icons';
+import { StreakFlame } from '@/components/streak/StreakFlame';
 import { type Theme, useTheme, useThemedStyles } from '@/theme';
 
 const INBOX_BUTTON_SIZE = 40;
@@ -24,6 +22,8 @@ interface TodayHeaderProps {
   onOpenInbox: () => void;
   /** Quiet sync / attention line between the date and the inbox bell. */
   syncStatus?: TodayHeaderSyncStatus | null;
+  /** The streak flame; left out until the streak has loaded. */
+  streak?: { weeks: number; onPress: () => void } | null;
 }
 
 /** The day, optional sync status, and the inbox bell. */
@@ -33,6 +33,7 @@ export function TodayHeader({
   unreadCount,
   onOpenInbox,
   syncStatus = null,
+  streak = null,
 }: TodayHeaderProps) {
   const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
@@ -59,6 +60,7 @@ export function TodayHeader({
       ) : (
         <View style={styles.syncSpacer} />
       )}
+      {streak ? <StreakFlame onPress={streak.onPress} weeks={streak.weeks} /> : null}
       <Pressable
         accessibilityLabel={hasUnread ? `${unreadCount} unread notifications` : 'Notifications'}
         accessibilityRole="button"

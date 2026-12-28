@@ -48,7 +48,19 @@ function renderProgress() {
 
 beforeEach(() => {
   jest.clearAllMocks();
-  mockedApi.me.mockResolvedValue(me());
+  mockedApi.me.mockResolvedValue({
+    ...me(),
+    weekStreak: {
+      weeks: 1,
+      bestWeeks: 12,
+      targetDays: 3,
+      activeDayKeys: ['2026-10-19', '2026-10-20'],
+      recoveriesLeft: 2,
+      recoveriesPerMonth: 2,
+      recovery: null,
+      endedLastWeek: false,
+    },
+  });
   mockedApi.listProgressDays.mockResolvedValue(progressDays());
   mockedApi.listLeaderboard.mockResolvedValue(weeklyBoard());
   mockedApi.listTips.mockResolvedValue({ tips: [] });
@@ -59,8 +71,8 @@ describe('YouProgress', () => {
     const { cleanup } = renderProgress();
 
     expect(await screen.findByTestId('progress-week-card')).toBeOnTheScreen();
-    expect(screen.getByText('of 4 days so far')).toBeOnTheScreen();
-    expect(screen.getByText('3')).toBeOnTheScreen();
+    expect(screen.getByText('of 3 days')).toBeOnTheScreen();
+    expect(screen.getByText('One more day makes it 2 weeks.')).toBeOnTheScreen();
     expect(screen.getByTestId('progress-stat-run')).toHaveTextContent(/1\s+best 12/);
     expect(screen.getByTestId('progress-stat-points')).toHaveTextContent(/4,350/);
     expect(await screen.findByText('38th')).toBeOnTheScreen();
@@ -88,7 +100,6 @@ describe('YouProgress', () => {
 
     await cleanup();
   });
-
 
   it('shows the same calm card when the week does not load, and keeps the rows', async () => {
     mockedApi.listProgressDays.mockRejectedValue(new Error('offline'));

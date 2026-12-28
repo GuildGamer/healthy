@@ -43,7 +43,9 @@ export function useCardArrival(
   return useMemo(
     () => ({
       transform: [
-        { translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [ARRIVAL_LIFT, 0] }) },
+        {
+          translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [ARRIVAL_LIFT, 0] }),
+        },
         { scale: progress.interpolate({ inputRange: [0, 1], outputRange: [ARRIVAL_SCALE, 1] }) },
       ],
     }),

@@ -1,14 +1,11 @@
-import {
-  STREAK_AT_RISK_FROM_MINUTE,
-  STREAK_AT_RISK_MIN_DAYS,
-} from '../constants/streak-at-risk.js';
 import type { ReminderContext, ReminderSituation } from './types.js';
 
 /**
  * Priority: a live group with something at stake → awaiting_evidence →
- * in_progress_* → missed_yesterday → streak_at_risk → first_week →
+ * in_progress_* → returning → first_week →
  * time-of-day habit situations → open_default. An in-progress nudge is about
- * the occurrence already started, so it never switches to a group.
+ * the occurrence already started, so it never switches to a group. The weekly
+ * streak speaks for itself in its own reminders, never here.
  */
 export function selectSituation(context: ReminderContext): ReminderSituation {
   if (context.rivalry && context.nudgeKind !== 'in_progress_nudge') {
@@ -34,12 +31,8 @@ export function selectSituation(context: ReminderContext): ReminderSituation {
     return 'in_progress_none';
   }
 
-  if (context.missedYesterday) {
-    return 'missed_yesterday';
-  }
-
-  if (isStreakEndingTonight(context)) {
-    return 'streak_at_risk';
+  if (context.isReturning) {
+    return 'returning';
   }
 
   if (context.firstWeek) {
@@ -63,20 +56,8 @@ export function selectSituation(context: ReminderContext): ReminderSituation {
   }
 
   if (hour >= 17) {
-    if (context.streakAtRisk && context.openCount >= 1) {
-      return 'evening_streak';
-    }
-
     return 'evening_open';
   }
 
   return 'open_default';
-}
-
-function isStreakEndingTonight(context: ReminderContext): boolean {
-  return (
-    context.streakAtRisk &&
-    context.streakDays >= STREAK_AT_RISK_MIN_DAYS &&
-    context.localMinute >= STREAK_AT_RISK_FROM_MINUTE
-  );
 }

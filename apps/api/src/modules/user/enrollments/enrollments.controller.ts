@@ -42,4 +42,12 @@ export class EnrollmentsController {
       );
     });
   }
+
+  @Implement(appContract.keepChallenge)
+  keepChallenge(@Req() request: RequestWithAuth) {
+    const user = request.user ?? null;
+    return implement(appContract.keepChallenge).handler(async ({ input }) =>
+      this.enrollmentsService.keepChallenge(user, input.challengeId),
+    );
+  }
 }

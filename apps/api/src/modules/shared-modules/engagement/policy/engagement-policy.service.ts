@@ -7,6 +7,7 @@ import {
   CADENCE_DAILY_BUDGET,
   CADENCE_ENGAGEMENT_SOURCES,
   LEAD_COMPLETION_LOOKBACK_DAYS,
+  RECENT_NUDGE_LOOKBACK_MS,
   RECENT_ACTIVITY_LOOKBACK_MS,
   TREATMENT_HABIT_SLOT_MINUTES,
 } from './constants.js';
@@ -23,6 +24,8 @@ export type CadencePlan = {
   habitMinutes: readonly number[];
   remainingBudget: number;
   skipHabitForActivity: boolean;
+  /** A reminder went out within the hour, so a generic slot would pile on. */
+  skipHabitForRecentNudge?: boolean;
   quietNow: boolean;
   timeZone: string;
   dayKey: string;
@@ -64,7 +67,7 @@ export class EngagementPolicyService {
       profiles.map((profile) => [profile.userId, profile.timeZone]),
     );
 
-    const [spentByUser, recentlyActive] = await Promise.all([
+    const [sendsByUser, recentlyActive] = await Promise.all([
       this.cadenceSendsTodayByUser(uniqueUserIds, timeZoneByUser, now),
       this.recentlyActiveUserIds(uniqueUserIds, now),
     ]);
@@ -72,13 +75,16 @@ export class EngagementPolicyService {
     for (const userId of uniqueUserIds) {
       const timeZone = timeZoneByUser.get(userId) ?? 'UTC';
       const localMinute = localMinuteOfDay(timeZone, now);
-      const spent = spentByUser.get(userId) ?? 0;
+      const sends = sendsByUser.get(userId) ?? [];
 
       result.set(userId, {
         variantKey: ENGAGEMENT_HOLDOUT_VARIANT_TREATMENT,
         habitMinutes: TREATMENT_HABIT_SLOT_MINUTES,
-        remainingBudget: Math.max(0, CADENCE_DAILY_BUDGET - spent),
+        remainingBudget: Math.max(0, CADENCE_DAILY_BUDGET - sends.length),
         skipHabitForActivity: recentlyActive.has(userId),
+        skipHabitForRecentNudge: sends.some(
+          (sentAt) => now.getTime() - sentAt.getTime() < RECENT_NUDGE_LOOKBACK_MS,
+        ),
         quietNow: isQuietLocalMinute(localMinute),
         timeZone,
         dayKey: dayKeyFor(timeZone, now),
@@ -174,7 +180,7 @@ export class EngagementPolicyService {
     userIds: readonly string[],
     timeZoneByUser: Map<string, string>,
     now: Date,
-  ): Promise<Map<string, number>> {
+  ): Promise<Map<string, Date[]>> {
     const since = new Date(now.getTime() - 36 * 60 * 60 * 1000);
     const rows = await this.prisma.engagementDelivery.findMany({
       where: {
@@ -185,7 +191,7 @@ export class EngagementPolicyService {
       select: { userId: true, sentAt: true },
     });
 
-    const counts = new Map<string, number>();
+    const sends = new Map<string, Date[]>();
 
     for (const row of rows) {
       const timeZone = timeZoneByUser.get(row.userId) ?? 'UTC';
@@ -193,10 +199,10 @@ export class EngagementPolicyService {
         continue;
       }
 
-      counts.set(row.userId, (counts.get(row.userId) ?? 0) + 1);
+      sends.set(row.userId, [...(sends.get(row.userId) ?? []), row.sentAt]);
     }
 
-    return counts;
+    return sends;
   }
 
   private async recentlyActiveUserIds(

@@ -1,22 +1,22 @@
+import type { WeekStreak } from '@product/contract';
 import { fontSize, fontWeight, radii, spacing } from '@product/brand';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { Confetti, RollingNumber, useCountUp, usePop } from '@/components/celebration';
 import { DeckButton, DeckCardFrame, DeckEyebrow } from '@/components/deck';
+import { DayTiles } from '@/components/streak/DayTiles';
+import { streakColor } from '@/components/streak/streak-color';
+import { STREAK_COPY } from '@/components/streak/streak-copy';
+import { isWeekMet, weekStreakLine } from '@/components/streak/week-streak-view';
 import type { HealthTip } from '@/components/tips';
 import { playMilestoneHaptic } from '@/lib/haptics';
 import { playSound } from '@/lib/sound';
 import { useReduceMotion } from '@/lib/use-reduce-motion';
 import { type Theme, useTheme, useThemedStyles } from '@/theme';
 import { TODAY_COPY } from './constants/today-copy';
-import {
-  ordinal,
-  positionLabel,
-  streakMilestoneLine,
-  streakSentence,
-  weeklyRankLabel,
-} from './today-labels';
+import { dayKeyName } from './day-keys';
+import { ordinal, positionLabel, weeklyRankLabel } from './today-labels';
 
 interface DayDoneCardProps {
   weekday: string;
@@ -26,7 +26,8 @@ interface DayDoneCardProps {
   weeklyRank: number | null;
   /** This week's rank before today's points, to say how far today moved it. */
   weeklyRankAtDayStart: number | null;
-  streakDays: number;
+  weekStreak: WeekStreak | undefined;
+  todayKey: string;
   tomorrowTip: HealthTip | null;
   onShare: () => void;
 }
@@ -39,21 +40,20 @@ export function DayDoneCard({
   pointsToday,
   weeklyRank,
   weeklyRankAtDayStart,
-  streakDays,
+  weekStreak,
+  todayKey,
   tomorrowTip,
   onShare,
 }: DayDoneCardProps) {
-  const { colors } = useTheme();
+  const theme = useTheme();
+  const { colors } = theme;
   const styles = useThemedStyles(createStyles);
   const reduceMotion = useReduceMotion();
   const playedMoment = useRef(false);
   const [confettiKey, setConfettiKey] = useState(0);
   const pointsDisplay = useCountUp({ to: pointsToday, withHaptics: false });
-  const streakMilestone = streakMilestoneLine(streakDays);
-  const streakLine = streakSentence(streakDays);
-  const streakAtDayStart = Math.max(0, streakDays - 1);
-  const streakPopStyle = usePop(streakDays > streakAtDayStart ? 1 : 0);
-
+  const isMet = isWeekMet(weekStreak);
+  const streakPopStyle = usePop(isMet ? 1 : 0);
   const [rankDisplay, setRankDisplay] = useState(weeklyRankAtDayStart ?? weeklyRank ?? 0);
   const [cardOrigin, setCardOrigin] = useState({ x: 0, y: 0 });
 
@@ -79,8 +79,8 @@ export function DayDoneCard({
     return () => cancelAnimationFrame(frame);
   }, [weeklyRank]);
 
-  const confettiColors = streakMilestone
-    ? [colors.streak, colors.primary]
+  const confettiColors = isMet
+    ? [streakColor(theme), colors.primary]
     : [colors.primary, colors.accent];
 
   return (
@@ -113,21 +113,27 @@ export function DayDoneCard({
         <View style={styles.head}>
           <DeckEyebrow corner={positionLabel(completedCount, totalCount)} label={weekday} />
           <Text numberOfLines={2} style={styles.title}>
-            {TODAY_COPY.dayDoneTitle}
+            {isMet ? STREAK_COPY.weekDone : TODAY_COPY.dayDoneTitle}
           </Text>
-          {streakLine ? (
-            <Animated.View style={streakPopStyle}>
-              {streakMilestone ? (
-                <Text style={[styles.sub, styles.streakMilestone]}>{streakMilestone}</Text>
-              ) : streakDays > streakAtDayStart ? (
-                <View style={styles.streakRow}>
-                  <RollingNumber format={String} style={styles.sub} value={streakDays} />
-                  <Text style={styles.sub}> days in a row.</Text>
-                </View>
-              ) : (
-                <Text style={styles.sub}>{streakLine}</Text>
-              )}
-            </Animated.View>
+          {isMet && weekStreak ? (
+            <>
+              <Animated.View style={streakPopStyle}>
+                <Text style={[styles.sub, styles.streakMilestone]}>
+                  {STREAK_COPY.inARow(weekStreak.weeks)}
+                </Text>
+              </Animated.View>
+              <View style={styles.tiles}>
+                <DayTiles
+                  height={72}
+                  tiles={weekStreak.activeDayKeys.slice(-weekStreak.targetDays).map((key) => ({
+                    kind: 'done' as const,
+                    label: key === todayKey ? STREAK_COPY.today : dayKeyName(key, 'weekday'),
+                  }))}
+                />
+              </View>
+            </>
+          ) : weekStreak ? (
+            <Text style={styles.sub}>{weekStreakLine(weekStreak)}</Text>
           ) : null}
         </View>
         <View style={styles.earned}>
@@ -202,13 +208,11 @@ const createStyles = (theme: Theme) =>
       marginTop: spacing.sm,
     },
     streakMilestone: {
-      color: theme.colors.streak,
+      color: streakColor(theme),
       fontWeight: fontWeight.semibold,
     },
-    streakRow: {
-      flexDirection: 'row',
-      alignItems: 'baseline',
-      marginTop: spacing.sm,
+    tiles: {
+      marginTop: 22,
     },
     earned: {
       flexShrink: 0,

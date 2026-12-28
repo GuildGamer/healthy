@@ -1,6 +1,6 @@
 import type { BadgeBookEntry } from '@product/contract';
 import { memo, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Animated, {
   runOnJS,
   type SharedValue,
@@ -32,12 +32,11 @@ interface BadgeSheetRowProps {
   size: number;
   finished: boolean;
   accessibilityLabel: string;
-  onSelect: (index: number) => void;
   onIncrement: () => void;
   onDecrement: () => void;
 }
 
-/** The badges move; the page does not. */
+/** The badges move; the page does not. They are pictures: taps live with the swipe in `useBadgeSheetSwipe`. */
 export function BadgeSheetRow({
   entries,
   index,
@@ -48,7 +47,6 @@ export function BadgeSheetRow({
   size,
   finished,
   accessibilityLabel,
-  onSelect,
   onIncrement,
   onDecrement,
 }: BadgeSheetRowProps) {
@@ -86,7 +84,6 @@ export function BadgeSheetRow({
             entry={entry}
             index={itemIndex}
             key={entry.badge.id}
-            onSelect={onSelect}
             ratio={itemIndex === index ? ratio : null}
             reduceMotion={reduceMotion}
             finished={itemIndex === index && finished}
@@ -107,7 +104,6 @@ const SheetBadge = memo(function SheetBadge({
   reduceMotion,
   finished,
   size,
-  onSelect,
 }: {
   entry: BadgeBookEntry;
   index: number;
@@ -116,7 +112,6 @@ const SheetBadge = memo(function SheetBadge({
   reduceMotion: boolean;
   finished: boolean;
   size: number;
-  onSelect: (index: number) => void;
 }) {
   const visual = visualOf(entry.badge);
   const level = asLevel(entry.level);
@@ -159,29 +154,27 @@ const SheetBadge = memo(function SheetBadge({
 
   return (
     <Animated.View style={[styles.badge, { width: size, height }, poseStyle]}>
-      <Pressable onPress={() => onSelect(index)} style={{ width: size, height }}>
-        {canClimb ? (
-          <BadgeClimb
-            badge={visual}
-            level={level}
-            number={number}
-            metalOpacity={metalOpacity}
-            ratio={ratio ?? heldRatio ?? 0}
-            reduceMotion={reduceMotion}
-            size={size}
-            state={state}
-          />
-        ) : (
-          <Badge
-            count={entry.count}
-            level={level}
-            shine={shine}
-            size={size}
-            state={state}
-            badge={visual}
-          />
-        )}
-      </Pressable>
+      {canClimb ? (
+        <BadgeClimb
+          badge={visual}
+          level={level}
+          number={number}
+          metalOpacity={metalOpacity}
+          ratio={ratio ?? heldRatio ?? 0}
+          reduceMotion={reduceMotion}
+          size={size}
+          state={state}
+        />
+      ) : (
+        <Badge
+          count={entry.count}
+          level={level}
+          shine={shine}
+          size={size}
+          state={state}
+          badge={visual}
+        />
+      )}
     </Animated.View>
   );
 });

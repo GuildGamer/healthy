@@ -8,4 +8,3 @@ export { PeriodShareScreen } from './PeriodShareScreen';
 export { ReportsHubScreen } from './ReportsHubScreen';
 export { useRefreshProgress } from './useProgressQueries';
 export { YouProgress } from './YouProgress';
-

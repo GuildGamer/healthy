@@ -383,6 +383,37 @@ export const healthOutputSchema = z.object({
   timestamp: z.string().datetime(),
 });
 
+const dayKeySchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+
+/** The weekly streak: enough active days in a week keeps it going. */
+export const weekStreakSchema = z.object({
+  /** Weeks in a row. Still counts while a recovery can save it. */
+  weeks: z.number().int().nonnegative(),
+  bestWeeks: z.number().int().nonnegative(),
+  /** Active days a week needs. */
+  targetDays: z.number().int().positive(),
+  /** This week, Monday to Sunday. */
+  activeDayKeys: z.array(dayKeySchema),
+  recoveriesLeft: z.number().int().nonnegative(),
+  recoveriesPerMonth: z.number().int().nonnegative(),
+  /**
+   * Last week, when recoveries matter to it. `offered`: it fell short and the
+   * next activity fills it. `used`: it was filled on `usedDayKey`.
+   */
+  recovery: z
+    .object({
+      state: z.enum(['offered', 'used']),
+      /** Monday of the short week. */
+      weekKey: dayKeySchema,
+      activeDayKeys: z.array(dayKeySchema),
+      days: z.number().int().positive(),
+      usedDayKey: dayKeySchema.nullable(),
+    })
+    .nullable(),
+  /** A run ended with last week, so this week starts a new one. */
+  endedLastWeek: z.boolean(),
+});
+
 export const meOutputSchema = z.object({
   id: z.string(),
   email: z.string().email(),
@@ -400,6 +431,11 @@ export const meOutputSchema = z.object({
    * Never below `currentStreakDays`, so a reset run still has its record.
    */
   bestStreakDays: z.number().int().nonnegative(),
+  /**
+   * What the app shows. The day counts above are for app builds from before
+   * the streak counted weeks. Optional so an app talking to an older API works.
+   */
+  weekStreak: weekStreakSchema.optional(),
   /** IANA zone deciding when this user's challenge day rolls over. */
   timeZone: z.string(),
   /** ISO 3166-1 alpha-2. Null until chosen at sign-up or in profile. */
@@ -1038,6 +1074,14 @@ export const setChallengeEnrollmentContract = oc
   .input(setChallengeEnrollmentInputSchema)
   .output(challengeCatalogOutputSchema);
 
+export const keepChallengeInputSchema = z.object({ challengeId: z.string().min(1) });
+
+/** "Keep it", when we asked about an activity left alone. */
+export const keepChallengeContract = oc
+  .route({ method: 'POST', path: '/challenges/enrollment/keep' })
+  .input(keepChallengeInputSchema)
+  .output(z.object({ isKept: z.literal(true) }));
+
 export const addChallengeReminderContract = oc
   .route({ method: 'POST', path: '/challenges/reminders' })
   .input(addChallengeReminderInputSchema)
@@ -1118,6 +1162,7 @@ export const appContract = {
   listChallengeCatalog: listChallengeCatalogContract,
   listStarterChallenges: listStarterChallengesContract,
   setChallengeEnrollment: setChallengeEnrollmentContract,
+  keepChallenge: keepChallengeContract,
   addChallengeReminder: addChallengeReminderContract,
   removeChallengeReminder: removeChallengeReminderContract,
   registerPushDevice: registerPushDeviceContract,
@@ -1184,6 +1229,7 @@ export const appContract = {
 export type AppContract = typeof appContract;
 export type HealthOutput = z.infer<typeof healthOutputSchema>;
 export type MeOutput = z.infer<typeof meOutputSchema>;
+export type WeekStreak = z.infer<typeof weekStreakSchema>;
 export type UpdateCategoriesInput = z.infer<typeof updateCategoriesInputSchema>;
 export type UpdateTimeZoneInput = z.infer<typeof updateTimeZoneInputSchema>;
 export type UpdateCountryInput = z.infer<typeof updateCountryInputSchema>;
@@ -1422,12 +1468,10 @@ export type {
 } from './proof-clips.js';
 
 export {
+  BADGE_ACTIVE_IDS,
   BADGE_CATALOGUE,
-  BADGE_LAUNCH_CATALOGUE,
-  BADGE_LAUNCH_COUNT,
-  BADGE_LIMITED_CATALOGUE,
   BADGE_RARITY_MIN_ACTIVE_MEMBERS,
-  isLaunchBadge,
+  isBadgeActive,
   badgeArtSchema,
   badgeAwardSourceKindSchema,
   badgeDefinitionById,

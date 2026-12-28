@@ -18,7 +18,9 @@ import {
   GIANT_SLAYER_BEST_MULTIPLIER,
   LAST_MINUTE_WINDOW_MS,
 } from './constants/badges.js';
+import { contestDayKeys, playedEveryDay } from './contest-days.js';
 import { isCountedSet, strengthAmount } from './rules/amount.js';
+import { personalBestDayKeys } from './rules/personal-best.js';
 import type {
   CameraSetFact,
   CameraSetHistory,
@@ -84,6 +86,7 @@ export async function loadCameraSetHistory(
     lateSetCount: hours.late,
     previousBestByMetric: previousBests(logs, fact),
     personalBestMetricsToday: personalBestMetricsToday(logs, timeZone, dayKey),
+    personalBestDayCount: personalBestDayKeys(logs, (at) => dayKeyFor(timeZone, at)).size,
     month: monthTally(logs, timeZone, month, dayKey, 0),
   };
 }
@@ -154,6 +157,14 @@ export async function loadMatchSettledHistory(
     acceptedCount: accepted.length,
     winnerUserId: match.winnerUserId,
     honorKinds: honors.filter((honor) => honor.userId === userId).map((honor) => honor.kind),
+    playedEveryDay: playedEveryDay(
+      contestDayKeys(match.startsAt, match.endsAt, contestZone),
+      new Set(
+        events
+          .filter((event) => event.userId === userId && event.count > 0)
+          .map((event) => event.dayKey),
+      ),
+    ),
     giantSlayer: await isGiantSlayer(prisma, match.metric, userId, match.winnerUserId, accepted.map((row) => row.userId)),
     lastMinute: isLastMinute(userId, match.winnerUserId, match.endsAt, participants, events, rules),
     runItBack: isRunItBack(userId, match.winnerUserId, match.parentMatch),
@@ -180,6 +191,8 @@ export async function loadStreakHistory(
     history: {
       held,
       currentStreakDays: fact.currentStreakDays,
+      currentStreakWeeks: fact.currentStreakWeeks,
+      activeDayCount: fact.activeDayCount,
       month,
     },
     month: monthTally(logs, timeZone, month, dayKey, 0),

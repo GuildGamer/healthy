@@ -1,13 +1,13 @@
-/** Streak lengths that earn a one-shot acquaintance nudge. */
-export const FRIEND_STREAK_MILESTONES = [7, 14] as const;
+/** Streak lengths, in weeks, that earn a one-shot acquaintance nudge. */
+export const FRIEND_STREAK_MILESTONES = [4, 8] as const;
 
 export type FriendStreakMilestone = (typeof FRIEND_STREAK_MILESTONES)[number];
 
 /** Skip recipients who opened the app or finished a daily in this window. */
 export const FRIEND_MILESTONE_INACTIVE_MS = 18 * 60 * 60 * 1000;
 
-export function friendStreakMilestoneKey(days: FriendStreakMilestone): string {
-  return `streak_${days}`;
+export function friendStreakMilestoneKey(weeks: FriendStreakMilestone): string {
+  return `streak_weeks_${weeks}`;
 }
 
 export const FRIEND_LADDER_MILESTONE_KEY = 'goal_ladder';
@@ -32,12 +32,12 @@ export function friendMilestonePushCopy(
     };
   }
 
-  const days = milestoneKey.startsWith('streak_')
-    ? milestoneKey.slice('streak_'.length)
+  const weeks = milestoneKey.startsWith('streak_weeks_')
+    ? milestoneKey.slice('streak_weeks_'.length)
     : null;
-  if (days) {
+  if (weeks) {
     return {
-      title: `${actorName} hit ${days} days`,
+      title: `${actorName} hit ${weeks} weeks in a row`,
       body: 'Think you can outlast them? Start a contest.',
     };
   }
@@ -49,7 +49,7 @@ export function friendMilestonePushCopy(
 }
 
 export function isFriendStreakMilestone(
-  days: number,
-): days is FriendStreakMilestone {
-  return (FRIEND_STREAK_MILESTONES as readonly number[]).includes(days);
+  weeks: number,
+): weeks is FriendStreakMilestone {
+  return (FRIEND_STREAK_MILESTONES as readonly number[]).includes(weeks);
 }

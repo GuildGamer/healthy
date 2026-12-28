@@ -127,6 +127,9 @@ export function formatShareAmount(value: number, unit: BadgeLevels['unit']): str
     case 'metres':
       return formatKm(value);
     case 'days':
+    case 'weeks':
+    case 'days_moved':
+    case 'best_days':
       return String(value);
     default: {
       const exhaustive: never = unit;
@@ -136,8 +139,12 @@ export function formatShareAmount(value: number, unit: BadgeLevels['unit']): str
 }
 
 export function formatShareBestStat(value: number, unit: BadgeLevels['unit']): string {
-  if (unit === 'days') {
+  if (unit === 'days' || unit === 'days_moved' || unit === 'best_days') {
     return `${value} days`;
+  }
+
+  if (unit === 'weeks') {
+    return `${value} weeks`;
   }
 
   return formatShareAmount(value, unit);
@@ -206,6 +213,12 @@ function ladderUnlockLine(input: BadgeShareContentInput): string {
       return BADGE_SHARE_COPY.metresLine(amount, levelName);
     case 'days':
       return BADGE_SHARE_COPY.daysLine(amount, levelName);
+    case 'weeks':
+      return BADGE_SHARE_COPY.weeksLine(amount, levelName);
+    case 'days_moved':
+      return BADGE_SHARE_COPY.daysMovedLine(amount, levelName);
+    case 'best_days':
+      return BADGE_SHARE_COPY.bestDaysLine(amount, levelName);
     default: {
       const exhaustive: never = levels.unit;
       return exhaustive;
@@ -363,6 +376,12 @@ function bestLabel(unit: BadgeLevels['unit']): string {
       return BADGE_SHARE_COPY.bestWalk;
     case 'days':
       return BADGE_SHARE_COPY.bestRun;
+    case 'weeks':
+      return BADGE_SHARE_COPY.bestStreak;
+    case 'days_moved':
+      return BADGE_SHARE_COPY.daysMoved;
+    case 'best_days':
+      return BADGE_SHARE_COPY.bestDays;
     default: {
       const exhaustive: never = unit;
       return exhaustive;
