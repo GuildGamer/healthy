@@ -1,12 +1,18 @@
-import { popSpring } from '@product/brand';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Gesture } from 'react-native-gesture-handler';
 import { cancelAnimation, runOnJS, useSharedValue, withSpring } from 'react-native-reanimated';
 import { playTapHaptic } from '@/lib/haptics';
-import { sheetRestOffset, sheetSnapIndex } from './sheet-swipe';
+import {
+  SHEET_REST_MS,
+  SHEET_SPRING,
+  sheetDragOffset,
+  sheetDrawCentre,
+  sheetRestOffset,
+  sheetSnapIndex,
+} from './sheet-swipe';
 
 /** Sideways movement that takes the drag; a pull-down fails first. */
-const SIDEWAYS_START = 12;
+const SIDEWAYS_START = 5;
 const PULL_DOWN_FAIL = 16;
 
 interface BadgeSheetSwipeOptions {
@@ -20,6 +26,13 @@ interface BadgeSheetSwipeOptions {
  * a spring. It is never reset when the middle badge changes: the position
  * updates on the UI thread and `index` in React a frame later, so a reset
  * would show the previous badge in the middle for that frame.
+ *
+ * `index` changes on release, not when the spring stops, so the words and
+ * buttons answer the finger straight away. `drawCentre` follows once the row
+ * is at rest, because drawing a badge is slow enough to be seen mid-swipe.
+ *
+ * The gesture is made once. Handing over a new one while a finger is down
+ * resets its settings, and the second of two quick swipes would be dropped.
  */
 export function useBadgeSheetSwipe({ count, startIndex, reduceMotion }: BadgeSheetSwipeOptions) {
   const [index, setIndex] = useState(startIndex);
@@ -31,6 +44,20 @@ export function useBadgeSheetSwipe({ count, startIndex, reduceMotion }: BadgeShe
   const reduceValue = useSharedValue(reduceMotion);
   const indexRef = useRef(index);
   indexRef.current = index;
+  const [drawn, setDrawn] = useState(startIndex);
+  const drawCentre = sheetDrawCentre(drawn, index);
+  if (drawCentre !== drawn) {
+    setDrawn(drawCentre);
+  }
+
+  useEffect(() => {
+    if (drawCentre === index) {
+      return;
+    }
+
+    const timer = setTimeout(() => setDrawn(index), SHEET_REST_MS);
+    return () => clearTimeout(timer);
+  }, [drawCentre, index]);
 
   useEffect(() => {
     const next = Math.min(Math.max(startIndex, 0), Math.max(count - 1, 0));
@@ -44,7 +71,7 @@ export function useBadgeSheetSwipe({ count, startIndex, reduceMotion }: BadgeShe
     reduceValue.value = reduceMotion;
   }, [reduceMotion, reduceValue]);
 
-  function settleOn(next: number) {
+  const showBadge = useCallback((next: number) => {
     if (next === indexRef.current) {
       return;
     }
@@ -52,64 +79,54 @@ export function useBadgeSheetSwipe({ count, startIndex, reduceMotion }: BadgeShe
     void playTapHaptic();
     indexRef.current = next;
     setIndex(next);
-  }
+  }, []);
 
-  function goTo(next: number) {
-    const clamped = Math.min(count - 1, Math.max(0, next));
-    targetIndex.value = clamped;
-    if (reduceMotion) {
-      offset.value = sheetRestOffset(clamped);
-      settleOn(clamped);
-      return;
-    }
-
-    offset.value = withSpring(sheetRestOffset(clamped), popSpring, (finished) => {
-      if (finished) {
-        runOnJS(settleOn)(clamped);
-      }
-    });
-  }
-
-  const gesture = Gesture.Pan()
-    .activeOffsetX([-SIDEWAYS_START, SIDEWAYS_START])
-    .failOffsetY([-PULL_DOWN_FAIL, PULL_DOWN_FAIL])
-    .onStart(() => {
-      // Catching the row mid-flight: keep it under the finger and count the
-      // badge it was heading for, so quick swipes never lag behind.
-      cancelAnimation(offset);
-      dragFrom.value = offset.value;
-      runOnJS(settleOn)(targetIndex.value);
-    })
-    .onUpdate((event) => {
-      if (!reduceValue.value) {
-        offset.value = dragFrom.value - event.translationX;
-      }
-    })
-    .onEnd((event) => {
-      const next = sheetSnapIndex(
-        targetIndex.value,
-        countValue.value,
-        event.translationX,
-        event.velocityX,
-      );
-      targetIndex.value = next;
-
-      if (reduceValue.value) {
-        offset.value = sheetRestOffset(next);
-        runOnJS(settleOn)(next);
+  const goTo = useCallback(
+    (next: number) => {
+      const clamped = Math.min(count - 1, Math.max(0, next));
+      targetIndex.value = clamped;
+      if (reduceMotion) {
+        offset.value = sheetRestOffset(clamped);
+        showBadge(clamped);
         return;
       }
 
-      offset.value = withSpring(
-        sheetRestOffset(next),
-        { ...popSpring, velocity: -event.velocityX },
-        (finished) => {
-          if (finished) {
-            runOnJS(settleOn)(next);
-          }
-        },
-      );
-    });
+      offset.value = withSpring(sheetRestOffset(clamped), SHEET_SPRING);
+      showBadge(clamped);
+    },
+    [count, offset, reduceMotion, showBadge, targetIndex],
+  );
 
-  return { index, offset, gesture, goTo };
+  const gesture = useMemo(
+    () =>
+      Gesture.Pan()
+        .activeOffsetX([-SIDEWAYS_START, SIDEWAYS_START])
+        .failOffsetY([-PULL_DOWN_FAIL, PULL_DOWN_FAIL])
+        .onStart(() => {
+          // Catching the row mid-flight keeps it under the finger.
+          cancelAnimation(offset);
+          dragFrom.value = offset.value;
+        })
+        .onUpdate((event) => {
+          if (!reduceValue.value) {
+            offset.value = sheetDragOffset(dragFrom.value - event.translationX, countValue.value);
+          }
+        })
+        .onEnd((event) => {
+          const next = sheetSnapIndex(
+            targetIndex.value,
+            countValue.value,
+            event.translationX,
+            event.velocityX,
+          );
+          targetIndex.value = next;
+          offset.value = reduceValue.value
+            ? sheetRestOffset(next)
+            : withSpring(sheetRestOffset(next), { ...SHEET_SPRING, velocity: -event.velocityX });
+          runOnJS(showBadge)(next);
+        }),
+    [countValue, dragFrom, offset, reduceValue, showBadge, targetIndex],
+  );
+
+  return { index, drawCentre, offset, gesture, goTo };
 }

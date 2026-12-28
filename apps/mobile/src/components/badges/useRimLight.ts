@@ -14,6 +14,7 @@ import {
   RIM_LANDING_LEAD_MS,
   RIM_LANDING_MS,
   RIM_RUN_MS,
+  RIM_SETTLE_MS,
 } from './rim-light';
 
 export interface RimLight {
@@ -44,12 +45,12 @@ export function useRimLight(target: number, reduceMotion: boolean): RimLight {
     }
 
     angle.value = 0;
-    angle.value = withTiming(target, {
-      duration: RIM_RUN_MS,
-      easing: Easing.bezier(0.5, 0, 0.2, 1),
-    });
+    angle.value = withDelay(
+      RIM_SETTLE_MS,
+      withTiming(target, { duration: RIM_RUN_MS, easing: Easing.bezier(0.5, 0, 0.2, 1) }),
+    );
     sinceLanding.value = withDelay(
-      RIM_RUN_MS - RIM_LANDING_LEAD_MS,
+      RIM_SETTLE_MS + RIM_RUN_MS - RIM_LANDING_LEAD_MS,
       withTiming(RIM_LANDING_MS - RIM_LANDING_LEAD_MS, {
         duration: RIM_LANDING_MS,
         easing: Easing.linear,

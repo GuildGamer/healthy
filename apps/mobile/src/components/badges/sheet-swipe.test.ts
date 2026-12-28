@@ -2,6 +2,8 @@ import {
   SHEET_STEP,
   sheetBadgePose,
   sheetDistance,
+  sheetDragOffset,
+  sheetDrawCentre,
   sheetMetalOpacity,
   sheetRestOffset,
   sheetSnapIndex,
@@ -9,8 +11,8 @@ import {
 } from './sheet-swipe';
 
 describe('sheetSnapIndex', () => {
-  it('springs back under a quarter step and commits past it', () => {
-    expect(sheetSnapIndex(2, 8, -20, 0)).toBe(2);
+  it('springs back under a fifth of a step and commits past it', () => {
+    expect(sheetSnapIndex(2, 8, -18, 0)).toBe(2);
     expect(sheetSnapIndex(2, 8, -SHEET_STEP / 4, 0)).toBe(3);
     expect(sheetSnapIndex(2, 8, SHEET_STEP / 4, 0)).toBe(1);
   });
@@ -18,6 +20,16 @@ describe('sheetSnapIndex', () => {
   it('lets a flick commit even when the finger barely moved', () => {
     expect(sheetSnapIndex(2, 8, -8, -400)).toBe(3);
     expect(sheetSnapIndex(2, 8, 8, 400)).toBe(1);
+  });
+
+  it('goes as far as the finger went instead of pulling back to the next badge', () => {
+    expect(sheetSnapIndex(2, 8, -SHEET_STEP * 1.7, 0)).toBe(4);
+    expect(sheetSnapIndex(4, 8, SHEET_STEP * 2.05, 0)).toBe(2);
+  });
+
+  it('lets a flick back cancel the swipe', () => {
+    expect(sheetSnapIndex(2, 8, -40, 600)).toBe(2);
+    expect(sheetSnapIndex(2, 8, 40, -600)).toBe(2);
   });
 
   it('stops at both ends', () => {
@@ -62,11 +74,40 @@ describe('sheetDistance', () => {
   });
 });
 
+describe('sheetDragOffset', () => {
+  it('follows the finger inside the row and gives a little past the ends', () => {
+    expect(sheetDragOffset(200, 8)).toBe(200);
+    expect(sheetDragOffset(-100, 8)).toBe(-30);
+    expect(sheetDragOffset(sheetRestOffset(7) + 100, 8)).toBe(sheetRestOffset(7) + 30);
+  });
+});
+
 describe('sheetMetalOpacity', () => {
   it('is gone by the time a badge is a neighbour', () => {
     expect(sheetMetalOpacity(0)).toBe(1);
     expect(sheetMetalOpacity(0.4)).toBeCloseTo(0.5);
     expect(sheetMetalOpacity(-1)).toBe(0);
+  });
+});
+
+describe('sheetDrawCentre', () => {
+  it('draws nothing new for a one-badge swipe', () => {
+    expect(sheetDrawCentre(5, 6)).toBe(5);
+    expect(sheetDrawCentre(5, 4)).toBe(5);
+  });
+
+  it('moves at once when the next badge would be missing', () => {
+    expect(sheetDrawCentre(5, 7)).toBe(7);
+    expect(sheetDrawCentre(5, 2)).toBe(2);
+  });
+
+  it('always has the badge either side of the middle drawn', () => {
+    for (let index = 1; index < 11; index += 1) {
+      for (let drawn = 0; drawn < 12; drawn += 1) {
+        const visible = sheetVisibleIndexes(sheetDrawCentre(drawn, index), 12);
+        expect(visible).toEqual(expect.arrayContaining([index - 1, index, index + 1]));
+      }
+    }
   });
 });
 

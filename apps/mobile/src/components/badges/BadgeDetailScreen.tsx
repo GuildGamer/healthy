@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { type Href, useRouter } from 'expo-router';
 import { useEffect, useMemo } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DeckNoteCard } from '@/components/deck';
 import { Loader } from '@/components/feedback';
@@ -75,7 +75,8 @@ export function BadgeDetailScreen({ badgeId }: { badgeId: string }) {
   });
   const content = detailQuery.data ? detailContent(detailQuery.data) : null;
   const pinned = (bookQuery.data?.pinnedBadgeId ?? null) === centredId;
-  const sheetBackground = theme.scheme === 'light' ? BADGE_SHEET_DAY.background : theme.colors.background;
+  const sheetBackground =
+    theme.scheme === 'light' ? BADGE_SHEET_DAY.background : theme.colors.background;
   const badgeSize = badgeSizeFor(windowHeight, insets.bottom, fontScale);
   const finished = Boolean(content?.earned && !content.nextOpen);
 
@@ -143,49 +144,57 @@ export function BadgeDetailScreen({ badgeId }: { badgeId: string }) {
           <Glyph color={theme.colors.text} name="chevronDown" size={22} strokeWidth={2.2} />
         </Pressable>
       </View>
-      {bookQuery.isPending && entries.length === 0 ? (
-        <View style={styles.loading}>
-          <Loader />
-        </View>
-      ) : (
-        <BadgeSheetRow
-          accessibilityLabel={sheetLabel(centred, content, swipe.index, entries.length)}
-          entries={entries}
-          finished={finished}
-          gesture={swipe.gesture}
-          index={swipe.index}
-          offset={swipe.offset}
-          onDecrement={() => swipe.goTo(swipe.index - 1)}
-          onIncrement={() => swipe.goTo(swipe.index + 1)}
-          onSelect={swipe.goTo}
-          ratio={content?.ratio ?? null}
-          reduceMotion={reduceMotion}
-          size={badgeSize}
-        />
-      )}
-      <View style={[styles.textBlock, { minHeight: TEXT_BLOCK_HEIGHT }]} testID={`badge-detail-page-${centredId}`}>
-        {detailQuery.isPending ? (
-          <View style={styles.loading} testID="badge-detail-loading">
-            <Loader />
-          </View>
-        ) : !detailQuery.data || !content ? (
-          <View testID="badge-detail-missing">
-            <DeckNoteCard
-              action={{
-                label: BOOK_COPY.tryAgain,
-                onPress: () => void detailQuery.refetch(),
-                testID: 'badge-detail-retry',
-              }}
-              body={BOOK_COPY.loadFailedBody}
-              glyph="offline"
-              title={BOOK_COPY.detailFailedTitle}
+      {/* Drag anywhere above the buttons, not only on the badge. */}
+      <GestureDetector gesture={swipe.gesture}>
+        <View collapsable={false} style={styles.dragArea}>
+          {bookQuery.isPending && entries.length === 0 ? (
+            <View style={styles.loading}>
+              <Loader />
+            </View>
+          ) : (
+            <BadgeSheetRow
+              accessibilityLabel={sheetLabel(centred, content, swipe.index, entries.length)}
+              drawCentre={swipe.drawCentre}
+              entries={entries}
+              finished={finished}
+              index={swipe.index}
+              offset={swipe.offset}
+              onDecrement={() => swipe.goTo(swipe.index - 1)}
+              onIncrement={() => swipe.goTo(swipe.index + 1)}
+              onSelect={swipe.goTo}
+              ratio={content?.ratio ?? null}
+              reduceMotion={reduceMotion}
+              size={badgeSize}
             />
+          )}
+          <View
+            style={[styles.textBlock, { minHeight: TEXT_BLOCK_HEIGHT }]}
+            testID={`badge-detail-page-${centredId}`}
+          >
+            {detailQuery.isPending ? (
+              <View style={styles.loading} testID="badge-detail-loading">
+                <Loader />
+              </View>
+            ) : !detailQuery.data || !content ? (
+              <View testID="badge-detail-missing">
+                <DeckNoteCard
+                  action={{
+                    label: BOOK_COPY.tryAgain,
+                    onPress: () => void detailQuery.refetch(),
+                    testID: 'badge-detail-retry',
+                  }}
+                  body={BOOK_COPY.loadFailedBody}
+                  glyph="offline"
+                  title={BOOK_COPY.detailFailedTitle}
+                />
+              </View>
+            ) : (
+              <BadgeSheetCopy content={content} fontScale={fontScale} />
+            )}
           </View>
-        ) : (
-          <BadgeSheetCopy content={content} fontScale={fontScale} />
-        )}
-      </View>
-      <View style={styles.footSpacer} />
+          <View style={styles.footSpacer} />
+        </View>
+      </GestureDetector>
       {content && !detailQuery.isPending ? (
         <BadgeSheetActions
           content={content}
@@ -353,7 +362,13 @@ function sheetLabel(
   }
 
   const metal =
-    entry.level === 3 ? 'gold' : entry.level === 2 ? 'silver' : entry.level === 1 ? 'bronze' : 'not yet';
+    entry.level === 3
+      ? 'gold'
+      : entry.level === 2
+        ? 'silver'
+        : entry.level === 1
+          ? 'bronze'
+          : 'not yet';
   const climb =
     content?.remaining != null && content.nextMetal
       ? `, ${content.remaining} more for ${content.nextMetal}`
@@ -363,7 +378,12 @@ function sheetLabel(
 
 function badgeSizeFor(windowHeight: number, bottomInset: number, fontScale: number): number {
   const reserved =
-    56 + TEXT_BLOCK_HEIGHT + BADGE_SHEET_BUTTON * 2 + 10 + Math.max(bottomInset, BADGE_SHEET_FOOT) + 24;
+    56 +
+    TEXT_BLOCK_HEIGHT +
+    BADGE_SHEET_BUTTON * 2 +
+    10 +
+    Math.max(bottomInset, BADGE_SHEET_FOOT) +
+    24;
   const available = windowHeight * 0.94 - reserved;
   const fitted = available * (100 / 106);
   const scaled = fontScale > 1.2 ? fitted * 0.86 : fitted;
@@ -396,6 +416,9 @@ const createStyles = (theme: Theme) =>
     textBlock: {
       paddingHorizontal: BADGE_SHEET_SIDE,
       paddingTop: 18,
+    },
+    dragArea: {
+      flex: 1,
     },
     footSpacer: {
       flex: 1,

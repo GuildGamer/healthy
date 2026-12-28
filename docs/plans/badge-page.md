@@ -143,10 +143,12 @@ For a badge at distance `d` from the middle (0 is centred, 1 is the next one), w
 | opacity    | `1 - a * 0.45`           |
 
 - The centred badge is drawn at `size` 272 (the badge itself, about 220 across the hexagon).
-- 150 of finger travel moves one badge. Let go past a quarter of a step, or with a flick, and it goes to the next one; otherwise it springs back. It stops at both ends.
-- Settle with a small overshoot, about 470 ms (one beat). Use `popSpring` from `packages/brand`.
+- 110 of finger travel moves one badge, and the row takes the drag after 5. Let go past a fifth of a step, or with a flick, and it goes to the next one; otherwise it springs back. A long drag crosses as many badges as the finger did, up to three. Past either end the row gives a little, then springs back.
+- You can drag anywhere above the buttons, not only on the badge.
+- Settle in 380 ms with a hint of overshoot (`SHEET_SPRING`). `popSpring` bounced too much for a row this wide.
+- The words and buttons change on release, not when the row stops. The rim waits 420 ms, so the metal runs once the badge has settled.
 - Tapping a neighbour brings it to the middle.
-- `playTapHaptic()` once, when a new badge settles.
+- `playTapHaptic()` once, when you let go on a new badge.
 - The row has one continuous position that is never reset when the middle badge changes. Resetting it shows the previous badge in the middle for a frame. The next metal fades out as its badge leaves the middle.
 - Follow the finger on the UI thread (Reanimated and Gesture Handler, both installed). Do not set React state on every move.
 - Draw only the badges within 2 of the middle. The art is SVG and the collection is long.

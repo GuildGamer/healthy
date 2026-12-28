@@ -1,8 +1,10 @@
 import type { BadgeBookEntry } from '@product/contract';
+import { memo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { GestureDetector, type GestureType } from 'react-native-gesture-handler';
 import Animated, {
+  runOnJS,
   type SharedValue,
+  useAnimatedReaction,
   useAnimatedStyle,
   useDerivedValue,
 } from 'react-native-reanimated';
@@ -21,9 +23,10 @@ import { visualOf, type BadgeLevel } from './types';
 interface BadgeSheetRowProps {
   entries: readonly BadgeBookEntry[];
   index: number;
+  /** The badge the drawn window sits around. Trails `index` until the row rests. */
+  drawCentre: number;
   /** Where the row is, in points. See `useBadgeSheetSwipe`. */
   offset: SharedValue<number>;
-  gesture: GestureType;
   reduceMotion: boolean;
   ratio: number | null;
   size: number;
@@ -38,8 +41,8 @@ interface BadgeSheetRowProps {
 export function BadgeSheetRow({
   entries,
   index,
+  drawCentre,
   offset,
-  gesture,
   reduceMotion,
   ratio,
   size,
@@ -50,54 +53,53 @@ export function BadgeSheetRow({
   onDecrement,
 }: BadgeSheetRowProps) {
   const height = size / BADGE_ASPECT;
-  const visible = sheetVisibleIndexes(index, entries.length);
+  const visible = sheetVisibleIndexes(drawCentre, entries.length);
 
   return (
-    <GestureDetector gesture={gesture}>
-      <View
-        accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
-        accessibilityLabel={accessibilityLabel}
-        accessibilityRole="adjustable"
-        accessible
-        onAccessibilityAction={(event) => {
-          if (event.nativeEvent.actionName === 'increment') {
-            onIncrement();
-            return;
-          }
+    <View
+      accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+      accessibilityLabel={accessibilityLabel}
+      accessibilityRole="adjustable"
+      accessible
+      onAccessibilityAction={(event) => {
+        if (event.nativeEvent.actionName === 'increment') {
+          onIncrement();
+          return;
+        }
 
-          if (event.nativeEvent.actionName === 'decrement') {
-            onDecrement();
-          }
-        }}
-        style={[styles.row, { height }]}
-        testID="badge-sheet-pages"
-      >
-        {visible.map((itemIndex) => {
-          const entry = entries[itemIndex];
-          if (!entry) {
-            return null;
-          }
+        if (event.nativeEvent.actionName === 'decrement') {
+          onDecrement();
+        }
+      }}
+      style={[styles.row, { height }]}
+      testID="badge-sheet-pages"
+    >
+      {visible.map((itemIndex) => {
+        const entry = entries[itemIndex];
+        if (!entry) {
+          return null;
+        }
 
-          return (
-            <SheetBadge
-              offset={offset}
-              entry={entry}
-              index={itemIndex}
-              key={entry.badge.id}
-              onPress={() => onSelect(itemIndex)}
-              ratio={itemIndex === index ? ratio : null}
-              reduceMotion={reduceMotion}
-              finished={itemIndex === index && finished}
-              size={size}
-            />
-          );
-        })}
-      </View>
-    </GestureDetector>
+        return (
+          <SheetBadge
+            offset={offset}
+            entry={entry}
+            index={itemIndex}
+            key={entry.badge.id}
+            onSelect={onSelect}
+            ratio={itemIndex === index ? ratio : null}
+            reduceMotion={reduceMotion}
+            finished={itemIndex === index && finished}
+            size={size}
+          />
+        );
+      })}
+    </View>
   );
 }
 
-function SheetBadge({
+/** Redraws only when its own badge changes, never because another one was centred. */
+const SheetBadge = memo(function SheetBadge({
   entry,
   index,
   offset,
@@ -105,7 +107,7 @@ function SheetBadge({
   reduceMotion,
   finished,
   size,
-  onPress,
+  onSelect,
 }: {
   entry: BadgeBookEntry;
   index: number;
@@ -114,7 +116,7 @@ function SheetBadge({
   reduceMotion: boolean;
   finished: boolean;
   size: number;
-  onPress: () => void;
+  onSelect: (index: number) => void;
 }) {
   const visual = visualOf(entry.badge);
   const level = asLevel(entry.level);
@@ -126,6 +128,22 @@ function SheetBadge({
   // badge only adds the next metal and never swaps the badge itself.
   const canClimb = entry.badge.levels != null && level < 3;
   const metalOpacity = useDerivedValue(() => sheetMetalOpacity(sheetDistance(index, offset.value)));
+  // The middle badge changes on release, while the last one is still in view.
+  // It keeps its metal until that has faded, so the bronze never blinks out.
+  const [heldRatio, setHeldRatio] = useState(ratio);
+  if (ratio !== null && ratio !== heldRatio) {
+    setHeldRatio(ratio);
+  }
+  const isMiddle = ratio !== null;
+  useAnimatedReaction(
+    () => metalOpacity.value === 0 && !isMiddle,
+    (isGone, wasGone) => {
+      if (isGone && !wasGone) {
+        runOnJS(setHeldRatio)(null);
+      }
+    },
+    [isMiddle],
+  );
   const poseStyle = useAnimatedStyle(() => {
     const pose = sheetBadgePose(sheetDistance(index, offset.value), reduceMotion);
     return {
@@ -141,14 +159,14 @@ function SheetBadge({
 
   return (
     <Animated.View style={[styles.badge, { width: size, height }, poseStyle]}>
-      <Pressable onPress={onPress} style={{ width: size, height }}>
+      <Pressable onPress={() => onSelect(index)} style={{ width: size, height }}>
         {canClimb ? (
           <BadgeClimb
             badge={visual}
             level={level}
             number={number}
             metalOpacity={metalOpacity}
-            ratio={ratio ?? 0}
+            ratio={ratio ?? heldRatio ?? 0}
             reduceMotion={reduceMotion}
             size={size}
             state={state}
@@ -166,7 +184,7 @@ function SheetBadge({
       </Pressable>
     </Animated.View>
   );
-}
+});
 
 function asLevel(level: number): BadgeLevel {
   if (level === 1 || level === 2 || level === 3) {

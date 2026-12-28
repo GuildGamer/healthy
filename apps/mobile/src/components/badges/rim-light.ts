@@ -4,6 +4,8 @@
  * Times are milliseconds from the moment the metal stops, unless they say so.
  */
 
+/** The row settles first, then the metal runs. */
+export const RIM_SETTLE_MS = 420;
 /** The new metal runs from the top corner to its place. */
 export const RIM_RUN_MS = 1100;
 /** The clock for the landing starts a little early, for the bump. */
@@ -29,7 +31,7 @@ const SWEEP_TO = 140;
 const IDLE_FLASH_AT_MS = 560;
 const IDLE_FLASH_SCALE = 0.6;
 
-export const RIM_IDLE_DELAY_MS = RIM_RUN_MS + SWEEP_AT_MS + RIM_IDLE_EVERY_MS;
+export const RIM_IDLE_DELAY_MS = RIM_SETTLE_MS + RIM_RUN_MS + SWEEP_AT_MS + RIM_IDLE_EVERY_MS;
 
 export type RimFlash = {
   starOpacity: number;
