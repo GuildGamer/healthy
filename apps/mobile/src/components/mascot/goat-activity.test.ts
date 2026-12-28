@@ -1,22 +1,16 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { MATCH_METRIC_LABEL } from '@/components/matches/match-metric';
-import {
-  GOAT_ACTIVITIES,
-  isGoatActivity,
-  WORKOUT_GUIDE,
-  workoutStepAt,
-  workoutStepsFollowLoop,
-} from './goat-activity';
+import { GOAT_ACTIVITIES, isGoatActivity, WORKOUT_GUIDE } from './goat-activity';
 
-/** Frames in an animated WebP: one ANMF chunk each. */
-function webpFrameCount(path: string): number {
+/** How long one pass of an animated WebP takes, from the time in each frame's header. */
+function webpLoopMs(path: string): number {
   const bytes = readFileSync(path);
-  let count = 0;
+  let total = 0;
   for (let at = bytes.indexOf('ANMF'); at >= 0; at = bytes.indexOf('ANMF', at + 4)) {
-    count += 1;
+    total += bytes.readUIntLE(at + 20, 3);
   }
-  return count;
+  return total;
 }
 
 const ASSETS = join(__dirname, '../../../assets/mascot');
@@ -34,45 +28,16 @@ describe('goat activities', () => {
     const steps = entry.steps ?? [];
     expect(steps.length > 0 || Boolean(entry.paragraph)).toBe(true);
     expect(steps.length).toBeLessThanOrEqual(4);
-    for (const text of [
-      entry.why,
-      entry.tip ?? '',
-      entry.paragraph ?? '',
-      ...steps.map((s) => s.text),
-    ]) {
+    for (const text of [entry.why, entry.tip ?? '', entry.paragraph ?? '', ...steps]) {
       expect(text).not.toMatch(/\u2014/);
     }
   });
 
-  it.each(GOAT_ACTIVITIES)('%s steps are timed to its own baked loop', (activity) => {
-    const entry = WORKOUT_GUIDE[activity];
-    expect(webpFrameCount(join(ASSETS, `sheet/${activity}.webp`))).toBe(entry.frameCount);
+  it.each(GOAT_ACTIVITIES)('%s moves as fast in the sheet as on its tile', (activity) => {
+    const sheet = webpLoopMs(join(ASSETS, `sheet/${activity}.webp`));
+    const tile = webpLoopMs(join(ASSETS, `tile/${activity}.webp`));
 
-    if (!workoutStepsFollowLoop(entry)) {
-      return;
-    }
-
-    // Every frame lights exactly one step, so the highlight never blinks off or doubles up.
-    for (let frame = 0; frame < entry.frameCount; frame += 1) {
-      const lit = (entry.steps ?? []).filter((step) =>
-        step.frames.some(([from, to]) => frame >= from && frame <= to),
-      );
-      expect(lit).toHaveLength(1);
-      expect(workoutStepAt(entry, frame)).not.toBeNull();
-    }
-  });
-
-  it('lights push-ups in the order he moves', () => {
-    const entry = WORKOUT_GUIDE.pushups;
-    expect(workoutStepAt(entry, 0)).toBe(2);
-    expect(workoutStepAt(entry, 5)).toBe(0);
-    expect(workoutStepAt(entry, 11)).toBe(1);
-  });
-
-  it('never lights a hold or a walk', () => {
-    expect(workoutStepsFollowLoop(WORKOUT_GUIDE.plank)).toBe(false);
-    expect(workoutStepsFollowLoop(WORKOUT_GUIDE.walk)).toBe(false);
-    expect(workoutStepAt(WORKOUT_GUIDE.plank, 4)).toBeNull();
+    expect(Math.abs(sheet - tile)).toBeLessThan(100);
   });
 
   // Baked at 3x their drawn size so lines and halftone stay sharp. The big sheet

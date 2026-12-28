@@ -1,7 +1,7 @@
 import { StyleSheet } from 'react-native';
 import { act, render, screen, within } from '@testing-library/react-native';
 import { Image } from 'expo-image';
-import { GOAT_FRAME_MS } from './goat-activity';
+import { STEP_LIT_MS } from './goat-activity';
 import { WorkoutGuide } from './WorkoutGuide';
 
 jest.mock('@/lib/use-reduce-motion', () => ({ useReduceMotion: jest.fn(() => false) }));
@@ -49,32 +49,39 @@ describe('WorkoutGuide', () => {
     expect(within(guide).queryByText('How to do it')).toBeNull();
   });
 
-  it('lights the step he is doing, in time with his loop', () => {
+  it('lights the steps in order, each long enough to read, then starts again', () => {
     render(<WorkoutGuide activity="pushups" testID="guide" />);
     expect(litSteps(3)).toEqual([false, false, false]);
 
     startLoop();
-    // Frame 0: holding the line.
-    expect(litSteps(3)).toEqual([false, false, true]);
-
-    act(() => {
-      jest.advanceTimersByTime(GOAT_FRAME_MS * 5);
-    });
-    // Frame 5: lowering.
     expect(litSteps(3)).toEqual([true, false, false]);
 
     act(() => {
-      jest.advanceTimersByTime(GOAT_FRAME_MS * 6);
+      jest.advanceTimersByTime(STEP_LIT_MS - 1);
     });
-    // Frame 11: pressing back up.
+    expect(litSteps(3)).toEqual([true, false, false]);
+
+    act(() => {
+      jest.advanceTimersByTime(1);
+    });
     expect(litSteps(3)).toEqual([false, true, false]);
+
+    act(() => {
+      jest.advanceTimersByTime(STEP_LIT_MS);
+    });
+    expect(litSteps(3)).toEqual([false, false, true]);
+
+    act(() => {
+      jest.advanceTimersByTime(STEP_LIT_MS);
+    });
+    expect(litSteps(3)).toEqual([true, false, false]);
   });
 
   it('never lights a hold', () => {
     render(<WorkoutGuide activity="plank" testID="guide" />);
     startLoop();
     act(() => {
-      jest.advanceTimersByTime(GOAT_FRAME_MS * 10);
+      jest.advanceTimersByTime(STEP_LIT_MS * 2);
     });
 
     expect(litSteps(3)).toEqual([false, false, false]);
@@ -86,7 +93,7 @@ describe('WorkoutGuide', () => {
     render(<WorkoutGuide activity="squats" testID="guide" />);
     startLoop();
     act(() => {
-      jest.advanceTimersByTime(GOAT_FRAME_MS * 6);
+      jest.advanceTimersByTime(STEP_LIT_MS * 2);
     });
 
     expect(litSteps(3)).toEqual([false, false, false]);

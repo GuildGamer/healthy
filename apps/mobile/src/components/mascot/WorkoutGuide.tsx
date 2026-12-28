@@ -16,13 +16,7 @@ import { Glyph, type GlyphName } from '@/components/icons';
 import { useReduceMotion } from '@/lib/use-reduce-motion';
 import { mixHex, type Theme, useTheme, useThemedStyles, withAlpha } from '@/theme';
 import { GoatLoop } from './GoatLoop';
-import {
-  GOAT_FRAME_MS,
-  type GoatActivity,
-  WORKOUT_GUIDE,
-  workoutStepAt,
-  workoutStepsFollowLoop,
-} from './goat-activity';
+import { type GoatActivity, STEP_LIT_MS, WORKOUT_GUIDE } from './goat-activity';
 
 interface WorkoutGuideProps {
   activity: GoatActivity;
@@ -49,8 +43,8 @@ const COUNTED_GLYPH: Record<'camera' | 'device' | 'none', GlyphName> = {
 
 /**
  * How to do a move, as the goat does it: he works out on a mat in the activity's
- * colour, and the step he is on lights up in time with his loop. The sheet
- * around it stays plain. See WorkoutSheet in the design system.
+ * colour at full speed, while the steps light up one after another, slowly
+ * enough to read. The sheet around it stays plain. See WorkoutSheet in the design system.
  */
 export function WorkoutGuide({ activity, title, testID }: WorkoutGuideProps) {
   const styles = useThemedStyles(createStyles);
@@ -63,13 +57,12 @@ export function WorkoutGuide({ activity, title, testID }: WorkoutGuideProps) {
       : activity === 'any_daily'
         ? deckCards.streakTone
         : deckCards.tones.strength;
-  const followsLoop = !isReduceMotionEnabled && workoutStepsFollowLoop(guide);
-  const litStep = useLitStep(activity, followsLoop);
   const entrance = useEntrance(isReduceMotionEnabled);
   const steps = guide.steps ?? [];
+  const isCues = guide.stepsAreCues === true;
+  const litStep = useLitStep(activity, isReduceMotionEnabled || isCues ? 0 : steps.length);
   const stepFade = isReduceMotionEnabled ? undefined : STEP_FADE;
   const textFade = isReduceMotionEnabled ? undefined : TEXT_FADE;
-  const isCues = steps.length > 0 && !workoutStepsFollowLoop(guide);
 
   return (
     <View testID={testID}>
@@ -115,7 +108,7 @@ export function WorkoutGuide({ activity, title, testID }: WorkoutGuideProps) {
               const isLit = litStep.index === index;
               return (
                 <Animated.View
-                  key={step.text}
+                  key={step}
                   style={[
                     styles.step,
                     steps.length > 3 && styles.stepTight,
@@ -139,7 +132,7 @@ export function WorkoutGuide({ activity, title, testID }: WorkoutGuideProps) {
                     </Animated.Text>
                   </Animated.View>
                   <Animated.Text style={[styles.stepText, isLit && styles.stepTextLit, textFade]}>
-                    {step.text}
+                    {step}
                   </Animated.Text>
                 </Animated.View>
               );
@@ -157,12 +150,8 @@ export function WorkoutGuide({ activity, title, testID }: WorkoutGuideProps) {
   );
 }
 
-/**
- * The step lit on the loop's current frame. Starts counting when the clip loads,
- * so the light lines up with frame 0. Off for holds, walks and Reduce Motion.
- */
-/** A lit step fades in and out rather than snapping. */
-const STEP_FADE_MS = 280;
+/** The light glides from one step to the next: one beat. */
+const STEP_FADE_MS = 469;
 const STEP_FADE: CSSStyle = {
   transitionProperty: ['backgroundColor', 'borderColor'],
   transitionDuration: `${STEP_FADE_MS}ms`,
@@ -174,32 +163,33 @@ const TEXT_FADE: CSSStyle = {
   transitionTimingFunction: 'ease-in-out',
 };
 
-function useLitStep(activity: GoatActivity, isOn: boolean) {
-  const guide = WORKOUT_GUIDE[activity];
-  const [startedAt, setStartedAt] = useState<number | null>(null);
+/**
+ * The step to read now. Goes through them in order, from the first, on its own
+ * clock. Starts when the goat does. With no steps to light, nothing ever is.
+ */
+function useLitStep(activity: GoatActivity, stepCount: number) {
+  const [hasStarted, setHasStarted] = useState(false);
   const [index, setIndex] = useState<number | null>(null);
 
   useEffect(() => {
-    setStartedAt(null);
+    setHasStarted(false);
     setIndex(null);
   }, [activity]);
 
   useEffect(() => {
-    if (!isOn || startedAt == null) {
+    if (stepCount === 0 || !hasStarted) {
       setIndex(null);
       return;
     }
-    const tick = () => {
-      const frame = Math.floor((Date.now() - startedAt) / GOAT_FRAME_MS) % guide.frameCount;
-      const next = workoutStepAt(guide, frame);
-      setIndex((current) => (current === next ? current : next));
-    };
-    tick();
-    const timer = setInterval(tick, GOAT_FRAME_MS);
+    setIndex(0);
+    const timer = setInterval(
+      () => setIndex((current) => ((current ?? -1) + 1) % stepCount),
+      STEP_LIT_MS,
+    );
     return () => clearInterval(timer);
-  }, [guide, isOn, startedAt]);
+  }, [hasStarted, stepCount]);
 
-  return { index, start: () => setStartedAt((current) => current ?? Date.now()) };
+  return { index, start: () => setHasStarted(true) };
 }
 
 /**
