@@ -1,6 +1,6 @@
 import { palettes } from '@product/brand';
 import { type ExpoWebGLRenderingContext, GLView } from 'expo-gl';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { type LayoutChangeEvent, StyleSheet, View } from 'react-native';
 import { useTheme } from '@/theme';
 import {
@@ -27,6 +27,9 @@ const PALETTES: Record<'dark' | 'light', AthletePalette> = {
   },
 };
 
+/** Long enough for the safe area and the buttons to finish moving the page about. */
+const SETTLE_MS = 80;
+
 interface AthleteStageProps {
   /** Turning this off sends him away as dust; turning it on brings him back. */
   isPresent: boolean;
@@ -43,14 +46,22 @@ export default function AthleteStage({ isPresent, headroom, onUnavailable }: Ath
   const [renderer, setRenderer] = useState<AthleteRenderer | null>(null);
   useAthleteLoop({ renderer, palette: PALETTES[scheme], isPresent });
 
+  const settling = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(settling.current), []);
+
   // The first layout can come before the safe area is known, and be too tall.
-  function fitTo({ nativeEvent: { layout } }: LayoutChangeEvent) {
+  // Waiting for the last one also spares Android a surface dropped while it is
+  // still being set up, which expo-gl does not survive.
+  function fitWhenSettled({ nativeEvent: { layout } }: LayoutChangeEvent) {
     const { width, height } = layout;
+    clearTimeout(settling.current);
     if (width <= 0 || height <= 0 || (size?.width === width && size.height === height)) {
       return;
     }
-    setRenderer(null);
-    setSize({ width, height });
+    settling.current = setTimeout(() => {
+      setRenderer(null);
+      setSize({ width, height });
+    }, SETTLE_MS);
   }
 
   // Android also drops the surface while another screen covers this one, and
@@ -72,7 +83,7 @@ export default function AthleteStage({ isPresent, headroom, onUnavailable }: Ath
       accessibilityLabel="An athlete doing squats, push-ups and a jump"
       accessibilityRole="image"
       accessible
-      onLayout={fitTo}
+      onLayout={fitWhenSettled}
       pointerEvents="none"
       style={styles.stage}
       testID="athlete-stage"
