@@ -70,6 +70,7 @@ export default function AthleteStage({ isPresent, headroom, onUnavailable }: Ath
       accessibilityRole="image"
       accessible
       onLayout={keepFirstSize}
+      pointerEvents="none"
       style={styles.stage}
       testID="athlete-stage"
     >

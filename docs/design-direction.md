@@ -59,7 +59,7 @@ still matches.
 
 ### The first screen: an athlete in empty space
 
-Someone without an account sees the wordmark, the sign-in buttons, and one man
+Someone signed out, new or logging back in, sees the wordmark, the sign-in buttons, and one man
 drawn in contour lines working through a set: squats, push-ups, a jump. No
 title and no sentences; he is the message.
 

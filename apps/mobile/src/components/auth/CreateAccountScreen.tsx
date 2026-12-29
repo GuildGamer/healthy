@@ -1,11 +1,9 @@
 import type { PublicMatchInvitePreview } from '@product/contract';
 import { spacing } from '@product/brand';
-import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { ScreenLoader } from '@/components/feedback';
 import { InlineNotice } from '@/components/forms';
-import { AthleteWelcome, canShowAthlete } from './AthleteWelcome';
-import { FIRST_SCREEN } from './constants/first-screen';
+import { AthleteWelcome, useHasAthlete } from './AthleteWelcome';
 import { DeckCard } from './DeckCard';
 import { FrontDoorLayout, FrontDoorTitle } from './FrontDoorLayout';
 import { FieldNote, SwitchLink, TermsLine } from './FrontDoorText';
@@ -35,7 +33,7 @@ export function CreateAccountScreen({
   const google = useGoogleSignIn(onSignedIn);
   const pendingInvite = usePendingInvite();
   const socialBusy = apple.isPending || google.isPending;
-  const [hasAthlete, setHasAthlete] = useState(() => FIRST_SCREEN === 'athlete' && canShowAthlete());
+  const athlete = useHasAthlete();
 
   if (pendingInvite.isPending) {
     return <ScreenLoader />;
@@ -72,11 +70,11 @@ export function CreateAccountScreen({
       }
       testID="create-account"
     >
-      {!invite && hasAthlete ? (
+      {!invite && athlete.hasAthlete ? (
         <AthleteWelcome
           errorMessage={socialError}
           isSigningIn={socialBusy}
-          onUnavailable={() => setHasAthlete(false)}
+          onUnavailable={athlete.giveUp}
         />
       ) : (
         <>

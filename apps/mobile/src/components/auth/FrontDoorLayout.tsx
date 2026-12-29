@@ -14,7 +14,7 @@ import { Glyph } from '@/components/icons';
 import { NoticeRevealProvider } from '@/components/forms/notice-reveal';
 import { type Theme, useTheme, useThemedStyles } from '@/theme';
 
-const NAV_BUTTON_SIZE = 40;
+export const NAV_BUTTON_SIZE = 40;
 
 interface FrontDoorLayoutProps {
   children: ReactNode;

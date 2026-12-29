@@ -1,4 +1,5 @@
 import { InlineNotice } from '@/components/forms';
+import { AthleteWelcome, useHasAthlete } from './AthleteWelcome';
 import { FrontDoorLayout, FrontDoorTitle } from './FrontDoorLayout';
 import { SwitchLink } from './FrontDoorText';
 import { AppleAuthButton, EmailAuthButton, GoogleAuthButton } from './SocialAuthButton';
@@ -23,6 +24,7 @@ export function WelcomeBackScreen({
 }: WelcomeBackScreenProps) {
   const apple = useAppleSignIn(onSignedIn);
   const google = useGoogleSignIn(onSignedIn);
+  const athlete = useHasAthlete();
   const lastSignInMethod = useLastSignInMethod();
   const socialBusy = apple.isPending || google.isPending;
   const socialError = apple.errorMessage ?? google.errorMessage;
@@ -64,12 +66,23 @@ export function WelcomeBackScreen({
       onBackPress={onBackPress}
       testID="welcome-back"
     >
-      <FrontDoorTitle
-        subtitle="Log in the way you signed up. Your streak, points and groups are kept with your account."
-        title="Welcome back"
-      />
-      <WelcomeDeck />
-      {socialError ? <InlineNotice icon="alert" message={socialError} tone="error" /> : null}
+      {athlete.hasAthlete ? (
+        <AthleteWelcome
+          errorMessage={socialError}
+          isSigningIn={socialBusy}
+          isUnderBackButton
+          onUnavailable={athlete.giveUp}
+        />
+      ) : (
+        <>
+          <FrontDoorTitle
+            subtitle="Log in the way you signed up. Your streak, points and groups are kept with your account."
+            title="Welcome back"
+          />
+          <WelcomeDeck />
+          {socialError ? <InlineNotice icon="alert" message={socialError} tone="error" /> : null}
+        </>
+      )}
     </FrontDoorLayout>
   );
 }
