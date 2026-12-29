@@ -57,6 +57,20 @@ corners. Changing the native splash (background, icon, radius) needs a new
 binary. The animated strike can move over the air only when the still frame
 still matches.
 
+### The first screen: an athlete in empty space
+
+Someone without an account sees the wordmark, the sign-in buttons, and one man
+drawn in contour lines working through a set: squats, push-ups, a jump. No
+title and no sentences; he is the message.
+
+- **Dust is only for arriving and leaving.** He forms out of it as the splash
+  opens, and breaks into it when a sign-in starts or another screen opens.
+  Nobody waits for it. During the set he is always solid.
+- **Green is speed.** Only fast hands and feet leave threads, and only an
+  impact lights the floor.
+- **Reduce Motion:** one still, near the top of the jump.
+- A group invite keeps its own welcome, about the group.
+
 ### Today paints once
 
 Today used to assemble itself from several requests: profile, due cards,
