@@ -1,15 +1,10 @@
 import { fontSize, fontWeight, spacing } from '@product/brand';
 import { type ReactNode, useState } from 'react';
-import { type LayoutRectangle, StyleSheet, type TextStyle, View } from 'react-native';
+import { StyleSheet, type TextStyle, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { RollingNumber } from '@/components/celebration';
-import {
-  PosterGoat,
-  posterHasGoatRoom,
-  type PosterGoatPose,
-  useNumeralAnchor,
-} from '@/components/share/PosterGoat';
 import { ShareBrandLockup } from '@/components/share/ShareBrandLockup';
+import { useNumeralAnchor } from '@/components/share/useNumeralAnchor';
 import { WordSticker } from '@/components/share/WordSticker';
 import { fitRouteToViewBox, type ShareRoutePoint } from '@/lib/share-route-path';
 import { useTheme } from '@/theme';
@@ -42,7 +37,6 @@ export function SharePosterCard({
   corners = 'round',
   width = SHARE_POSTER_WIDTH,
   height = SHARE_POSTER_HEIGHT,
-  goat,
   scene,
   stamp = poster.stamp ?? null,
   testID = 'share-poster-image',
@@ -61,14 +55,8 @@ export function SharePosterCard({
   width?: number;
   height?: number;
   /**
-   * The goat on the card. Default: standing on the numeral (flex) when it is a
-   * short number with room above it; `null` for none.
-   */
-  goat?: PosterGoatPose | null;
-  /**
    * A scene between the top row and the numeral (the day's fan of cards). It is
-   * given the measured space; the numeral drops to its compact size and the
-   * scene carries the goat.
+   * given the measured space; the numeral drops to its compact size.
    */
   scene?: (size: { width: number; height: number }) => ReactNode;
   /** A word sticker slapped over the numeral's right edge ("New PB"). */
@@ -100,21 +88,8 @@ export function SharePosterCard({
   const radius = corners === 'round' ? SHARE_POSTER_RADIUS : 0;
   const pad = SHARE_POSTER_PADDING * layoutScale;
   const brandHeight = Math.round(40 * layoutScale);
-  const hasFacts = Boolean(poster.facts && poster.facts.length > 0);
-  const goatPose =
-    goat === null || scene
-      ? null
-      : posterHasGoatRoom(poster.value, hasFacts, hasRoute)
-        ? (goat ?? 'flex')
-        : null;
   const numeral = useNumeralAnchor(poster.value, valueMetrics.fontSize);
   const [sceneSize, setSceneSize] = useState<{ width: number; height: number } | null>(null);
-  const [row, setRow] = useState({ x: 0, y: 0 });
-  const [labelBox, setLabelBox] = useState<LayoutRectangle | null>(null);
-  const [cornerBox, setCornerBox] = useState<LayoutRectangle | null>(null);
-  const obstacles = [labelBox, cornerBox]
-    .filter((b): b is LayoutRectangle => b !== null)
-    .map((b) => ({ x: row.x + b.x, width: b.width, bottom: row.y + b.y + b.height }));
 
   return (
     <View
@@ -131,25 +106,9 @@ export function SharePosterCard({
         ) : null}
       </View>
       <View style={[styles.type, { padding: pad }]}>
-        <View
-          onLayout={(event) => {
-            const { x, y } = event.nativeEvent.layout;
-            setRow({ x, y });
-          }}
-          style={styles.posterTop}
-        >
-          <SharePosterText
-            onLayout={(event) => setLabelBox(event.nativeEvent.layout)}
-            style={labelStyle}
-          >
-            {poster.label}
-          </SharePosterText>
-          <SharePosterText
-            onLayout={(event) => setCornerBox(event.nativeEvent.layout)}
-            style={labelStyle}
-          >
-            {corner}
-          </SharePosterText>
+        <View style={styles.posterTop}>
+          <SharePosterText style={labelStyle}>{poster.label}</SharePosterText>
+          <SharePosterText style={labelStyle}>{corner}</SharePosterText>
         </View>
         {scene ? (
           <View
@@ -233,16 +192,6 @@ export function SharePosterCard({
           >
             <WordSticker size={76 * layoutScale} testID="share-poster-stamp" word={stamp} />
           </View>
-        ) : null}
-        {goatPose ? (
-          <PosterGoat
-            anchor={numeral.anchor}
-            boxWidth={width}
-            obstacles={obstacles}
-            inset={pad}
-            pose={goatPose}
-            width={(goatPose === 'flex' ? 88 : 84) * layoutScale}
-          />
         ) : null}
       </View>
     </View>

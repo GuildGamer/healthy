@@ -4,8 +4,6 @@ import { Image } from 'expo-image';
 import { StyleSheet, Text, View } from 'react-native';
 import { WordSticker } from './WordSticker';
 
-const GOAT_CELEBRATE = require('../../../assets/mascot/share/goat-celebrate.webp');
-const GOAT_ASPECT = 600 / 595;
 /** The top three stand on the podium. */
 const PODIUM = 3;
 
@@ -14,8 +12,7 @@ type Standing = MatchBoard['standings'][number];
 /**
  * The board as solid pillars: height is the score, the face (or initials) on
  * top, the score inside. A "1st" word sticker sits on the lower part of the
- * winner's pillar, never over a face. When you won, the goat's victory jump
- * stands beside the pillars with a small shadow on their baseline.
+ * winner's pillar, never over a face.
  */
 export function GroupPodium({
   standings,
@@ -38,11 +35,8 @@ export function GroupPodium({
   const top = [...standings].sort((a, b) => a.rank - b.rank).slice(0, PODIUM);
   const best = Math.max(1, ...top.map((row) => row.score));
   const face = 26 * scale;
-  const youWon = top[0]?.isYou === true && top[0].score > 0;
-  const goatW = youWon ? Math.min(height * 0.95, width * 0.3) : 0;
-  const pillarsW = width - goatW;
   const gap = 8 * scale;
-  const pillarW = Math.min(56 * scale, (pillarsW - gap * (top.length - 1)) / top.length);
+  const pillarW = Math.min(72 * scale, (width - gap * (top.length - 1)) / top.length);
   const maxPillar = height - face - 6 * scale;
   if (top.length < 2 || maxPillar < 28 * scale) {
     return null;
@@ -50,7 +44,7 @@ export function GroupPodium({
 
   return (
     <View pointerEvents="none" style={[styles.scene, { width, height }]} testID={testID}>
-      <View style={[styles.pillars, { gap, width: pillarsW }]}>
+      <View style={[styles.pillars, { gap, width }]}>
         {top.map((row) => {
           const h = Math.max(maxPillar * 0.28, (maxPillar * row.score) / best);
           return (
@@ -82,16 +76,6 @@ export function GroupPodium({
           );
         })}
       </View>
-      {youWon ? (
-        <View style={[styles.goatSpot, { width: goatW }]}>
-          <View style={[styles.ground, { width: goatW * 0.36, height: 5 * scale }]} />
-          <Image
-            accessibilityElementsHidden
-            source={GOAT_CELEBRATE}
-            style={{ width: goatW, height: goatW / GOAT_ASPECT, marginBottom: 10 * scale }}
-          />
-        </View>
-      ) : null}
     </View>
   );
 }
@@ -150,6 +134,7 @@ const styles = StyleSheet.create({
   pillars: {
     flexDirection: 'row',
     alignItems: 'flex-end',
+    justifyContent: 'center',
   },
   column: {
     alignItems: 'center',
@@ -174,15 +159,5 @@ const styles = StyleSheet.create({
   },
   initialsText: {
     fontWeight: fontWeight.semibold,
-  },
-  goatSpot: {
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-  },
-  ground: {
-    position: 'absolute',
-    bottom: 0,
-    borderRadius: 99,
-    backgroundColor: 'rgba(5,7,13,0.3)',
   },
 });

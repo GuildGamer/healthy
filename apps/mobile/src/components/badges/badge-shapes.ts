@@ -25,6 +25,6 @@ export const BADGE_LOCKED_FILL = '#D5DAE2';
 
 /**
  * Where the art image sits: every sticker-art-*.webp is framed on the box
- * x -16..116, y -26..106 (132 x 132), so the goat breaks out over the edge.
+ * x -16..116, y -26..106 (132 x 132), so the art may break out over the edge.
  */
 export const BADGE_ART_FRAME = { x: -16, y: -26, size: 132 } as const;

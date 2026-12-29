@@ -11,9 +11,9 @@ import { dayShareHero } from './day-share';
 import type { DayShareContent } from './types/day-share';
 
 /**
- * The day as a deck poster: the day's finished cards fanned out with the goat
- * jumping in front of them, the streak (or today's tally) as the numeral, hairline
- * brand row. Without the cards (an old link), the goat jumps beside the numeral. It is the shared share card filled with the streak colour, so it
+ * The day as a deck poster: the day's finished cards fanned out,
+ * the streak (or today's tally) as the numeral, hairline
+ * brand row. It is the shared share card filled with the streak colour, so it
  * can never drift from the other cards.
  */
 export function DayShareCard({
@@ -40,7 +40,6 @@ export function DayShareCard({
     <SharePosterCard
       corners={corners}
       fillId={fillId}
-      goat="celebrate"
       scene={
         content.kinds && content.kinds.length > 0
           ? (size) => (

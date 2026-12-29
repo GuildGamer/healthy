@@ -29,7 +29,6 @@ import { ANNOUNCEMENT_COPY } from './constants/announcement-copy';
 import { BOOK_QUERY_KEY, MATCHES_QUERY_KEY } from './constants/book-copy';
 import { handoverScale } from './handover-sample';
 import { HANDOVER, HANDOVER_BEAT_MS } from './handover-track';
-import { HandoverGoat } from './HandoverGoat';
 import { HandoverBadge } from './HandoverBadge';
 import { BadgeAnnouncementCard } from './BadgeAnnouncementCard';
 
@@ -37,7 +36,7 @@ const TEXT_LINES = 7;
 const DONE_AFTER_TEXT_MS = 700;
 const SWIPE_CLOSE_DY = 80;
 
-/** Hand it over: the goat throws the badge onto the card of the set that earned it. */
+/** Hand it over: the badge rises and spins onto the card of the set that earned it. */
 export function BadgeAnnouncementScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -104,7 +103,8 @@ export function BadgeAnnouncementScreen() {
   const pan = useMemo(
     () =>
       PanResponder.create({
-        onMoveShouldSetPanResponder: (_event, gesture) => gesture.dy > 12 && Math.abs(gesture.dy) > Math.abs(gesture.dx),
+        onMoveShouldSetPanResponder: (_event, gesture) =>
+          gesture.dy > 12 && Math.abs(gesture.dy) > Math.abs(gesture.dx),
         onPanResponderRelease: (_event, gesture) => {
           if (gesture.dy > SWIPE_CLOSE_DY) {
             void closeAndAdvance();
@@ -204,7 +204,10 @@ function HandoverMoment({
 
   useEffect(() => {
     if (reduceMotion) {
-      fade.value = withTiming(1, { duration: HANDOVER.reduceMotionFadeMs, easing: Easing.out(Easing.cubic) });
+      fade.value = withTiming(1, {
+        duration: HANDOVER.reduceMotionFadeMs,
+        easing: Easing.out(Easing.cubic),
+      });
       void playMilestoneHaptic();
       return;
     }
@@ -239,10 +242,7 @@ function HandoverMoment({
     const textTimers = Array.from({ length: TEXT_LINES }, (_, index) =>
       setTimeout(() => setTextStep(index + 1), textMs + index * stagger),
     );
-    const doneTimer = setTimeout(
-      () => setDoneVisible(true),
-      textMs + DONE_AFTER_TEXT_MS,
-    );
+    const doneTimer = setTimeout(() => setDoneVisible(true), textMs + DONE_AFTER_TEXT_MS);
 
     return () => {
       clearTimeout(slapTimer);
@@ -300,7 +300,6 @@ function HandoverMoment({
             shine={false}
             badge={visual}
           />
-          <HandoverGoat originY={originY} play scale={scale} />
           <HandoverBadge
             elapsedMs={elapsedMs}
             layer="front"
