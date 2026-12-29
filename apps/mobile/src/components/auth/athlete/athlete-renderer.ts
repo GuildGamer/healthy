@@ -441,8 +441,7 @@ export function createAthleteRenderer(gl: GL, stage: StageSize): AthleteRenderer
       gl.endFrameEXP();
     },
     waitUntilDrawn() {
-      // Any call that reads back from the graphics thread waits for its queue to empty.
-      gl.getError();
+      gl.flushEXP();
     },
   };
 }
