@@ -34,6 +34,7 @@ export function useAthleteLoop({ renderer, palette, isPresent }: AthleteLoopOpti
     }
 
     let previousMs: number | null = null;
+    let restUntilMs = 0;
     let request = requestAnimationFrame(function step(nowMs) {
       stage.playedMs += Math.min(nowMs - (previousMs ?? nowMs), LONGEST_STEP_MS);
       previousMs = nowMs;
@@ -42,7 +43,16 @@ export function useAthleteLoop({ renderer, palette, isPresent }: AthleteLoopOpti
         renderer.clear();
         return;
       }
-      renderer.draw(moment, palette);
+      // Frames are sent without waiting, so a slow GPU (the simulator's) would pile them
+      // up until iOS kills the app as it leaves the screen. Wait for each one, then rest
+      // as long as the wait took so touches still get through.
+      if (performance.now() >= restUntilMs) {
+        renderer.draw(moment, palette);
+        const sentMs = performance.now();
+        renderer.waitUntilDrawn();
+        const drawnMs = performance.now();
+        restUntilMs = drawnMs + (drawnMs - sentMs);
+      }
       request = requestAnimationFrame(step);
     });
     return () => cancelAnimationFrame(request);
