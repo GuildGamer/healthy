@@ -4,16 +4,28 @@ import { StyleSheet, Text, View } from 'react-native';
 import { formatPoints } from '@/components/points';
 import { type Theme, useThemedStyles } from '@/theme';
 import { BOARD_COPY } from './constants/board';
+import { LeaderboardFace } from './LeaderboardFace';
 
 const RANK_WIDTH = 26;
+const FACE_SIZE = 38;
 
 /** A name and a score, and nothing else. You are "You", so your name is never read back. */
-export function LeaderboardRow({ entry, isFirst }: { entry: LeaderboardEntry; isFirst: boolean }) {
+export function LeaderboardRow({
+  entry,
+  isFirst,
+  yourName,
+}: {
+  entry: LeaderboardEntry;
+  isFirst: boolean;
+  /** For your initial only. */
+  yourName: string;
+}) {
   const styles = useThemedStyles(createStyles);
   const name = entry.isCurrentUser ? BOARD_COPY.you : entry.displayName;
 
   return (
     <View
+      accessible
       accessibilityLabel={`${entry.rank}. ${name}, ${entry.points} points`}
       style={[
         styles.row,
@@ -23,6 +35,11 @@ export function LeaderboardRow({ entry, isFirst }: { entry: LeaderboardEntry; is
       testID={`leaderboard-row-${entry.rank}`}
     >
       <Text style={styles.rank}>{entry.rank}</Text>
+      <LeaderboardFace
+        isYou={entry.isCurrentUser}
+        name={entry.isCurrentUser ? yourName : name}
+        size={FACE_SIZE}
+      />
       <Text numberOfLines={1} style={styles.name}>
         {name}
       </Text>
@@ -47,7 +64,7 @@ const createStyles = (theme: Theme) =>
       flexDirection: 'row',
       alignItems: 'center',
       gap: 12,
-      paddingVertical: 11,
+      paddingVertical: 10,
       paddingHorizontal: spacing.xs,
     },
     divider: {
@@ -71,6 +88,7 @@ const createStyles = (theme: Theme) =>
       flex: 1,
       color: theme.colors.text,
       fontSize: fontSize.row,
+      fontWeight: fontWeight.medium,
     },
     points: {
       color: theme.colors.text,

@@ -18,6 +18,7 @@ import { type Theme, useTheme, useThemedStyles } from '@/theme';
 import type { FaceLook } from './group-today';
 
 const BADGE_RATIO = 0.5;
+const BADGE_MAX = 24;
 const RING_GAP = 3;
 const FACE_TONE_ORDER: readonly (keyof DeckCardTones)[] = [
   'water',
@@ -46,6 +47,7 @@ interface GroupFaceProps {
   /** Fires a double pulse when incremented. */
   pulseKey?: number;
   onPress?: () => void;
+  onLongPress?: () => void;
   accessibilityLabel?: string;
   testID?: string;
 }
@@ -74,6 +76,7 @@ export function GroupFace({
   bumpKey = 0,
   pulseKey = 0,
   onPress,
+  onLongPress,
   accessibilityLabel,
   testID,
 }: GroupFaceProps) {
@@ -118,11 +121,9 @@ export function GroupFace({
     face
   );
 
-  const animated = (
-    <Animated.View style={[bumpStyle, pulseStyle]}>{ringed}</Animated.View>
-  );
+  const animated = <Animated.View style={[bumpStyle, pulseStyle]}>{ringed}</Animated.View>;
 
-  if (!onPress) {
+  if (!onPress && !onLongPress) {
     return animated;
   }
 
@@ -131,6 +132,7 @@ export function GroupFace({
       accessibilityLabel={accessibilityLabel ?? name}
       accessibilityRole="button"
       hitSlop={6}
+      onLongPress={onLongPress}
       onPress={onPress}
     >
       {animated}
@@ -171,7 +173,7 @@ function FaceBadgeMark({ badge, size }: { badge: FaceBadge; size: number }) {
     return null;
   }
 
-  const badgeSize = Math.max(16, Math.round(size * BADGE_RATIO));
+  const badgeSize = Math.min(Math.max(16, Math.round(size * BADGE_RATIO)), BADGE_MAX);
   const isTick = badge === 'tick';
 
   return (

@@ -1,6 +1,10 @@
 import type { MatchBoard } from '@product/client';
+import { fontSize, fontWeight, lineHeight } from '@product/brand';
+import { StyleSheet, Text } from 'react-native';
 import { DeckButton } from '@/components/deck';
 import type { GlyphName } from '@/components/icons';
+import { type Theme, useThemedStyles } from '@/theme';
+import { boardLeadLine } from './board-lead';
 import { BOARD_COPY, RESULT_COPY } from './match-copy';
 import { type MatchSessionRoute, matchBoardAction } from './match-metric';
 
@@ -22,6 +26,8 @@ interface BoardDockProps {
  * playing stays beside it, quieter, because your score counts from now.
  */
 export function BoardDock({ match, isWaiting, onAct, onShare, onSeeResult }: BoardDockProps) {
+  const styles = useThemedStyles(createStyles);
+
   if (match.status === 'completed') {
     return (
       <>
@@ -53,7 +59,17 @@ export function BoardDock({ match, isWaiting, onAct, onShare, onSeeResult }: Boa
   );
 
   if (!isWaiting) {
-    return actButton;
+    const leadLine = boardLeadLine(match);
+    return (
+      <>
+        {leadLine ? (
+          <Text style={styles.lead} testID="match-lead-line">
+            {leadLine}
+          </Text>
+        ) : null}
+        {actButton}
+      </>
+    );
   }
 
   return (
@@ -68,3 +84,14 @@ export function BoardDock({ match, isWaiting, onAct, onShare, onSeeResult }: Boa
     </>
   );
 }
+
+const createStyles = (theme: Theme) =>
+  StyleSheet.create({
+    lead: {
+      color: theme.colors.text,
+      fontSize: fontSize.sm,
+      fontWeight: fontWeight.medium,
+      lineHeight: lineHeight.sm,
+      textAlign: 'center',
+    },
+  });

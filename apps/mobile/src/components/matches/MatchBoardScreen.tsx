@@ -1,4 +1,5 @@
 import type { MatchBoard, MatchStanding } from '@product/client';
+import { matchTimeLeft } from '@product/contract/match-board';
 import { useQuery } from '@tanstack/react-query';
 import { type Href, Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -9,14 +10,18 @@ import { ScreenLoader } from '@/components/feedback';
 import { ProfilePhotoPreviewModal } from '@/components/profile/ProfilePhotoPreviewModal';
 import { ShareDestinationSheet } from '@/components/share';
 import { goBackOrHome } from '@/lib/go-back';
+import { usePendingSync } from '@/lib/pending-sync-store';
 import { hasSeenMatchResult } from '@/lib/seen-match-results';
+import { podiumStandings } from './board-lead';
 import { BoardDock } from './BoardDock';
+import type { BoardFaceHandlers } from './BoardFace';
 import { BoardHero } from './BoardHero';
+import { BoardList } from './BoardList';
 import { BoardOptionsSheet } from './BoardOptionsSheet';
+import { BoardPodium } from './BoardPodium';
 import { GroupPage } from './GroupPage';
-import { GroupStandings } from './GroupStandings';
-import { GroupTodayStrip } from './GroupTodayStrip';
-import { BOARD_COPY, GROUPS_COPY } from './match-copy';
+import { groupTitle } from './group-today';
+import { BOARD_COPY, GROUPS_COPY, MATCH_MODE_LABEL } from './match-copy';
 import { NudgeSheet } from './NudgeSheet';
 import { inviteSharePayload } from './share-match-link';
 import { useFaceTaps } from './useFaceTaps';
@@ -79,6 +84,16 @@ export function MatchBoardScreen({ matchId }: { matchId: string }) {
   );
 }
 
+/** "Best set · 3 days left" */
+function boardSubtitle(match: MatchBoard): string {
+  const when = {
+    open: matchTimeLeft(match.endsAt),
+    completed: BOARD_COPY.ended,
+    cancelled: BOARD_COPY.cancelled,
+  }[match.status];
+  return `${MATCH_MODE_LABEL[match.scoringMode]} · ${when}`;
+}
+
 type BoardActions = Pick<ReturnType<typeof useGroupBoard>, 'cancel' | 'leave' | 'react'>;
 
 function LiveBoard({
@@ -130,6 +145,25 @@ function LiveBoard({
     setIsShareOpen(true);
     router.setParams({ shareInvite: undefined });
   }, [params.shareInvite, router]);
+
+  const sync = usePendingSync();
+  const pendingBonus = sync.pendingCountByMatchId.get(match.id) ?? 0;
+  const places = isWaiting ? [] : podiumStandings(match.standings);
+  const hasPodium = places.length > 0;
+  const faceHandlers: BoardFaceHandlers = {
+    isOpen,
+    onTapFace: faces.onTapFace,
+    onPreviewPhoto: setPreviewUri,
+    bumpKeys: moments.faceBumpKeys,
+    pulseKeys: moments.facePulseKeys,
+  };
+
+  function openMember(userId: string) {
+    router.push({
+      pathname: '/matches/[matchId]/member/[userId]',
+      params: { matchId: match.id, userId },
+    } as unknown as Href);
+  }
 
   const openShare = () => setIsShareOpen(true);
 
@@ -190,6 +224,9 @@ function LiveBoard({
         nav={
           <DeckPageNav
             onBack={() => goBackOrHome(BACK_HREF)}
+            // Without a podium the colour card below carries the name.
+            subtitle={hasPodium ? boardSubtitle(match) : undefined}
+            title={hasPodium ? groupTitle(match.standings, match) : undefined}
             right={
               <BoardNavActions
                 canShare={canShare}
@@ -203,22 +240,24 @@ function LiveBoard({
         onPullRefresh={onRefresh}
         testID="match-board-screen"
       >
-        <BoardHero isWaiting={isWaiting} match={match} />
-        {isOpen && !isWaiting ? (
-          <GroupTodayStrip
-            faceBumpKeys={moments.faceBumpKeys}
-            facePulseKeys={moments.facePulseKeys}
-            onTapFace={faces.onTapFace}
-            rules={match}
-            standings={match.standings}
+        {hasPodium ? (
+          <BoardPodium
+            handlers={faceHandlers}
+            match={match}
+            onOpenMember={openMember}
+            pendingBonus={pendingBonus}
+            places={places}
           />
-        ) : null}
+        ) : (
+          <BoardHero isWaiting={isWaiting} match={match} />
+        )}
         {isWaiting ? null : (
-          <GroupStandings
-            matchId={match.id}
-            onPreviewPhoto={setPreviewUri}
+          <BoardList
+            handlers={faceHandlers}
+            onOpenMember={openMember}
+            pendingBonus={pendingBonus}
+            rows={match.standings.filter((row) => !places.includes(row))}
             rules={match}
-            standings={match.standings}
             yourRankPopKey={moments.yourRankPopKey}
           />
         )}

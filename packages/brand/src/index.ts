@@ -224,6 +224,13 @@ export const lightDeckCards: DeckCardColors = {
   },
 };
 
+/** First, second and third on the weekly board, the same in either scheme. */
+export const medalTones = {
+  gold: '#F5BC42',
+  silver: '#AEBCD4',
+  bronze: '#E39A6C',
+} as const;
+
 export const deckCardPalettes: Record<ColorScheme, DeckCardColors> = {
   dark: darkDeckCards,
   light: lightDeckCards,

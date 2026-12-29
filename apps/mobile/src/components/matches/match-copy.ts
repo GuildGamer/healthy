@@ -82,7 +82,19 @@ export const CREATE_COPY = {
 } as const;
 
 export const BOARD_COPY = {
-  today: 'Today',
+  doneToday: 'Done today',
+  notYetToday: 'Not yet today',
+  cheerAction: (name: string) => `Cheer ${name}`,
+  nudgeAction: (name: string) => `Nudge ${name}`,
+  ended: 'Ended',
+  cancelled: 'Cancelled',
+  holdTheTop: (time: string) => `${time} to hold the top spot`,
+  beatInOneSet: (score: string) => `Beat ${score} in one set to take the lead`,
+  beatInOneHold: (score: string) => `Beat ${score} in one hold to take the lead`,
+  moreToLead: (amount: string) => `${amount} to take the lead`,
+  duelLevel: 'You’re level',
+  duelYouLead: (gap: string) => `You’re ${gap} ahead`,
+  duelTheyLead: (name: string, gap: string) => `${name} is ${gap} ahead`,
   standings: 'Standings',
   you: 'You',
   invited: 'Invited',

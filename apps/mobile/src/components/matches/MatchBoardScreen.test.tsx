@@ -50,17 +50,66 @@ describe('MatchBoardScreen', () => {
     mockedApi.reactToMatchMember.mockImplementation(async () => liveBoard());
   });
 
-  it('leads with the group best and who holds it, then today, then standings', async () => {
+  it('leads with the podium, then what it takes to lead', async () => {
     mockedApi.getMatch.mockResolvedValue(liveBoard());
     const view = renderWithClient(<MatchBoardScreen matchId="m1" />);
 
-    const hero = await screen.findByTestId('match-board-hero');
-    expect(within(hero).getByText('Walking total')).toBeOnTheScreen();
-    expect(within(hero).getByText('112')).toBeOnTheScreen();
-    expect(within(hero).getByText('Group best · Ada')).toBeOnTheScreen();
-    expect(screen.getByText('2 of 3 walked')).toBeOnTheScreen();
-    expect(screen.getByTestId('match-standing-tunde')).toBeOnTheScreen();
+    const podium = await screen.findByTestId('match-board-podium');
+    expect(screen.getByText('Total · 4 days left')).toBeOnTheScreen();
+    expect(within(podium).getByText('112 minutes')).toBeOnTheScreen();
+    expect(within(podium).getByText('You')).toBeOnTheScreen();
+    expect(within(podium).getByTestId('match-standing-tunde')).toBeOnTheScreen();
+    expect(screen.getByText('27 more minutes to take the lead')).toBeOnTheScreen();
     expect(screen.getByText('Start a walk')).toBeOnTheScreen();
+    await view.cleanup();
+  });
+
+  it('lists everyone the podium does not hold, with who has moved today', async () => {
+    const board = liveBoard();
+    mockedApi.getMatch.mockResolvedValue({
+      ...board,
+      participantCount: 6,
+      standings: [
+        ...board.standings,
+        standing({ userId: 'kemi', displayName: 'Kemi', rank: 4, score: 20, doneToday: true }),
+        standing({ userId: 'femi', displayName: 'Femi', rank: 5, score: 0 }),
+        standing({ userId: 'bola', displayName: 'Bola', rank: 6, isPending: true }),
+      ],
+    });
+    const view = renderWithClient(<MatchBoardScreen matchId="m1" />);
+
+    const list = within(await screen.findByTestId('match-standings'));
+    expect(list.queryByTestId('match-standing-ada')).toBeNull();
+    expect(list.getByText('Done today')).toBeOnTheScreen();
+    expect(list.getByText('Not yet today')).toBeOnTheScreen();
+    expect(list.getByText('Invited')).toBeOnTheScreen();
+    await view.cleanup();
+  });
+
+  it('keeps the colour card until somebody scores', async () => {
+    const board = liveBoard();
+    mockedApi.getMatch.mockResolvedValue({
+      ...board,
+      standings: board.standings.map((row) => ({ ...row, score: 0 })),
+    });
+    const view = renderWithClient(<MatchBoardScreen matchId="m1" />);
+
+    const hero = within(await screen.findByTestId('match-board-hero'));
+    expect(hero.getByText('No score yet')).toBeOnTheScreen();
+    expect(screen.queryByTestId('match-board-podium')).toBeNull();
+    expect(screen.getByTestId('match-standing-tunde')).toBeOnTheScreen();
+    await view.cleanup();
+  });
+
+  it('offers the cheer to a screen reader on the whole block', async () => {
+    mockedApi.getMatch.mockResolvedValue(liveBoard());
+    const view = renderWithClient(<MatchBoardScreen matchId="m1" />);
+
+    const block = await screen.findByTestId('match-standing-ada');
+    expect(block.props.accessibilityActions).toEqual([{ name: 'react', label: 'Cheer Ada' }]);
+    fireEvent(block, 'accessibilityAction', { nativeEvent: { actionName: 'react' } });
+
+    expect(await screen.findByText('You cheered Ada')).toBeOnTheScreen();
     await view.cleanup();
   });
 
@@ -139,7 +188,7 @@ describe('MatchBoardScreen', () => {
 
     expect(await screen.findByTestId('match-waiting')).toBeOnTheScreen();
     expect(screen.getByText('Your walking group')).toBeOnTheScreen();
-    expect(screen.queryByTestId('match-today-strip')).toBeNull();
+    expect(screen.queryByTestId('match-board-podium')).toBeNull();
 
     fireEvent.press(screen.getByTestId('match-share-link'));
     expect(await screen.findByTestId('match-share-destination-sheet')).toBeOnTheScreen();
@@ -180,18 +229,18 @@ describe('MatchBoardScreen', () => {
     const view = renderWithClient(<MatchBoardScreen matchId="m1" />);
 
     expect(await screen.findByTestId('match-day-squares')).toBeOnTheScreen();
-    expect(screen.getByText('of 3 days')).toBeOnTheScreen();
+    expect(screen.getByText('Your days')).toBeOnTheScreen();
     expect(screen.getByTestId('match-day-2026-10-20-hit')).toBeOnTheScreen();
     expect(screen.getByTestId('match-day-2026-10-21')).toBeOnTheScreen();
-    expect(screen.getByText('Streak')).toBeOnTheScreen();
+    expect(screen.getByText('Streak · 4 days left')).toBeOnTheScreen();
     await view.cleanup();
   });
 
-  it('opens a member’s photo from the standings', async () => {
+  it('opens a member’s photo when their face is held', async () => {
     mockedApi.getMatch.mockResolvedValue(liveBoard());
     const view = renderWithClient(<MatchBoardScreen matchId="m1" />);
 
-    fireEvent.press(await screen.findByLabelText('Ada’s photo'));
+    fireEvent(await screen.findByLabelText('Ada'), 'longPress');
 
     expect(await screen.findByTestId('profile-photo-preview-image')).toBeOnTheScreen();
     await view.cleanup();

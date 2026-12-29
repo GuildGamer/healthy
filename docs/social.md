@@ -333,21 +333,22 @@ consistency" below for why this replaces the current per-row card.
 The score is mode-dependent and so is the small label beneath it — `best`,
 `total`, or `days`. That pairing is the whole mechanism by which the board
 reflects the mode; there is no separate leaderboard layout per mode. The
-standings bar already normalises against the leader, which holds for all three.
+podium block heights already measure against the leader, which holds for all three.
 
-The one display-face numeral on the board is the member's own score in the hero,
-matching `streakValue` on Home. Standings rows use the body face. Under
-`days_completed` the hero tints `colors.streak` on an unbroken run — the role
-exists so celebration never rides on `warning`. As a phase 2 polish, a 7-day
-window can render a row of filled and unfilled day dots in place of the number,
-which is the same visual language as the today strip below. Windows longer than
-7 days keep the number.
+The board opens on the **podium** (`components/podium`): the top three on blocks
+in the group's colour, as tall as their scores, with place numbers in the
+display face. Only people with a score stand on it; before anyone scores, the
+colour card keeps the board. Everyone else is a divider list below. Two people
+have no list, so the page says who is ahead. Above the primary button, one line
+says what takes the lead. Standings rows use the body face. Under
+`days_completed` the group takes the streak colour, so celebration never rides
+on `warning`, and a window of 7 days or fewer draws your days as squares,
+shown as "Your days" under the podium. Windows longer than 7 days have no dots.
 
-The group board keeps the `MatchBoardScreen` skeleton: kicker, title, your row,
-standings, one primary button. The single addition is a **today strip** above
-standings — members who have completed today filled in `colors.accent`, the rest
-muted. That row is the whole accountability mechanic and it is what we ship
-instead of a feed.
+Who has moved **today** is shown on the faces themselves, on the podium and in
+the list: a tick for done, a bell for nudged, and "Done today" or "Not yet
+today" under a name in the list. That is the whole accountability mechanic and
+it is what we ship instead of a feed. Holding a face opens the photo.
 
 - Tapping a filled member sends a **cheer**: one tap, accent flash, a light
   bounce, and a six-piece burst from that face. Light enough to send every
