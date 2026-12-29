@@ -37,7 +37,7 @@ describe('WorkoutGuide', () => {
     jest.useRealTimers();
   });
 
-  it('shows the name, why, steps and how it counts, on a mat', () => {
+  it('shows the name, why, steps and how it counts', () => {
     render(<WorkoutGuide activity="pushups" testID="guide" title="Push-ups" />);
     const guide = screen.getByTestId('guide');
 
@@ -45,7 +45,6 @@ describe('WorkoutGuide', () => {
     expect(within(guide).getByText(/core holding the line/)).toBeOnTheScreen();
     expect(within(guide).getByText('Lower your chest to just above the floor')).toBeOnTheScreen();
     expect(within(guide).getByText('The camera counts every rep')).toBeOnTheScreen();
-    expect(screen.getByTestId('guide-mat')).toBeOnTheScreen();
     expect(within(guide).queryByText('How to do it')).toBeNull();
   });
 
@@ -99,10 +98,27 @@ describe('WorkoutGuide', () => {
     expect(litSteps(3)).toEqual([false, false, false]);
   });
 
-  it('walks on a floor line, not a mat', () => {
-    render(<WorkoutGuide activity="walk" testID="guide" />);
+  it('gives mountain climbers longer on each step', () => {
+    render(<WorkoutGuide activity="mountain_climbers" testID="guide" />);
+    startLoop();
 
-    expect(screen.queryByTestId('guide-mat')).toBeNull();
+    act(() => {
+      jest.advanceTimersByTime(3199);
+    });
+    expect(litSteps(2)).toEqual([true, false]);
+
+    act(() => {
+      jest.advanceTimersByTime(1);
+    });
+    expect(litSteps(2)).toEqual([false, true]);
+  });
+
+  it('draws a floor line for a walk only', () => {
+    const { rerender } = render(<WorkoutGuide activity="pushups" testID="guide" />);
+    expect(screen.queryByTestId('guide-floor')).toBeNull();
+
+    rerender(<WorkoutGuide activity="walk" testID="guide" />);
+    expect(screen.getByTestId('guide-floor')).toBeOnTheScreen();
     expect(screen.getByText('Your phone or watch counts the minutes')).toBeOnTheScreen();
   });
 
@@ -110,6 +126,7 @@ describe('WorkoutGuide', () => {
     render(<WorkoutGuide activity="any_daily" testID="guide" />);
 
     expect(screen.getByText(/the day is yours/)).toBeOnTheScreen();
+    expect(screen.UNSAFE_queryByType(Image)).toBeNull();
     expect(screen.queryByTestId('guide-step-0')).toBeNull();
   });
 });

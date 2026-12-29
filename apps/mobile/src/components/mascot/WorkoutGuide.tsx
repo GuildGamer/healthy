@@ -6,15 +6,13 @@ import Animated, {
   useAnimatedStyle,
   useSharedValue,
   withDelay,
-  withSequence,
   withSpring,
   withTiming,
   type CSSStyle,
 } from 'react-native-reanimated';
-import Svg, { Path, Rect } from 'react-native-svg';
 import { Glyph, type GlyphName } from '@/components/icons';
 import { useReduceMotion } from '@/lib/use-reduce-motion';
-import { mixHex, type Theme, useTheme, useThemedStyles, withAlpha } from '@/theme';
+import { type Theme, useTheme, useThemedStyles, withAlpha } from '@/theme';
 import { GoatLoop } from './GoatLoop';
 import { type GoatActivity, STEP_LIT_MS, WORKOUT_GUIDE } from './goat-activity';
 
@@ -25,13 +23,11 @@ interface WorkoutGuideProps {
   testID?: string;
 }
 
-const GOAT_WIDTH = 300;
-const STAGE_HEIGHT = 226;
-const MAT_WIDTH = 262;
-const MAT_HEIGHT = 28;
-const MAT_EDGE = 4;
-const MAT_INSET = 20;
-const LAND_MS = 420;
+// The figure's frame has its mat and room to jump built in, so the stage is tall
+// enough that nothing overlaps what is above it.
+const CLIP_WIDTH = 324;
+const STAGE_HEIGHT = 276;
+const ICON_STAGE_HEIGHT = 160;
 const FADE_MS = 220;
 const WORDS_MS = 320;
 
@@ -42,9 +38,9 @@ const COUNTED_GLYPH: Record<'camera' | 'device' | 'none', GlyphName> = {
 };
 
 /**
- * How to do a move, as the goat does it: he works out on a mat in the activity's
- * colour at full speed, while the steps light up one after another, slowly
- * enough to read. The sheet around it stays plain. See WorkoutSheet in the design system.
+ * How to do a move: the figure works out at full speed while the steps light up
+ * one after another, slowly enough to read. The sheet around it stays plain.
+ * See WorkoutSheet in the design system.
  */
 export function WorkoutGuide({ activity, title, testID }: WorkoutGuideProps) {
   const styles = useThemedStyles(createStyles);
@@ -60,33 +56,21 @@ export function WorkoutGuide({ activity, title, testID }: WorkoutGuideProps) {
   const entrance = useEntrance(isReduceMotionEnabled);
   const steps = guide.steps ?? [];
   const isCues = guide.stepsAreCues === true;
-  const litStep = useLitStep(activity, isReduceMotionEnabled || isCues ? 0 : steps.length);
+  const litStep = useLitStep(
+    activity,
+    isReduceMotionEnabled || isCues ? 0 : steps.length,
+    guide.stepMs ?? STEP_LIT_MS,
+  );
   const stepFade = isReduceMotionEnabled ? undefined : STEP_FADE;
   const textFade = isReduceMotionEnabled ? undefined : TEXT_FADE;
 
   return (
     <View testID={testID}>
-      <View style={styles.stage}>
-        {guide.ground === 'mat' ? (
-          <Animated.View style={[styles.mat, entrance.mat]} testID={testID && `${testID}-mat`}>
-            <Svg height={MAT_HEIGHT} width={MAT_WIDTH}>
-              <Path
-                d={`M${MAT_INSET} 0 H${MAT_WIDTH - MAT_INSET} L${MAT_WIDTH} ${MAT_HEIGHT - MAT_EDGE} H0 Z`}
-                fill={mixHex(tone, colors.surface, 0.55)}
-              />
-              <Rect
-                fill={mixHex(tone, '#000000', 0.8)}
-                height={MAT_EDGE}
-                rx={2}
-                width={MAT_WIDTH}
-                y={MAT_HEIGHT - MAT_EDGE}
-              />
-            </Svg>
-          </Animated.View>
-        ) : (
-          <Animated.View style={[styles.floor, entrance.mat]} />
-        )}
-        <Animated.View style={[styles.goat, activity === 'walk' && styles.goatWalk, entrance.goat]}>
+      <View style={[styles.stage, activity === 'any_daily' && styles.stageIcon]}>
+        {guide.floorLine ? (
+          <Animated.View style={[styles.floor, entrance.floor]} testID={testID && `${testID}-floor`} />
+        ) : null}
+        <Animated.View style={[styles.clip, entrance.clip]}>
           <GoatLoop activity={activity} onLoad={litStep.start} size="sheet" />
         </Animated.View>
       </View>
@@ -165,9 +149,9 @@ const TEXT_FADE: CSSStyle = {
 
 /**
  * The step to read now. Goes through them in order, from the first, on its own
- * clock. Starts when the goat does. With no steps to light, nothing ever is.
+ * clock. Starts when the clip does. With no steps to light, nothing ever is.
  */
-function useLitStep(activity: GoatActivity, stepCount: number) {
+function useLitStep(activity: GoatActivity, stepCount: number, stepMs: number) {
   const [hasStarted, setHasStarted] = useState(false);
   const [index, setIndex] = useState<number | null>(null);
 
@@ -184,23 +168,22 @@ function useLitStep(activity: GoatActivity, stepCount: number) {
     setIndex(0);
     const timer = setInterval(
       () => setIndex((current) => ((current ?? -1) + 1) % stepCount),
-      STEP_LIT_MS,
+      stepMs,
     );
     return () => clearInterval(timer);
-  }, [hasStarted, stepCount]);
+  }, [hasStarted, stepCount, stepMs]);
 
   return { index, start: () => setHasStarted(true) };
 }
 
 /**
- * The opening: the goat pops in on the pop spring, the mat unrolls under him
- * and bumps when he lands, then the words come in a quarter beat apart.
- * Reduce Motion: everything fades in.
+ * The opening: the figure pops in on the pop spring, the floor line (a walk)
+ * draws out under it, then the words come in a quarter beat apart. Reduce
+ * Motion: everything fades in.
  */
 function useEntrance(isReduceMotionEnabled: boolean) {
-  const goat = useSharedValue(0);
-  const mat = useSharedValue(0);
-  const bump = useSharedValue(1);
+  const clip = useSharedValue(0);
+  const floor = useSharedValue(0);
   const word0 = useSharedValue(0);
   const word1 = useSharedValue(0);
   const word2 = useSharedValue(0);
@@ -209,19 +192,15 @@ function useEntrance(isReduceMotionEnabled: boolean) {
   useEffect(() => {
     if (isReduceMotionEnabled) {
       const fade = { duration: FADE_MS };
-      goat.value = withTiming(1, fade);
-      mat.value = withTiming(1, fade);
+      clip.value = withTiming(1, fade);
+      floor.value = withTiming(1, fade);
       words.forEach((word) => {
         word.value = withTiming(1, fade);
       });
       return;
     }
-    goat.value = withDelay(60, withSpring(1, popSpring));
-    mat.value = withDelay(160, withSpring(1, popSpring));
-    bump.value = withDelay(
-      60 + LAND_MS,
-      withSequence(withTiming(0.86, { duration: 80 }), withTiming(1, { duration: 154 })),
-    );
+    clip.value = withDelay(60, withSpring(1, popSpring));
+    floor.value = withDelay(160, withSpring(1, popSpring));
     words.forEach((word, index) => {
       word.value = withDelay(
         300 + stagger * index,
@@ -232,23 +211,20 @@ function useEntrance(isReduceMotionEnabled: boolean) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isReduceMotionEnabled]);
 
-  const goatStyle = useAnimatedStyle(() =>
+  const clipStyle = useAnimatedStyle(() =>
     isReduceMotionEnabled
-      ? { opacity: goat.value }
+      ? { opacity: clip.value }
       : {
-          opacity: Math.min(1, goat.value * 2),
-          transform: [{ translateY: (1 - goat.value) * -40 }, { scale: 0.4 + goat.value * 0.6 }],
+          opacity: Math.min(1, clip.value * 2),
+          transform: [{ translateY: (1 - clip.value) * -40 }, { scale: 0.4 + clip.value * 0.6 }],
         },
   );
-  const matStyle = useAnimatedStyle(() =>
+  const floorStyle = useAnimatedStyle(() =>
     isReduceMotionEnabled
-      ? { opacity: mat.value }
+      ? { opacity: floor.value }
       : {
-          opacity: Math.min(1, mat.value * 2),
-          transform: [
-            { scaleX: (0.2 + mat.value * 0.8) * (1 + (1 - bump.value) * 0.2) },
-            { scaleY: bump.value },
-          ],
+          opacity: Math.min(1, floor.value * 2),
+          transform: [{ scaleX: 0.2 + floor.value * 0.8 }],
         },
   );
   const words0 = useAnimatedStyle(() => ({
@@ -265,7 +241,7 @@ function useEntrance(isReduceMotionEnabled: boolean) {
   }));
   const wordStyles = [words0, words1, words2] as const;
 
-  return { goat: goatStyle, mat: matStyle, words: (index: 0 | 1 | 2) => wordStyles[index] };
+  return { clip: clipStyle, floor: floorStyle, words: (index: 0 | 1 | 2) => wordStyles[index] };
 }
 
 const createStyles = (theme: Theme) =>
@@ -274,14 +250,8 @@ const createStyles = (theme: Theme) =>
       height: STAGE_HEIGHT,
       marginTop: spacing.sm,
     },
-    mat: {
-      position: 'absolute',
-      bottom: 10,
-      left: '50%',
-      marginLeft: -MAT_WIDTH / 2,
-      width: MAT_WIDTH,
-      height: MAT_HEIGHT,
-      transformOrigin: 'bottom',
+    stageIcon: {
+      height: ICON_STAGE_HEIGHT,
     },
     floor: {
       position: 'absolute',
@@ -291,16 +261,12 @@ const createStyles = (theme: Theme) =>
       height: StyleSheet.hairlineWidth,
       backgroundColor: theme.colors.border,
     },
-    goat: {
+    clip: {
       position: 'absolute',
-      bottom: 18,
-      width: GOAT_WIDTH,
+      bottom: -4,
+      width: CLIP_WIDTH,
       left: '50%',
-      // The baked frame sits a touch right of the figure, so pull him back over the mat.
-      marginLeft: -GOAT_WIDTH / 2 - 7,
-    },
-    goatWalk: {
-      marginLeft: -GOAT_WIDTH / 2 + 11,
+      marginLeft: -CLIP_WIDTH / 2,
     },
     title: {
       color: theme.colors.text,

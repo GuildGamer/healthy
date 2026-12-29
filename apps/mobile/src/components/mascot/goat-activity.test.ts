@@ -14,6 +14,8 @@ function webpLoopMs(path: string): number {
 }
 
 const ASSETS = join(__dirname, '../../../assets/mascot');
+// Any daily challenge is not a move: an icon stands in for it.
+const MOVES = GOAT_ACTIVITIES.filter((activity) => activity !== 'any_daily');
 
 describe('goat activities', () => {
   it('covers every scored activity plus the open daily streak', () => {
@@ -33,16 +35,15 @@ describe('goat activities', () => {
     }
   });
 
-  it.each(GOAT_ACTIVITIES)('%s moves as fast in the sheet as on its tile', (activity) => {
+  it.each(MOVES)('%s moves as fast in the sheet as on its tile', (activity) => {
     const sheet = webpLoopMs(join(ASSETS, `sheet/${activity}.webp`));
     const tile = webpLoopMs(join(ASSETS, `tile/${activity}.webp`));
 
     expect(Math.abs(sheet - tile)).toBeLessThan(100);
   });
 
-  // Baked at 3x their drawn size so lines and halftone stay sharp. The big sheet
-  // loops get a larger budget; the longest (plank, 35 frames) is about 900 KB.
-  it.each(GOAT_ACTIVITIES)('%s has its loops and stills, sharp and kept in budget', (activity) => {
+  // Baked at 3x their drawn size so edges stay sharp, within a size budget.
+  it.each(MOVES)('%s has its loops and stills, sharp and kept in budget', (activity) => {
     for (const [file, budget] of [
       [`tile/${activity}.webp`, 400_000],
       [`tile/${activity}-still.webp`, 100_000],
