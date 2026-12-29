@@ -3,6 +3,7 @@ import { spacing } from '@product/brand';
 import { StyleSheet, View } from 'react-native';
 import { ScreenLoader } from '@/components/feedback';
 import { InlineNotice } from '@/components/forms';
+import { AthleteWelcome, useHasAthlete } from './AthleteWelcome';
 import { DeckCard } from './DeckCard';
 import { FrontDoorLayout, FrontDoorTitle } from './FrontDoorLayout';
 import { FieldNote, SwitchLink, TermsLine } from './FrontDoorText';
@@ -32,6 +33,7 @@ export function CreateAccountScreen({
   const google = useGoogleSignIn(onSignedIn);
   const pendingInvite = usePendingInvite();
   const socialBusy = apple.isPending || google.isPending;
+  const athlete = useHasAthlete();
 
   if (pendingInvite.isPending) {
     return <ScreenLoader />;
@@ -68,19 +70,31 @@ export function CreateAccountScreen({
       }
       testID="create-account"
     >
-      {invite ? (
-        <InviteWelcome invite={invite} />
+      {!invite && athlete.hasAthlete ? (
+        <AthleteWelcome
+          errorMessage={socialError}
+          isSigningIn={socialBusy}
+          onUnavailable={athlete.giveUp}
+        />
       ) : (
         <>
-          <FrontDoorTitle
-            subtitle="Camera-counted contests with friends. Push-ups, planks, squats. Settle who’s stronger."
-            title="Welcome to Beatset"
-          />
-          <WelcomeDeck />
+          {invite ? <InviteWelcome invite={invite} /> : <CardsWelcome />}
+          {socialError ? <InlineNotice icon="alert" message={socialError} tone="error" /> : null}
         </>
       )}
-      {socialError ? <InlineNotice icon="alert" message={socialError} tone="error" /> : null}
     </FrontDoorLayout>
+  );
+}
+
+function CardsWelcome() {
+  return (
+    <>
+      <FrontDoorTitle
+        subtitle="Camera-counted contests with friends. Push-ups, planks, squats. Settle who’s stronger."
+        title="Welcome to Beatset"
+      />
+      <WelcomeDeck />
+    </>
   );
 }
 

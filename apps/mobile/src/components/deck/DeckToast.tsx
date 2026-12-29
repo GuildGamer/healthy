@@ -1,7 +1,6 @@
 import { fontSize, fontWeight, palettes, radii, spacing } from '@product/brand';
-import { Image } from 'expo-image';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { GOAT_HEADS, GOAT_HEAD_ASPECT } from '@/components/feedback/goat-heads';
+import { NoticeIcon } from '@/components/icons';
 import { useTheme } from '@/theme';
 
 interface DeckToastProps {
@@ -13,7 +12,7 @@ interface DeckToastProps {
 
 /**
  * A line at the foot of the screen in the other scheme's colours, so it reads as
- * apart from the page, with the goat (joy) popping out of its left edge.
+ * apart from the page for the few seconds it is there.
  * Only good news is a toast: errors stay put as notices.
  */
 export function DeckToast({ message, action = null, onDismiss, testID }: DeckToastProps) {
@@ -26,7 +25,7 @@ export function DeckToast({ message, action = null, onDismiss, testID }: DeckToa
       style={[styles.toast, { backgroundColor: inverse.background }]}
       testID={testID}
     >
-      <Image accessibilityElementsHidden source={GOAT_HEADS.joy} style={styles.goat} />
+      <NoticeIcon color={inverse.accentText} glyphColor={inverse.background} name="check" />
       <Pressable accessibilityRole="button" onPress={onDismiss} style={styles.message}>
         <Text numberOfLines={1} style={[styles.text, { color: inverse.text }]}>
           {message}
@@ -39,15 +38,12 @@ export function DeckToast({ message, action = null, onDismiss, testID }: DeckToa
           onPress={action.onPress}
           testID={testID ? `${testID}-action` : undefined}
         >
-          <Text style={[styles.action, { color: inverse.accent }]}>{action.label}</Text>
+          <Text style={[styles.action, { color: inverse.accentText }]}>{action.label}</Text>
         </Pressable>
       ) : null}
     </View>
   );
 }
-
-/** The goat's head rises a little over the toast's top edge. */
-const GOAT_WIDTH = 64;
 
 const styles = StyleSheet.create({
   toast: {
@@ -59,16 +55,9 @@ const styles = StyleSheet.create({
     borderRadius: radii.lg,
     flexDirection: 'row',
     alignItems: 'center',
-    paddingLeft: GOAT_WIDTH + 2,
+    paddingLeft: 13,
     paddingRight: 18,
-    gap: spacing.md,
-  },
-  goat: {
-    position: 'absolute',
-    left: -6,
-    bottom: 0,
-    width: GOAT_WIDTH,
-    height: GOAT_WIDTH / GOAT_HEAD_ASPECT,
+    gap: 12,
   },
   message: {
     flex: 1,

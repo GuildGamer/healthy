@@ -44,7 +44,7 @@ describe.each<[string, BrandColors, DeckCardColors]>([
   ['Beatset night', darkColors, darkDeckCards],
   ['Clinic white', lightColors, lightDeckCards],
 ])('%s text contrast', (_mode, colors, deckCards) => {
-  it.each(['text', 'muted', 'accent', 'danger'] as const)(
+  it.each(['text', 'muted', 'accent', 'accentText', 'danger'] as const)(
     '%s reads on the page and on surface',
     (key) => {
       const bar = GREEN_KEYS.has(key) ? BRAND_GREEN : TEXT;

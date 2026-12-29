@@ -70,7 +70,7 @@ describe('DeleteAccountScreen', () => {
     fireEvent.press(screen.getByTestId('confirm-delete-account'));
 
     expect(
-      await screen.findByText(
+      await screen.findByLabelText(
         'Your membership renews on 3 Nov. Cancel it in the App Store first, then delete your account.',
       ),
     ).toBeOnTheScreen();
@@ -86,7 +86,7 @@ describe('DeleteAccountScreen', () => {
     fireEvent.press(screen.getByTestId('confirm-delete-account'));
 
     expect(
-      await screen.findByText('Couldn’t delete your account. Check your connection and try again.'),
+      await screen.findByLabelText('Couldn’t delete your account. Check your connection and try again.'),
     ).toBeOnTheScreen();
     expect(mockReplace).not.toHaveBeenCalled();
   });

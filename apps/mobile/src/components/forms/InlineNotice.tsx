@@ -3,13 +3,13 @@ import {
   fontSize,
   fontWeight,
   lineHeight,
+  palettes,
   popSpring,
   radii,
   spacing,
   stagger,
 } from '@product/brand';
-import { Image } from 'expo-image';
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, {
   useAnimatedStyle,
@@ -19,8 +19,7 @@ import Animated, {
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
-import { GOAT_HEADS, GOAT_HEAD_ASPECT } from '@/components/feedback/goat-heads';
-import { Glyph, type GlyphName } from '@/components/icons';
+import { NoticeIcon, type NoticeIconName } from '@/components/icons';
 import { playErrorHaptic } from '@/lib/haptics';
 import { useReduceMotion } from '@/lib/use-reduce-motion';
 import { type Theme, useTheme, useThemedStyles } from '@/theme';
@@ -35,52 +34,55 @@ export type InlineNoticeTone = 'error' | 'warning' | 'quiet';
 
 /**
  * Where the notice sits. `top` is under the page or sheet title, and brings
- * itself into view when it appears; `action` is where the button it is about
- * sits: pass that button as `children` and the notice holds it.
+ * itself into view when it appears; `action` is beside the button it is about,
+ * where the person is already looking.
  */
 export type InlineNoticePlacement = 'top' | 'action';
 
-const HEAD_WIDTH = 88;
-const HEAD_HEIGHT = HEAD_WIDTH / GOAT_HEAD_ASPECT;
-/** How far the head rises over the panel's top edge. */
-const HEAD_RISE = 22;
-const BADGE = 24;
-const PILL_HEAD_WIDTH = 38;
 const SHAKE = [-8, 8, -5, 5, 0];
+const ICON_SIZE = 24;
+const PILL_ICON_SIZE = 20;
+
+const TONE_ICON: Record<InlineNoticeTone, NoticeIconName> = {
+  error: 'alert',
+  warning: 'clock',
+  quiet: 'offline',
+};
+
+/** Orange carries a dark drawing in both modes; white on it is too faint. */
+const WARNING_DISC = palettes.dark.warning;
+const ON_WARNING_DISC = palettes.dark.background;
 
 /**
  * A message that stays on the page while its state holds, unlike a toast:
  * an action that was refused, a code that expired, no connection.
  *
- * The goat shows the feeling (shook, focus, sleepy) and the colour sits on a
- * small badge on his chin; the words stay plain, in the text colour. Errors and
- * warnings are a panel with his head breaking out of its top edge. The quiet
- * tone (connection) is a pill: being offline is a state, not an alarm.
+ * It is a slim bar in the page's own colours, the same shape as the toast. The
+ * colour is all in the icon; the words stay plain, in the text colour. A short
+ * quiet message (offline) is a pill: being offline is a state, not an alarm.
  */
 export function InlineNotice({
   message,
   tone,
-  icon,
+  icon = TONE_ICON[tone],
   placement = 'top',
   testID,
-  children,
 }: {
   message: string;
   tone: InlineNoticeTone;
-  /** Kept for callers; the goat and the badge now carry the feeling. */
-  icon?: GlyphName;
+  /** What the message is about, when that is clearer than its tone: a lock for a password. */
+  icon?: NoticeIconName;
   placement?: InlineNoticePlacement;
   testID?: string;
-  /** The action this notice is about (its button), held inside the notice. */
-  children?: ReactNode;
 }) {
-  const theme = useTheme();
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const revealNotice = useRevealNotice();
   const isReduceMotionEnabled = useReduceMotion();
   const revealedMessage = useRef<string | null>(null);
 
   const rise = useSharedValue(isReduceMotionEnabled ? 1 : 0);
-  const head = useSharedValue(isReduceMotionEnabled ? 1 : 0);
+  const pop = useSharedValue(isReduceMotionEnabled ? 1 : 0);
   const shake = useSharedValue(0);
 
   useEffect(() => {
@@ -98,13 +100,13 @@ export function InlineNotice({
     }
     if (isReduceMotionEnabled) {
       rise.value = 1;
-      head.value = 1;
+      pop.value = 1;
       return;
     }
     rise.value = 0;
-    head.value = 0;
+    pop.value = 0;
     rise.value = withSpring(1, popSpring);
-    head.value = withDelay(stagger, withSpring(1, popSpring));
+    pop.value = withDelay(stagger, withSpring(1, popSpring));
     if (tone === 'error') {
       const step = duration.shake / SHAKE.length;
       shake.value = withDelay(
@@ -112,74 +114,43 @@ export function InlineNotice({
         withSequence(...SHAKE.map((x) => withTiming(x, { duration: step }))),
       );
     }
-  }, [head, isReduceMotionEnabled, message, rise, shake, tone]);
+  }, [isReduceMotionEnabled, message, pop, rise, shake, tone]);
 
   const riseStyle = useAnimatedStyle(() => ({
     opacity: Math.min(1, rise.value * 1.6),
     transform: [{ translateY: (1 - rise.value) * 12 }, { translateX: shake.value }],
   }));
-  const headStyle = useAnimatedStyle(() => ({
-    opacity: Math.min(1, head.value * 2),
-    transform: [{ scale: 0.6 + 0.4 * head.value }],
+  const popStyle = useAnimatedStyle(() => ({
+    opacity: Math.min(1, pop.value * 2),
+    transform: [{ scale: 0.6 + 0.4 * pop.value }],
   }));
 
   const { title, body } = splitNotice(message);
-  const styles = useThemedStyles(createStyles);
-
-  // The pill is for a short state ("Offline"). A connection message with more to say
-  // is the panel with the sleepy goat and no badge, so it never stretches into a box.
-  if (tone === 'quiet' && !body && !children) {
-    return (
-      <Animated.View
-        accessible
-        accessibilityLiveRegion="polite"
-        accessibilityRole="alert"
-        style={[styles.pill, riseStyle]}
-        testID={testID}
-      >
-        <Animated.View pointerEvents="none" style={[styles.pillHead, headStyle]}>
-          <Image accessibilityElementsHidden source={GOAT_HEADS.sleepy} style={styles.fill} />
-        </Animated.View>
-        <Text style={styles.pillText}>
-          <Text style={styles.strong}>{title}</Text>
-          {body ? <Text style={styles.muted}>{` ${body}`}</Text> : null}
-        </Text>
-        {children ? <View style={styles.held}>{children}</View> : null}
-      </Animated.View>
-    );
-  }
-
-  const badgeColor = tone === 'error' ? theme.colors.danger : theme.colors.warning;
-  const headSource =
-    tone === 'error' ? GOAT_HEADS.shook : tone === 'warning' ? GOAT_HEADS.focus : GOAT_HEADS.sleepy;
+  const isPill = tone === 'quiet' && !body;
+  const disc = { error: colors.danger, warning: WARNING_DISC, quiet: colors.muted }[tone];
+  const { backgroundColor: surface } = styles.surface;
 
   return (
     <Animated.View
-      accessible={!children}
+      accessibilityLabel={message}
       accessibilityLiveRegion="polite"
       accessibilityRole="alert"
-      style={[styles.panel, riseStyle]}
+      accessible
+      style={[styles.surface, isPill ? styles.pill : styles.bar, riseStyle]}
       testID={testID}
     >
-      <View style={styles.row}>
-        <Text style={styles.message}>
-          <Text style={styles.strong}>{title}</Text>
-          {body ? <Text style={styles.muted}>{` ${body}`}</Text> : null}
-        </Text>
-      </View>
-      {children ? <View style={styles.held}>{children}</View> : null}
-      <Animated.View pointerEvents="none" style={[styles.head, headStyle]}>
-        <Image accessibilityElementsHidden source={headSource} style={styles.fill} />
-        {tone === 'quiet' ? null : (
-          <View style={[styles.badge, { backgroundColor: badgeColor }]}>
-            {tone === 'error' ? (
-              <Text style={styles.bang}>!</Text>
-            ) : (
-              <Glyph color="#FFFFFF" name="clock" size={14} strokeWidth={2.4} />
-            )}
-          </View>
-        )}
+      <Animated.View style={popStyle}>
+        <NoticeIcon
+          color={disc}
+          glyphColor={tone === 'warning' ? ON_WARNING_DISC : surface}
+          name={icon}
+          size={isPill ? PILL_ICON_SIZE : ICON_SIZE}
+        />
       </Animated.View>
+      <View style={styles.words}>
+        <Text style={[styles.title, body || isPill ? styles.strong : null]}>{title}</Text>
+        {body ? <Text style={styles.body}>{body}</Text> : null}
+      </View>
     </Animated.View>
   );
 }
@@ -202,96 +173,53 @@ function createStyles({ colors, deckCards, scheme }: Theme) {
         borderColor: colors.border,
         shadowColor: deckCards.shadow,
         shadowOpacity: 1,
-        shadowRadius: 12,
-        shadowOffset: { width: 0, height: 4 },
+        shadowRadius: 10,
+        shadowOffset: { width: 0, height: 3 },
         elevation: 2,
       }
     : null;
 
   return StyleSheet.create({
-    panel: {
-      marginTop: spacing.md + HEAD_RISE,
-      borderRadius: radii.lg,
+    surface: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginTop: spacing.md,
       backgroundColor: surface,
-      paddingTop: 14,
-      paddingBottom: 14,
-      paddingHorizontal: 12,
       ...edge,
     },
-    row: {
-      minHeight: HEAD_HEIGHT - HEAD_RISE - 14,
-      justifyContent: 'center',
-      paddingLeft: HEAD_WIDTH - 2,
-      paddingRight: 4,
-    },
-    message: {
-      fontSize: fontSize.sm,
-      lineHeight: lineHeight.sm,
-      color: colors.text,
-    },
-    strong: {
-      color: colors.text,
-      fontWeight: fontWeight.semibold,
-    },
-    muted: {
-      color: colors.muted,
-      fontWeight: fontWeight.regular,
-    },
-    held: {
-      marginTop: spacing.md,
-    },
-    head: {
-      position: 'absolute',
-      left: 0,
-      top: -HEAD_RISE,
-      width: HEAD_WIDTH,
-      height: HEAD_HEIGHT,
-    },
-    fill: {
-      width: '100%',
-      height: '100%',
-    },
-    badge: {
-      position: 'absolute',
-      left: HEAD_WIDTH - BADGE - 6,
-      top: HEAD_HEIGHT - BADGE - 4,
-      width: BADGE,
-      height: BADGE,
-      borderRadius: BADGE / 2,
-      alignItems: 'center',
-      justifyContent: 'center',
-      borderWidth: 2,
-      borderColor: surface,
-    },
-    bang: {
-      color: '#FFFFFF',
-      fontSize: 15,
-      lineHeight: 17,
-      fontWeight: fontWeight.bold,
+    /** One line stands as tall as the toast. */
+    bar: {
+      minHeight: 50,
+      borderRadius: radii.lg,
+      paddingVertical: 9,
+      paddingLeft: 13,
+      paddingRight: 18,
+      gap: 12,
     },
     pill: {
       alignSelf: 'flex-start',
-      marginTop: spacing.md,
-      minHeight: 38,
-      borderRadius: 19,
-      backgroundColor: surface,
-      paddingLeft: PILL_HEAD_WIDTH + 8,
+      minHeight: 36,
+      borderRadius: 18,
+      paddingVertical: spacing.sm,
+      paddingLeft: spacing.sm,
       paddingRight: 14,
-      paddingVertical: 9,
-      justifyContent: 'center',
-      ...edge,
+      gap: spacing.sm,
     },
-    pillHead: {
-      position: 'absolute',
-      left: 2,
-      top: -8,
-      width: PILL_HEAD_WIDTH,
-      height: PILL_HEAD_WIDTH / GOAT_HEAD_ASPECT,
+    words: {
+      flexShrink: 1,
     },
-    pillText: {
-      fontSize: fontSize.sm,
-      lineHeight: lineHeight.sm,
+    title: {
       color: colors.text,
+      fontSize: fontSize.row,
+      lineHeight: lineHeight.row,
+    },
+    strong: {
+      fontWeight: fontWeight.semibold,
+    },
+    body: {
+      color: colors.muted,
+      fontSize: fontSize.meta,
+      lineHeight: lineHeight.meta,
     },
   });
 }

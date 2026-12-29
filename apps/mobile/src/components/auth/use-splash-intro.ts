@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { playBurstHaptic, playStrikeHaptic } from '@/lib/haptics';
+import { markAppRevealed } from '@/lib/launch-reveal';
 import { useReduceMotion } from '@/lib/use-reduce-motion';
 import { SPLASH_MAX_HOLD_MS } from './constants/splash-intro';
 import { createSplashIntroMotion } from './splash-intro-motion';
@@ -13,7 +14,10 @@ interface SplashIntroOptions {
 function createMotion() {
   return createSplashIntroMotion({
     onStrike: () => void playStrikeHaptic(),
-    onBurst: () => void playBurstHaptic(),
+    onBurst: () => {
+      markAppRevealed();
+      void playBurstHaptic();
+    },
   });
 }
 

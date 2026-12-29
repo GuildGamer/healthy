@@ -20,6 +20,7 @@ import { queryCachePersistOptions } from '@/lib/query-cache-persistence';
 import { useQueryCacheOwnerGuard } from '@/lib/use-query-cache-owner-guard';
 import { useDisplayFont } from '@/lib/fonts';
 import { goBackOrHome } from '@/lib/go-back';
+import { markAppRevealed } from '@/lib/launch-reveal';
 import { useHasLeftLaunchRoute } from '@/lib/use-has-left-launch-route';
 import { useAnalyticsSession, useScreenAnalytics } from '@/lib/analytics';
 import { useNetworkReconnected } from '@/lib/use-network-reconnected';
@@ -59,7 +60,11 @@ export default function RootLayout() {
   // `index` resolves the session and redirects; a deep link that never
   // visits it is ready as soon as the font is.
   const isLaunchReady = isDisplayFontReady && hasLeftLaunchRoute;
-  const markSplashExited = useCallback(() => setHasSplashExited(true), []);
+  const markSplashExited = useCallback(() => {
+    // With Reduce Motion the splash fades and never bursts.
+    markAppRevealed();
+    setHasSplashExited(true);
+  }, []);
 
   useEffect(() => {
     if (!isDisplayFontReady) {

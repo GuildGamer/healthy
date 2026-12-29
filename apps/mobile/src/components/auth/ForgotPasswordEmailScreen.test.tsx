@@ -57,7 +57,7 @@ describe('ForgotPasswordEmailScreen', () => {
     fireEvent.press(screen.getByTestId('forgot-send-code'));
 
     await waitFor(() => {
-      expect(screen.getByText(CONNECTION_FAILED_MESSAGE)).toBeOnTheScreen();
+      expect(screen.getByLabelText(CONNECTION_FAILED_MESSAGE)).toBeOnTheScreen();
     });
     expect(onCodeSent).not.toHaveBeenCalled();
   });
