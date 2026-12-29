@@ -32,6 +32,8 @@ export interface AthleteRenderer {
   /** One frame with its threads already behind it, for a picture that will not move. */
   drawStill: (motionSeconds: number, palette: AthletePalette) => void;
   clear: () => void;
+  /** Returns once the graphics thread has drawn everything sent to it. */
+  waitUntilDrawn: () => void;
 }
 
 type GL = ExpoWebGLRenderingContext;
@@ -194,8 +196,7 @@ export function createAthleteRenderer(gl: GL, stage: StageSize): AthleteRenderer
   const framing = frameStage(stage);
   const threadOpacity = THREAD_OPACITY * Math.min(1, framing.scale);
 
-  const upload = (data: ArrayBufferView) =>
-    createBuffer(gl, gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+  const upload = (data: ArrayBufferView) => createBuffer(gl, gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
   const uploadSkin = (skin: SkinnedPoints) => ({
     aPosition: upload(skin.position),
     aNormal: upload(skin.normal),
@@ -299,7 +300,10 @@ export function createAthleteRenderer(gl: GL, stage: StageSize): AthleteRenderer
     const accent = toRgb(palette.accent);
     solvePose(pose, bones);
 
-    function aim({ program, uniforms }: {
+    function aim({
+      program,
+      uniforms,
+    }: {
       program: WebGLProgram;
       uniforms: Record<(typeof CAMERA_UNIFORMS)[number], WebGLUniformLocation | null>;
     }): void {
@@ -315,7 +319,9 @@ export function createAthleteRenderer(gl: GL, stage: StageSize): AthleteRenderer
       );
     }
 
-    function pour({ uniforms }: {
+    function pour({
+      uniforms,
+    }: {
       uniforms: Record<'uBones' | 'uDust', WebGLUniformLocation | null>;
     }): void {
       gl.uniform4fv(uniforms.uBones, bones);
@@ -433,6 +439,10 @@ export function createAthleteRenderer(gl: GL, stage: StageSize): AthleteRenderer
     clear() {
       begin();
       gl.endFrameEXP();
+    },
+    waitUntilDrawn() {
+      // Any call that reads back from the graphics thread waits for its queue to empty.
+      gl.getError();
     },
   };
 }
