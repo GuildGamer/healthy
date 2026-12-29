@@ -75,6 +75,7 @@ export type GlyphName =
   | 'history'
   | 'recover'
   | 'calendar'
+  | 'calendarCheck'
   | 'clap'
   | 'inbox'
   | 'flame'
@@ -346,6 +347,10 @@ export const GLYPH_SHAPES: Record<GlyphName, readonly GlyphShape[]> = {
   calendar: [
     { kind: 'rect', x: 3, y: 5, width: 18, height: 16, rx: 2 },
     { kind: 'path', d: 'M3 10h18M8 3v4M16 3v4' },
+  ],
+  calendarCheck: [
+    { kind: 'rect', x: 3.5, y: 5, width: 17, height: 15.5, rx: 3.5 },
+    { kind: 'path', d: 'M3.5 10h17M8 3v4M16 3v4M8.5 15l2.5 2.5 4.5-4.5' },
   ],
   clap: [
     {
