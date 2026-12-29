@@ -43,11 +43,14 @@ export default function AthleteStage({ isPresent, headroom, onUnavailable }: Ath
   const [renderer, setRenderer] = useState<AthleteRenderer | null>(null);
   useAthleteLoop({ renderer, palette: PALETTES[scheme], isPresent });
 
-  // Android's GL surface cannot change size, so the first layout stands.
-  function keepFirstSize({ nativeEvent: { layout } }: LayoutChangeEvent) {
-    if (layout.width > 0 && layout.height > 0) {
-      setSize((current) => current ?? { width: layout.width, height: layout.height });
+  // The first layout can come before the safe area is known, and be too tall.
+  function fitTo({ nativeEvent: { layout } }: LayoutChangeEvent) {
+    const { width, height } = layout;
+    if (width <= 0 || height <= 0 || (size?.width === width && size.height === height)) {
+      return;
     }
+    setRenderer(null);
+    setSize({ width, height });
   }
 
   // Android also drops the surface while another screen covers this one, and
@@ -69,12 +72,15 @@ export default function AthleteStage({ isPresent, headroom, onUnavailable }: Ath
       accessibilityLabel="An athlete doing squats, push-ups and a jump"
       accessibilityRole="image"
       accessible
-      onLayout={keepFirstSize}
+      onLayout={fitTo}
       pointerEvents="none"
       style={styles.stage}
       testID="athlete-stage"
     >
-      {size ? <GLView onContextCreate={prepare} style={size} /> : null}
+      {/* Android's GL surface cannot change size, so a new size gets a new one. */}
+      {size ? (
+        <GLView key={`${size.width}x${size.height}`} onContextCreate={prepare} style={size} />
+      ) : null}
     </View>
   );
 }

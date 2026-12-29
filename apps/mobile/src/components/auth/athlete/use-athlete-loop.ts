@@ -7,6 +7,8 @@ import { useIsAppActive } from './use-is-app-active';
 
 /** After a stall or a spell in the background he carries on from where he was, not from where he would be. */
 const LONGEST_STEP_MS = 100;
+/** Drawing waits for the last frame, and longer than this means the phone is not keeping up. */
+const SLOW_DRAW_MS = 8;
 
 function createStage() {
   return { timeline: createAthleteTimeline(), playedMs: 0 };
@@ -34,7 +36,13 @@ export function useAthleteLoop({ renderer, palette, isPresent }: AthleteLoopOpti
     }
 
     let previousMs: number | null = null;
+    let restUntilMs = 0;
     let request = requestAnimationFrame(function step(nowMs) {
+      const startedMs = performance.now();
+      if (startedMs < restUntilMs) {
+        request = requestAnimationFrame(step);
+        return;
+      }
       stage.playedMs += Math.min(nowMs - (previousMs ?? nowMs), LONGEST_STEP_MS);
       previousMs = nowMs;
       const moment = stage.timeline.momentAt(stage.playedMs, isPresent);
@@ -43,6 +51,10 @@ export function useAthleteLoop({ renderer, palette, isPresent }: AthleteLoopOpti
         return;
       }
       renderer.draw(moment, palette);
+      // A slow phone gets as long again to answer taps before the next frame.
+      const finishedMs = performance.now();
+      const tookMs = finishedMs - startedMs;
+      restUntilMs = tookMs > SLOW_DRAW_MS ? finishedMs + tookMs : 0;
       request = requestAnimationFrame(step);
     });
     return () => cancelAnimationFrame(request);
