@@ -17,7 +17,7 @@ type SharePosterTextProps = {
   adjustsFontSizeToFit?: boolean;
   minimumFontScale?: number;
   testID?: string;
-  /** For measuring the hero numeral (the share goat stands on it). */
+  /** For measuring the hero numeral (a word sticker sits on it). */
   onLayout?: (event: LayoutChangeEvent) => void;
   onTextLayout?: (event: NativeSyntheticEvent<TextLayoutEventData>) => void;
 };

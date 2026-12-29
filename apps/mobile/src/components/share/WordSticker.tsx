@@ -9,7 +9,7 @@ const WORD_STICKER_INK = '#0B1220';
 
 /**
  * A small die-cut sticker slapped on a share card with a word on it ("New PB",
- * "1st"). Stickers on a card carry words, not the goat: one goat per card.
+ * "1st"). Stickers on a card carry words only.
  */
 export function WordSticker({
   word,

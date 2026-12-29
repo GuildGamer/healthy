@@ -1,18 +1,14 @@
-import { Image } from 'expo-image';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import type { DeckCardKind } from '@/components/deck';
 import { useTheme } from '@/theme';
 
-const GOAT_CELEBRATE = require('../../../assets/mascot/share/goat-celebrate.webp');
-const GOAT_ASPECT = 600 / 595;
 /** Up to four cards fan out; more would stop reading as "the day's cards". */
 const MAX_CARDS = 4;
 
 /**
  * The day's finished cards fanned out in their activity colours, each with a
- * white edge and a done tick, and the goat's victory jump in front. No shadow
- * under him: he is in the air, in front of the cards.
+ * white edge and a done tick.
  */
 export function DayFan({
   kinds,
@@ -35,11 +31,7 @@ export function DayFan({
   const cardW = cardH * 0.72;
   const spread = 22;
   const middle = (shown.length - 1) / 2;
-  const goatW = Math.min(height * 1.05, width * 0.42);
-  const goatH = goatW / GOAT_ASPECT;
-  // The cards fan out in the room left of the goat; his hand may just touch the last one.
-  const fanWidth = width - goatW * 0.85;
-  const step = Math.min(cardW * 0.62, (fanWidth - cardW) / Math.max(1, shown.length - 1));
+  const step = Math.min(cardW * 0.62, (width - cardW) / Math.max(1, shown.length - 1));
 
   return (
     <View pointerEvents="none" style={[styles.scene, { width, height }]} testID={testID}>
@@ -53,7 +45,7 @@ export function DayFan({
               {
                 width: cardW,
                 height: cardH,
-                left: fanWidth / 2 - cardW / 2 + offset * step,
+                left: width / 2 - cardW / 2 + offset * step,
                 top: (height - cardH) / 2 + Math.abs(offset) * 5,
                 borderRadius: cardW * 0.16,
                 backgroundColor: deckCards.tones[kind],
@@ -81,14 +73,6 @@ export function DayFan({
           </View>
         );
       })}
-      <View
-        style={[
-          styles.goat,
-          { width: goatW, height: goatH, right: 0, top: Math.max(-goatH * 0.12, height - goatH) },
-        ]}
-      >
-        <Image accessibilityElementsHidden source={GOAT_CELEBRATE} style={styles.fill} />
-      </View>
     </View>
   );
 }
@@ -114,12 +98,5 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  goat: {
-    position: 'absolute',
-  },
-  fill: {
-    width: '100%',
-    height: '100%',
   },
 });

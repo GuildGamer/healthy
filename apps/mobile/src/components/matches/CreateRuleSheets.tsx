@@ -80,7 +80,7 @@ function activityTitle(choice: MatchActivityChoice): string {
 }
 
 /**
- * What counts. The goat shows each activity; a tap picks it and the i opens how
+ * What counts. The figure shows each activity; a tap picks it and the i opens how
  * to do it and why it helps, in the same sheet. An open streak is only on offer
  * when the group is won on days.
  */

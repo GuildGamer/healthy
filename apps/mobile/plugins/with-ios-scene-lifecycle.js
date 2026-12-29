@@ -42,6 +42,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     if let existingWindow = appDelegate.window {
       existingWindow.windowScene = windowScene
+      existingWindow.makeKeyAndVisible()
       return
     }
 
@@ -56,7 +57,13 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
   func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
     guard let url = URLContexts.first?.url else { return }
+#if DEBUG
+    // Through the app delegate, so expo-dev-launcher hears its own links too.
+    _ = (UIApplication.shared.delegate as? AppDelegate)?
+      .application(UIApplication.shared, open: url, options: [:])
+#else
     _ = RCTLinkingManager.application(UIApplication.shared, open: url, options: [:])
+#endif
   }
 
   func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {
@@ -124,7 +131,17 @@ function removeLegacyWindowStartup(contents) {
   }
   return contents.replace(
     LEGACY_WINDOW_STARTUP,
-    `    // ${MARKER}: SceneDelegate creates the window and starts React Native.`,
+    `    // ${MARKER}: SceneDelegate creates the window and starts React Native.
+#if DEBUG
+    // Development builds are the exception: expo-dev-launcher stops the app
+    // unless the window exists and React Native has started by the time launch
+    // finishes. SceneDelegate then attaches this window to its scene.
+    window = UIWindow(frame: UIScreen.main.bounds)
+    factory.startReactNative(
+      withModuleName: "main",
+      in: window,
+      launchOptions: launchOptions)
+#endif`,
   );
 }
 
