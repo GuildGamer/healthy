@@ -150,7 +150,7 @@ describe('PricingScreen Apple IAP', () => {
     expect(screen.getByTestId('pricing-restore')).toBeOnTheScreen();
     fireEvent.press(screen.getByTestId('pricing-pay'));
     expect(
-      screen.getByText(
+      screen.getByLabelText(
         'This Android install cannot take Google Play payments yet. Rebuild the app and open it again.',
       ),
     ).toBeOnTheScreen();
@@ -163,14 +163,14 @@ describe('PricingScreen Apple IAP', () => {
     expect(await screen.findByTestId('pricing-pay')).toBeOnTheScreen();
     expect(screen.getByTestId('pricing-restore')).toBeOnTheScreen();
     expect(
-      screen.queryByText(
+      screen.queryByLabelText(
         'This iOS install cannot take Apple payments yet. Rebuild the app and open it again.',
       ),
     ).toBeNull();
 
     fireEvent.press(screen.getByTestId('pricing-pay'));
     expect(
-      screen.getByText(
+      screen.getByLabelText(
         'This iOS install cannot take Apple payments yet. Rebuild the app and open it again.',
       ),
     ).toBeOnTheScreen();

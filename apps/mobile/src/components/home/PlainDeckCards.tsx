@@ -8,7 +8,6 @@ import {
   DeckButton,
   DeckCardFrame,
 } from '@/components/deck';
-import { WorriedGoatStage, WORRIED_STAGE_HEIGHT } from '@/components/feedback/WorriedGoatStage';
 import { type Theme, useTheme, useThemedStyles } from '@/theme';
 import { TODAY_COPY } from './constants/today-copy';
 
@@ -38,29 +37,15 @@ export function DeckSkeleton() {
   );
 }
 
-/**
- * Nothing cached and nothing arrived: one calm card in the deck's place, with
- * the worried goat standing on its stage and the way out under him. The stage
- * sits over the card (not inside it) so his horns can rise over its top edge.
- */
+/** Nothing cached and nothing arrived: what happened, that the work is safe, and the way out. */
 export function DeckErrorCard({ onRetry }: { onRetry: () => void }) {
-  const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
 
   return (
-    <View style={styles.stack}>
-      <DeckCardFrame
-        fill={colors.surface}
-        footer={<DeckButton label={TODAY_COPY.errorAction} onPress={onRetry} testID="home-retry" />}
-        testID="home-deck-error"
-      >
-        <View style={styles.stageSpace} />
-        <Text style={styles.title}>{TODAY_COPY.errorTitle}</Text>
-        <Text style={styles.body}>{TODAY_COPY.errorBody}</Text>
-      </DeckCardFrame>
-      <View pointerEvents="none" style={styles.stage}>
-        <WorriedGoatStage testID="home-deck-error-goat" />
-      </View>
+    <View style={styles.errorCard} testID="home-deck-error">
+      <Text style={styles.title}>{TODAY_COPY.errorTitle}</Text>
+      <Text style={styles.body}>{TODAY_COPY.errorBody}</Text>
+      <DeckButton label={TODAY_COPY.errorAction} onPress={onRetry} testID="home-retry" />
     </View>
   );
 }
@@ -102,26 +87,23 @@ const createStyles = (theme: Theme) =>
       marginTop: 18,
       borderRadius: radii.lg,
     },
-    stageSpace: {
-      height: WORRIED_STAGE_HEIGHT,
-    },
-    stage: {
-      position: 'absolute',
-      top: spacing.lg,
-      left: 0,
-      right: 0,
+    errorCard: {
+      marginTop: DECK_PEEK_OFFSET,
+      borderRadius: DECK_CARD_RADIUS,
+      padding: spacing.lg,
+      backgroundColor: theme.colors.surface,
     },
     title: {
       color: theme.colors.text,
       fontSize: fontSize.xxl,
       fontWeight: fontWeight.semibold,
       letterSpacing: -1,
-      marginTop: 0,
     },
     body: {
       color: theme.colors.muted,
       fontSize: fontSize.row,
       lineHeight: 22,
-      marginTop: 12,
+      marginTop: spacing.sm,
+      marginBottom: spacing.lg,
     },
   });

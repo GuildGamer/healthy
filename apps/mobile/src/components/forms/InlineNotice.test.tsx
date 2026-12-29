@@ -34,19 +34,14 @@ describe('InlineNotice', () => {
     },
   );
 
-  it('holds the action it is about', () => {
+  it('leads with what happened, then what to do', () => {
     render(
       <ThemeProvider>
-        <InlineNotice
-          message="Couldn’t start your membership. Nothing was charged."
-          placement="action"
-          tone="error"
-        >
-          <Text>Try again</Text>
-        </InlineNotice>
+        <InlineNotice message="Couldn’t continue with Google. Try again, or use email." tone="error" />
       </ThemeProvider>,
     );
-    expect(screen.getByText('Try again')).toBeOnTheScreen();
+    expect(screen.getByText('Couldn’t continue with Google.')).toBeOnTheScreen();
+    expect(screen.getByText('Try again, or use email.')).toBeOnTheScreen();
   });
 
   it('keeps the message in the text colour, whatever the tone', () => {
