@@ -1,29 +1,24 @@
 import type { ListLeaderboardOutput, MeOutput } from '@product/client';
-import { fontSize, fontWeight, spacing } from '@product/brand';
+import { spacing } from '@product/brand';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import {
-  DeckButton,
-  DeckNavButton,
-  DeckNoteCard,
-  DeckPushedPage,
-  DeckSectionTitle,
-} from '@/components/deck';
+import { StyleSheet, View } from 'react-native';
+import { DeckNavButton, DeckNoteCard, DeckPushedPage } from '@/components/deck';
 import { Loader } from '@/components/feedback';
+import { MEDAL_PODIUM, Podium } from '@/components/podium';
+import { formatPoints } from '@/components/points';
 import { apiClient } from '@/lib/api';
 import { goBackOrHome } from '@/lib/go-back';
-import { type Theme, useThemedStyles } from '@/theme';
-import { boardHeadline, boardLine, boardRows, boardStanding } from './board-rows';
+import { boardPodium, boardRows, boardStanding } from './board-rows';
+import { BoardStandingBar } from './BoardStandingBar';
 import { BOARD_COPY } from './constants/board';
 import { HowTheBoardWorksSheet } from './HowTheBoardWorksSheet';
+import { LeaderboardFace } from './LeaderboardFace';
 import { LeaderboardGap, LeaderboardRow } from './LeaderboardRow';
 import type { BoardStanding } from './types/board';
 import { useShowOnBoard } from './useShowOnBoard';
 
-const HEADLINE_SIZE = 64;
-
-/** This week only: your place, the top three, then the people around you. */
+/** This week only: the top three on the podium, the list, and your place at the foot. */
 export function LeaderboardScreen() {
   const [isHelpOpen, setIsHelpOpen] = useState(false);
   const meQuery = useQuery({ queryKey: ['me'], queryFn: () => apiClient.me() });
@@ -31,9 +26,24 @@ export function LeaderboardScreen() {
     queryKey: ['leaderboard'],
     queryFn: () => apiClient.listLeaderboard({ period: 'week' }),
   });
+  const me = meQuery.data;
+  const board = boardQuery.data;
+  const showOnBoard = useShowOnBoard(me);
+  const standing = board ? boardStanding(board, me?.showOnLeaderboard === false) : null;
 
   return (
     <DeckPushedPage
+      footer={
+        board && standing ? (
+          <BoardStandingBar
+            board={board}
+            isShowing={showOnBoard.isPending}
+            name={me?.name || BOARD_COPY.you}
+            onShowMe={() => showOnBoard.mutate()}
+            standing={standing}
+          />
+        ) : null
+      }
       navRight={
         <DeckNavButton
           accessibilityLabel={BOARD_COPY.howItWorks}
@@ -45,19 +55,21 @@ export function LeaderboardScreen() {
       }
       onBack={() => goBackOrHome('/(tabs)/profile')}
       onPullRefresh={() => Promise.all([meQuery.refetch(), boardQuery.refetch()])}
+      subtitle={BOARD_COPY.resets}
       testID="leaderboard-screen"
       title={BOARD_COPY.title}
     >
       <BoardBody
-        board={boardQuery.data}
+        board={board}
         isPending={boardQuery.isPending}
-        me={meQuery.data}
+        me={me}
         onRetry={() => void boardQuery.refetch()}
+        standing={standing}
       />
       {isHelpOpen ? (
         <HowTheBoardWorksSheet
           onClose={() => setIsHelpOpen(false)}
-          publicName={meQuery.data?.displayName ?? ''}
+          publicName={me?.displayName ?? ''}
         />
       ) : null}
     </DeckPushedPage>
@@ -67,14 +79,12 @@ export function LeaderboardScreen() {
 interface BoardBodyProps {
   board: ListLeaderboardOutput | undefined;
   me: MeOutput | undefined;
+  standing: BoardStanding | null;
   isPending: boolean;
   onRetry: () => void;
 }
 
-function BoardBody({ board, me, isPending, onRetry }: BoardBodyProps) {
-  const styles = useThemedStyles(createStyles);
-  const showOnBoard = useShowOnBoard(me);
-
+function BoardBody({ board, me, standing, isPending, onRetry }: BoardBodyProps) {
   if (isPending) {
     return (
       <View style={styles.loader}>
@@ -83,7 +93,7 @@ function BoardBody({ board, me, isPending, onRetry }: BoardBodyProps) {
     );
   }
 
-  if (!board) {
+  if (!board || !standing) {
     return (
       <DeckNoteCard
         action={{ label: BOARD_COPY.tryAgain, onPress: onRetry, testID: 'leaderboard-retry' }}
@@ -95,33 +105,6 @@ function BoardBody({ board, me, isPending, onRetry }: BoardBodyProps) {
     );
   }
 
-  const standing = boardStanding(board, me?.showOnLeaderboard === false);
-  const { eyebrow, headline } = boardHeadline(standing);
-
-  return (
-    <View>
-      <View style={styles.hero} testID="leaderboard-standing">
-        <Text style={styles.eyebrow}>{eyebrow}</Text>
-        <Text style={styles.headline}>{headline}</Text>
-        <Text style={styles.line}>{boardLine(standing)}</Text>
-      </View>
-      {standing.kind === 'hidden' ? (
-        <View style={styles.showMe} testID="leaderboard-hidden-notice">
-          <DeckButton
-            label={BOARD_COPY.showMe}
-            loading={showOnBoard.isPending}
-            onPress={() => showOnBoard.mutate()}
-            testID="leaderboard-show-me"
-            variant="tonal"
-          />
-        </View>
-      ) : null}
-      <BoardList board={board} standing={standing} />
-    </View>
-  );
-}
-
-function BoardList({ board, standing }: { board: ListLeaderboardOutput; standing: BoardStanding }) {
   if (board.entries.length === 0) {
     return (
       <DeckNoteCard
@@ -134,47 +117,53 @@ function BoardList({ board, standing }: { board: ListLeaderboardOutput; standing
     );
   }
 
+  const yourName = me?.name || BOARD_COPY.you;
+
   return (
     <View>
-      <DeckSectionTitle label={BOARD_COPY.topSection} />
+      <Podium
+        colors={MEDAL_PODIUM}
+        places={boardPodium(board).map((entry) => {
+          const name = entry.isCurrentUser ? BOARD_COPY.you : entry.displayName;
+          return {
+            key: String(entry.rank),
+            rank: entry.rank,
+            name,
+            isYou: entry.isCurrentUser,
+            score: entry.points,
+            scoreLabel: `${formatPoints(entry.points)} ${BOARD_COPY.points}`,
+            accessibilityLabel: `${entry.rank}. ${name}, ${entry.points} points`,
+            testID: `leaderboard-row-${entry.rank}`,
+            renderFace: (size, color) => (
+              <LeaderboardFace
+                isYou={entry.isCurrentUser}
+                name={entry.isCurrentUser ? yourName : entry.displayName}
+                ringColor={color.front}
+                size={size}
+              />
+            ),
+          };
+        })}
+        testID="leaderboard-podium"
+      />
       {boardRows(board, standing).map((row, index) =>
         row.kind === 'gap' ? (
           <LeaderboardGap key={row.key} />
         ) : (
-          <LeaderboardRow entry={row.entry} isFirst={index === 0} key={row.entry.rank} />
+          <LeaderboardRow
+            entry={row.entry}
+            isFirst={index === 0}
+            key={row.entry.rank}
+            yourName={yourName}
+          />
         ),
       )}
     </View>
   );
 }
 
-const createStyles = (theme: Theme) =>
-  StyleSheet.create({
-    loader: {
-      marginTop: spacing.xl,
-    },
-    hero: {
-      marginTop: 18,
-      paddingHorizontal: spacing.xs,
-    },
-    eyebrow: {
-      color: theme.colors.muted,
-      fontSize: fontSize.meta,
-    },
-    headline: {
-      color: theme.colors.text,
-      fontSize: HEADLINE_SIZE,
-      fontWeight: fontWeight.semibold,
-      letterSpacing: -2.5,
-      lineHeight: HEADLINE_SIZE + 4,
-    },
-    line: {
-      color: theme.colors.muted,
-      fontSize: fontSize.sm,
-      lineHeight: 21,
-      marginTop: 6,
-    },
-    showMe: {
-      marginTop: spacing.md,
-    },
-  });
+const styles = StyleSheet.create({
+  loader: {
+    marginTop: spacing.xl,
+  },
+});

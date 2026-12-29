@@ -1,12 +1,7 @@
 import type { LeaderboardEntry, ListLeaderboardOutput } from '@product/client';
 import { ordinal } from '@/components/home/today-labels';
 import { formatPoints } from '@/components/points';
-import {
-  BOARD_COPY,
-  BOARD_NEAR_TOP_LENGTH,
-  BOARD_TOP_COUNT,
-  BOARD_UNRANKED_LENGTH,
-} from './constants/board';
+import { BOARD_COPY, BOARD_LIST_END, BOARD_TOP_COUNT } from './constants/board';
 import type { BoardRow, BoardStanding } from './types/board';
 
 type BoardInput = Pick<
@@ -32,22 +27,29 @@ function entryRows(entries: readonly LeaderboardEntry[]): BoardRow[] {
   return entries.map((entry) => ({ kind: 'entry', entry }));
 }
 
+/** The three on the podium. The list below never repeats them. */
+export function boardPodium(board: BoardInput): LeaderboardEntry[] {
+  return board.entries.slice(0, BOARD_TOP_COUNT);
+}
+
 /**
- * The top three, a gap, then the people around you. Near the top the gap
- * would hide nobody, so the list is the top six instead.
+ * Fourth to tenth, then the people around you when you are further down. The
+ * gap only shows when it really skips somebody.
  */
 export function boardRows(board: BoardInput, standing: BoardStanding): BoardRow[] {
+  const list = board.entries.slice(BOARD_TOP_COUNT, BOARD_LIST_END);
   if (standing.kind !== 'ranked') {
-    return entryRows(board.entries.slice(0, BOARD_UNRANKED_LENGTH));
+    return entryRows(list);
   }
 
-  if (standing.rank <= BOARD_NEAR_TOP_LENGTH) {
-    const length = Math.max(BOARD_NEAR_TOP_LENGTH, standing.rank + 2);
-    return entryRows(board.entries.slice(0, length));
-  }
-
-  const top = board.entries.slice(0, BOARD_TOP_COUNT);
-  return [...entryRows(top), { kind: 'gap', key: 'gap' }, ...entryRows(board.aroundCurrentUser)];
+  const lastRank = list.at(-1)?.rank ?? BOARD_TOP_COUNT;
+  const around = board.aroundCurrentUser.filter((entry) => entry.rank > lastRank);
+  const isSkipping = (around[0]?.rank ?? 0) > lastRank + 1;
+  return [
+    ...entryRows(list),
+    ...(isSkipping ? [{ kind: 'gap', key: 'gap' } as const] : []),
+    ...entryRows(around),
+  ];
 }
 
 /** Ties keep their order, so passing someone takes one point more than they have. */
@@ -56,20 +58,8 @@ function pointsToPass(ahead: LeaderboardEntry, points: number): string {
   return gap === 1 ? '1 point' : `${formatPoints(gap)} points`;
 }
 
-export function boardHeadline(standing: BoardStanding): { eyebrow: string; headline: string } {
-  if (standing.kind === 'hidden') {
-    return { eyebrow: BOARD_COPY.youre, headline: BOARD_COPY.hidden };
-  }
-
-  if (standing.kind === 'unranked') {
-    return { eyebrow: BOARD_COPY.yourPlace, headline: BOARD_COPY.notYet };
-  }
-
-  return { eyebrow: BOARD_COPY.youre, headline: ordinal(standing.rank) };
-}
-
-/** "41 points to pass Gentle Moth. Resets Monday." */
-export function boardLine(standing: BoardStanding): string {
+/** The line in your bar: "41 points to pass 13th". */
+export function boardBarLine(standing: BoardStanding): string {
   if (standing.kind === 'hidden') {
     return BOARD_COPY.hiddenLine;
   }
@@ -78,16 +68,24 @@ export function boardLine(standing: BoardStanding): string {
     return BOARD_COPY.joinLine;
   }
 
-  if (standing.rank === 1) {
-    return BOARD_COPY.firstLine;
+  return boardLinkMeta(standing);
+}
+
+export type BoardMove = { label: string; isUp: boolean };
+
+/** How far today moved you, or nothing to say. */
+export function boardMove(
+  standing: BoardStanding,
+  rankAtDayStart: number | null,
+): BoardMove | null {
+  if (standing.kind !== 'ranked' || rankAtDayStart === null || rankAtDayStart === standing.rank) {
+    return null;
   }
 
-  if (!standing.ahead) {
-    return BOARD_COPY.resets;
-  }
-
-  const toPass = pointsToPass(standing.ahead, standing.points);
-  return `${toPass} to pass ${standing.ahead.displayName}. ${BOARD_COPY.resets}`;
+  const places = Math.abs(rankAtDayStart - standing.rank);
+  return rankAtDayStart > standing.rank
+    ? { label: BOARD_COPY.upToday(places), isUp: true }
+    : { label: BOARD_COPY.downToday(places), isUp: false };
 }
 
 /** The Leaderboard row on You: "41 points to pass 37th". */
@@ -105,7 +103,7 @@ export function boardLinkMeta(standing: BoardStanding): string {
   }
 
   if (!standing.ahead) {
-    return BOARD_COPY.resets;
+    return `${BOARD_COPY.resets}.`;
   }
 
   return `${pointsToPass(standing.ahead, standing.points)} to pass ${ordinal(standing.rank - 1)}`;

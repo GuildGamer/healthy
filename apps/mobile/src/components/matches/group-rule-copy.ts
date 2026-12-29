@@ -135,13 +135,6 @@ export function scoringModeHint(scoringMode: MatchScoringMode, rules: GroupRules
   return `One point for each day you ${verb}. Most days wins.`;
 }
 
-/** The note beside today's faces: "3 of 5 walked". */
-export function todayTallyLabel(rules: GroupRules, done: number, total: number): string {
-  const verb =
-    rules.scoringMode !== 'days_completed' && rules.metric === 'walk' ? 'walked' : 'done';
-  return `${done} of ${total} ${verb}`;
-}
-
 /** Why a face is dim, without saying what anyone is managing. */
 export function notDoneYetLine(rules: GroupRules, name: string): string {
   if (isOpenStreak(rules)) {

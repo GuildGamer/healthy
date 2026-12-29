@@ -8,21 +8,27 @@ import { DeckPageNav } from './DeckPageNav';
 
 interface DeckPushedPageProps {
   title: string;
+  /** A muted line under the title. */
+  subtitle?: string;
   onBack: () => void;
   /** A round button on the right of the title, such as ?. */
   navRight?: ReactNode;
   onPullRefresh: () => Promise<unknown>;
   children: ReactNode;
+  /** Stays at the foot of the page while the list scrolls. */
+  footer?: ReactNode;
   testID?: string;
 }
 
 /** A page pushed over the tabs to look back at something: a way back, its name, a list. */
 export function DeckPushedPage({
   title,
+  subtitle,
   onBack,
   navRight,
   onPullRefresh,
   children,
+  footer,
   testID,
 }: DeckPushedPageProps) {
   const styles = useThemedStyles(createStyles);
@@ -30,11 +36,12 @@ export function DeckPushedPage({
   return (
     <SafeAreaView edges={['top']} style={styles.screen} testID={testID}>
       <View style={styles.nav}>
-        <DeckPageNav onBack={onBack} right={navRight} title={title} />
+        <DeckPageNav onBack={onBack} right={navRight} subtitle={subtitle} title={title} />
       </View>
       <RefreshableScroll contentContainerStyle={styles.content} onPullRefresh={onPullRefresh}>
         {children}
       </RefreshableScroll>
+      {footer}
     </SafeAreaView>
   );
 }

@@ -1,6 +1,6 @@
 import type { ListLeaderboardOutput, MeOutput } from '@product/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import type { Metrics } from 'react-native-safe-area-context';
 import { apiClient } from '@/lib/api';
@@ -119,17 +119,22 @@ beforeEach(() => {
 });
 
 describe('LeaderboardScreen', () => {
-  it('leads with your place and the next person to pass, then the top and your neighbours', async () => {
-    mockedApi.listLeaderboard.mockResolvedValue(board());
+  it('stands the top three on the podium, lists the rest, and keeps your place at the foot', async () => {
+    mockedApi.listLeaderboard.mockResolvedValue(board({ currentUserRankAtDayStart: 41 }));
     const { cleanup } = renderLeaderboard();
 
-    expect(await screen.findByText('38th')).toBeOnTheScreen();
-    expect(screen.getByText('41 points to pass Gentle Moth. Resets Monday.')).toBeOnTheScreen();
-    expect(screen.getByTestId('leaderboard-row-3')).toBeOnTheScreen();
-    expect(screen.queryByTestId('leaderboard-row-4')).toBeNull();
+    const podium = await screen.findByTestId('leaderboard-podium');
+    expect(within(podium).getByText('Amber Fox')).toBeOnTheScreen();
+    expect(within(podium).getByTestId('leaderboard-row-3')).toBeOnTheScreen();
+    expect(within(podium).queryByTestId('leaderboard-row-4')).toBeNull();
+    expect(screen.getByTestId('leaderboard-row-4')).toBeOnTheScreen();
     expect(
       screen.getByTestId('leaderboard-gap', { includeHiddenElements: true }),
     ).toBeOnTheScreen();
+    const bar = within(screen.getByTestId('leaderboard-standing'));
+    expect(bar.getByText('38')).toBeOnTheScreen();
+    expect(bar.getByText('41 points to pass 37th')).toBeOnTheScreen();
+    expect(bar.getByText('Up 3 today')).toBeOnTheScreen();
     expect(screen.getByTestId('leaderboard-row-38')).toHaveTextContent(/You/);
     expect(screen.queryByText('Kind Finch')).toBeNull();
     expect(mockedApi.listLeaderboard).toHaveBeenCalledWith({ period: 'week' });
@@ -143,8 +148,9 @@ describe('LeaderboardScreen', () => {
     );
     const { cleanup } = renderLeaderboard();
 
-    expect(await screen.findByText('Not yet')).toBeOnTheScreen();
-    expect(screen.getByText('Finish one challenge to join this week’s board.')).toBeOnTheScreen();
+    expect(
+      await screen.findByText('Finish one challenge to join this week’s board.'),
+    ).toBeOnTheScreen();
 
     await cleanup();
   });
@@ -157,7 +163,9 @@ describe('LeaderboardScreen', () => {
     mockedApi.updateNotificationSettings.mockResolvedValue(me({ showOnLeaderboard: true }));
     const { cleanup } = renderLeaderboard();
 
-    expect(await screen.findByText('Hidden')).toBeOnTheScreen();
+    expect(
+      await screen.findByText('Nobody sees your name or points. They still count for you.'),
+    ).toBeOnTheScreen();
     fireEvent.press(screen.getByTestId('leaderboard-show-me'));
 
     await waitFor(() =>

@@ -1,5 +1,12 @@
 import type { LeaderboardEntry, ListLeaderboardOutput } from '@product/client';
-import { boardHeadline, boardLine, boardLinkMeta, boardRows, boardStanding } from './board-rows';
+import {
+  boardBarLine,
+  boardLinkMeta,
+  boardMove,
+  boardPodium,
+  boardRows,
+  boardStanding,
+} from './board-rows';
 
 function entry(rank: number, points: number, isCurrentUser = false): LeaderboardEntry {
   return { rank, displayName: `Member ${rank}`, points, isCurrentUser };
@@ -27,7 +34,7 @@ function labels(rows: ReturnType<typeof boardRows>): string[] {
 }
 
 describe('board rows', () => {
-  it('shows the top three, a gap, then two either side of you', () => {
+  it('lists fourth to tenth, a gap, then two either side of you', () => {
     const around = [
       entry(36, 1820),
       entry(37, 1790),
@@ -43,9 +50,13 @@ describe('board rows', () => {
     const standing = boardStanding(ranked, false);
 
     expect(labels(boardRows(ranked, standing))).toEqual([
-      '1',
-      '2',
-      '3',
+      '4',
+      '5',
+      '6',
+      '7',
+      '8',
+      '9',
+      '10',
       '···',
       '36',
       '37',
@@ -53,45 +64,54 @@ describe('board rows', () => {
       '39',
       '40',
     ]);
-    expect(boardHeadline(standing)).toEqual({ eyebrow: 'You’re', headline: '38th' });
-    expect(boardLine(standing)).toBe('41 points to pass Member 37. Resets Monday.');
+    expect(boardPodium(ranked).map((row) => row.rank)).toEqual([1, 2, 3]);
+    expect(boardBarLine(standing)).toBe('41 points to pass 37th');
     expect(boardLinkMeta(standing)).toBe('41 points to pass 37th');
   });
 
-  it('drops the gap near the top and shows the top six with you in it', () => {
-    const around = [entry(1, 6000), entry(2, 5900, true), entry(3, 5800), entry(4, 5700)];
-    const nearTop = board({
-      currentUserRank: 2,
-      currentUserPoints: 5900,
+  it('drops the gap when nobody is skipped, and never lists anyone twice', () => {
+    const around = [9, 10, 11, 12, 13].map((rank) => entry(rank, 6100 - rank * 100, rank === 11));
+    const justBelow = board({
+      currentUserRank: 11,
+      currentUserPoints: 5000,
       aroundCurrentUser: around,
     });
 
-    expect(labels(boardRows(nearTop, boardStanding(nearTop, false)))).toEqual([
-      '1',
-      '2',
-      '3',
+    expect(labels(boardRows(justBelow, boardStanding(justBelow, false)))).toEqual([
       '4',
       '5',
       '6',
+      '7',
+      '8',
+      '9',
+      '10',
+      '11',
+      '12',
+      '13',
     ]);
   });
 
-  it('puts what earns a place in the headline before the first challenge', () => {
+  it('says how far today moved you, and nothing when it did not', () => {
+    const ranked = boardStanding(board({ currentUserRank: 14, currentUserPoints: 512 }), false);
+
+    expect(boardMove(ranked, 17)).toEqual({ label: 'Up 3 today', isUp: true });
+    expect(boardMove(ranked, 12)).toEqual({ label: 'Down 2 today', isUp: false });
+    expect(boardMove(ranked, 14)).toBeNull();
+    expect(boardMove(ranked, null)).toBeNull();
+  });
+
+  it('says what earns a place before the first challenge', () => {
     const unranked = board({});
     const standing = boardStanding(unranked, false);
 
-    expect(boardHeadline(standing)).toEqual({ eyebrow: 'Your place', headline: 'Not yet' });
-    expect(boardLine(standing)).toBe('Finish one challenge to join this week’s board.');
-    expect(labels(boardRows(unranked, standing))).toEqual(['1', '2', '3', '4', '5']);
+    expect(boardBarLine(standing)).toBe('Finish one challenge to join this week’s board.');
+    expect(labels(boardRows(unranked, standing))).toEqual(['4', '5', '6', '7', '8', '9', '10']);
   });
 
   it('says plainly when you are hidden, from settings or from the board', () => {
-    expect(boardHeadline(boardStanding(board({ currentUserVisible: false }), false)).headline).toBe(
-      'Hidden',
-    );
-    expect(boardLine(boardStanding(board({}), true))).toBe(
-      'Nobody sees your name or points. They still count for you.',
-    );
+    const line = 'Nobody sees your name or points. They still count for you.';
+    expect(boardBarLine(boardStanding(board({ currentUserVisible: false }), false))).toBe(line);
+    expect(boardBarLine(boardStanding(board({}), true))).toBe(line);
   });
 
   it('says one point when you are level with the next place', () => {

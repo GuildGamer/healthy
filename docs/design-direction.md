@@ -136,7 +136,8 @@ The end goal is one deck, in its final order, on first paint.
   context ("3 of 4", "3 days left") on the right. On exported images, uppercase
   with `letterSpacing: 0.6`.
 - **Display face (Archivo Black)** is rare: the wordmark, and at most one hero
-  numeral on an exported image. Never on rows or screen titles.
+  numeral on an exported image. The one group exception is the place numbers on
+  a leaderboard podium. Never on rows or screen titles.
 - **Two faces only:** the system sans and Archivo Black. No Inter, Fraunces or
   Georgia.
 - **The scale is closed.** Text sizes come from `fontSize` in

@@ -2,8 +2,7 @@ import type { MatchStanding } from '@product/client';
 import { fontSize, fontWeight, spacing } from '@product/brand';
 import { type Href, useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated from 'react-native-reanimated';
-import { BuildUpFill, RollingNumber, usePop } from '@/components/celebration';
+import { BuildUpFill, RollingNumber } from '@/components/celebration';
 import { DeckSectionTitle } from '@/components/deck';
 import { SyncStatusLine } from '@/components/feedback/SyncStatusLine';
 import { PinnedBadge } from '@/components/badges/PinnedBadge';
@@ -29,8 +28,6 @@ interface GroupStandingsProps {
   /** Leave the podium's three out of a finished board's list. */
   skipTop?: number;
   hasTitle?: boolean;
-  /** Fires a pop on your rank when you pass someone on the board. */
-  yourRankPopKey?: number;
 }
 
 /** Standings as a divider list, each bar measured against the leader. */
@@ -41,7 +38,6 @@ export function GroupStandings({
   onPreviewPhoto,
   skipTop = 0,
   hasTitle = true,
-  yourRankPopKey = 0,
 }: GroupStandingsProps) {
   const sync = usePendingSync();
   const pendingBonus = matchId ? (sync.pendingCountByMatchId.get(matchId) ?? 0) : 0;
@@ -62,7 +58,6 @@ export function GroupStandings({
           matchId={matchId}
           onPreviewPhoto={onPreviewPhoto}
           pendingBonus={row.isYou ? pendingBonus : 0}
-          rankPopKey={row.isYou ? yourRankPopKey : 0}
           row={row}
           rules={rules}
         />
@@ -97,7 +92,6 @@ function StandingLane({
   matchId,
   onPreviewPhoto,
   pendingBonus,
-  rankPopKey,
 }: {
   row: MatchStanding;
   rules: GroupRules;
@@ -106,7 +100,6 @@ function StandingLane({
   matchId?: string;
   onPreviewPhoto: (imageUri: string) => void;
   pendingBonus: number;
-  rankPopKey: number;
 }) {
   const theme = useTheme();
   const styles = useThemedStyles(createStyles);
@@ -115,7 +108,6 @@ function StandingLane({
   const { fraction } = standingProgress({ score: displayScore, leadScore });
   const hasScore = displayScore > 0 && !row.isPending;
   const photo = row.image ?? null;
-  const rankPopStyle = usePop(rankPopKey);
   const openActivity =
     matchId && !row.isPending
       ? () =>
@@ -140,13 +132,13 @@ function StandingLane({
       ]}
       testID={`match-standing-${row.userId}`}
     >
-      <Animated.View style={rankPopStyle}>
+      <View>
         {hasScore ? (
           <RollingNumber format={String} style={styles.rank} value={row.rank} />
         ) : (
           <Text style={styles.rank}>{GROUPS_COPY.noPlace}</Text>
         )}
-      </Animated.View>
+      </View>
       <GroupFace
         accessibilityLabel={`${row.displayName}’s photo`}
         image={photo}
