@@ -86,8 +86,8 @@ describe('badge page copy', () => {
         }),
       ),
     ).toMatchObject({
-      headline: '19 more weeks to silver.',
-      support: 'You’re at 41 weeks.',
+      headline: 'Do an activity 3 days a week for 26 weeks.',
+      support: 'Your best run: 41 weeks.',
     });
   });
 
@@ -123,7 +123,7 @@ describe('badge page copy', () => {
           earnedAt: '2026-11-28T10:00:00.000Z',
         }),
       ).headline,
-    ).toBe('1 more week to gold.');
+    ).toBe('Do an activity 3 days a week for 52 weeks.');
   });
 
   it('treats a ratio of exactly 0.5 as close', () => {
@@ -157,8 +157,8 @@ describe('badge page copy', () => {
     });
 
     expect(detailContent(badgeDetail('on_a_run', { best: 12, remaining: 18 }))).toMatchObject({
-      headline: '18 more weeks and it’s yours.',
-      support: 'You’re at 12 weeks.',
+      headline: 'Do an activity 3 days a week for 8 weeks.',
+      support: 'Your best run: 12 weeks.',
     });
   });
 
@@ -181,8 +181,27 @@ describe('badge page copy', () => {
     );
 
     expect(content.ratio).toBeLessThan(0.5);
-    expect(content.headline).toBe('Beat your 12 weeks.');
-    expect(content.support).toBe('Any more is a new best.');
+    expect(content.headline).toBe('Do an activity 3 days a week for 26 weeks.');
+    expect(content.support).toBe('Your best run: 12 weeks.');
+  });
+
+  it('says the task and how far along it is for counted badges', () => {
+    expect(detailContent(badgeDetail('toughest_rival', { best: 2 }))).toMatchObject({
+      headline: 'Beat your own record for any activity on 20 days.',
+      support: '2 done, 18 to go.',
+    });
+    expect(detailContent(badgeDetail('long_game', { best: 12 }))).toMatchObject({
+      headline: 'Do an activity on 50 days.',
+      support: '12 done, 38 to go.',
+    });
+  });
+
+  it('says how to win a contest badge before it is won', () => {
+    expect(detailContent(badgeDetail('champion'))).toMatchObject({
+      showName: true,
+      headline: 'Win a contest.',
+      support: 'With 4 people or more.',
+    });
   });
 
   it('writes rarity copy and hides the pill when it should', () => {

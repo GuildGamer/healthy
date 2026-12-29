@@ -63,12 +63,16 @@ export const BOOK_COPY = {
   alreadyHeld: (best: string) => `You’ve already held ${best}.`,
   alreadyWalked: (best: string) => `You’ve already walked ${best}.`,
   alreadyDays: (best: number) => `You’re already ${best} days in.`,
-  closeCounted: (remaining: number, noun: string, metal: string | null) => {
-    const amount = `${remaining} more ${remaining === 1 ? noun : plural(noun)}`;
-    return metal ? `${amount} to ${metal}.` : `${amount} and it’s yours.`;
-  },
-  alreadyCounted: (best: number, noun: string) =>
-    `You’re at ${best} ${best === 1 ? noun : plural(noun)}.`,
+  /** Badges that count weeks or days say the task, then how far along it is. */
+  beatRecordOn: (days: number) => `Beat your own record for any activity on ${days} days.`,
+  activeWeeks: (weeks: number) => `Do an activity 3 days a week for ${weeks} weeks.`,
+  activeDays: (days: number) => `Do an activity on ${days} days.`,
+  doneToGo: (done: number, left: number) => `${done} done, ${left} to go.`,
+  bestRun: (weeks: number) => `Your best run: ${weeks === 1 ? '1 week' : `${weeks} weeks`}.`,
+  winContest: 'Win a contest.',
+  winContestHow: 'With 4 people or more.',
+  playEveryDay: 'Play every day of a contest.',
+  playEveryDayHow: 'One that lasts a week or more.',
   beatYour: (best: string) => `Beat your ${best}.`,
   oneMoreBest: 'One more is a new best.',
   anyMoreBest: 'Any more is a new best.',
@@ -92,8 +96,4 @@ export const MATCHES_QUERY_KEY = ['matches'] as const;
 
 export function detailQueryKey(badgeId: string): readonly ['badges', 'detail', string] {
   return ['badges', 'detail', badgeId];
-}
-
-function plural(noun: string): string {
-  return noun === 'day moved' ? 'days moved' : `${noun}s`;
 }

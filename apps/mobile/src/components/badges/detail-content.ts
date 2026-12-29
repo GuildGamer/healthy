@@ -6,7 +6,11 @@ import type { BadgeLevel } from './types';
 
 const LEVEL_NAME = ['', BOOK_COPY.bronze, BOOK_COPY.silver, BOOK_COPY.gold] as const;
 const CLOSE_RATIO = 0.5;
-const COUNTED_NOUN = { weeks: 'week', days_moved: 'day moved', best_days: 'best day' } as const;
+/** One-off contest badges, before they are first won. */
+const UNWON_COPY: Record<string, { headline: string; support: string }> = {
+  champion: { headline: BOOK_COPY.winContest, support: BOOK_COPY.winContestHow },
+  iron_week: { headline: BOOK_COPY.playEveryDay, support: BOOK_COPY.playEveryDayHow },
+};
 
 export type DetailContent = {
   name: string;
@@ -59,6 +63,11 @@ function pageCopy(
   const nextStillOpen = detail.remaining != null && detail.remaining > 0;
   const chasing = Boolean(detail.badge.levels) && !gone && (!earned || nextStillOpen);
 
+  const unwon = earned ? undefined : UNWON_COPY[detail.badge.id];
+  if (unwon) {
+    return { showName: true, ...unwon, pill: null, ratio: null };
+  }
+
   if (!chasing) {
     return {
       showName: false,
@@ -69,7 +78,8 @@ function pageCopy(
     };
   }
 
-  const copy = ratio != null && ratio >= CLOSE_RATIO ? closeCopy(detail) : farCopy(detail);
+  const close = ratio != null && ratio >= CLOSE_RATIO;
+  const copy = countedCopy(detail) ?? (close ? closeCopy(detail) : farCopy(detail));
   return {
     showName: true,
     headline: copy.headline,
@@ -95,6 +105,28 @@ function nextThreshold(detail: BadgesDetailOutput): number | null {
   }
 
   return levels.thresholds[detail.level] ?? null;
+}
+
+function countedCopy(detail: BadgesDetailOutput): { headline: string; support: string } | null {
+  const unit = detail.badge.levels?.unit;
+  const target = nextThreshold(detail) ?? 0;
+  const done = detail.best ?? 0;
+  const left = Math.max(0, target - done);
+
+  if (unit === 'best_days') {
+    return { headline: BOOK_COPY.beatRecordOn(target), support: BOOK_COPY.doneToGo(done, left) };
+  }
+
+  if (unit === 'days_moved') {
+    return { headline: BOOK_COPY.activeDays(target), support: BOOK_COPY.doneToGo(done, left) };
+  }
+
+  // Weeks have to be in a row, so a best run is not progress that can be topped up.
+  if (unit === 'weeks') {
+    return { headline: BOOK_COPY.activeWeeks(target), support: BOOK_COPY.bestRun(done) };
+  }
+
+  return null;
 }
 
 function closeCopy(detail: BadgesDetailOutput): { headline: string; support: string } {
@@ -129,10 +161,6 @@ function closeHeadline(
     return first ? BOOK_COPY.closeDaysFirst(remaining) : BOOK_COPY.closeDays(remaining, metal);
   }
 
-  if (unit === 'weeks' || unit === 'days_moved' || unit === 'best_days') {
-    return BOOK_COPY.closeCounted(remaining, COUNTED_NOUN[unit], first ? null : metal);
-  }
-
   return first ? BOOK_COPY.closeMoreFirst(remaining) : BOOK_COPY.closeMore(remaining, metal);
 }
 
@@ -147,10 +175,6 @@ function closeSupport(unit: BadgeLevels['unit'], best: number): string {
 
   if (unit === 'days') {
     return BOOK_COPY.alreadyDays(best);
-  }
-
-  if (unit === 'weeks' || unit === 'days_moved' || unit === 'best_days') {
-    return BOOK_COPY.alreadyCounted(best, COUNTED_NOUN[unit]);
   }
 
   return BOOK_COPY.alreadyDone(String(best));
@@ -193,10 +217,6 @@ function formatBest(value: number, unit: BadgeLevels['unit']): string {
 
   if (unit === 'days') {
     return `${value} days`;
-  }
-
-  if (unit === 'weeks' || unit === 'days_moved' || unit === 'best_days') {
-    return countedAmount(value, unit);
   }
 
   return String(value);
@@ -250,8 +270,4 @@ function asLevel(level: number): BadgeLevel {
   }
 
   return 0;
-}
-
-function countedAmount(value: number, unit: keyof typeof COUNTED_NOUN): string {
-  return unit === 'days_moved' ? `${value} days moved` : `${value} ${COUNTED_NOUN[unit]}s`;
 }

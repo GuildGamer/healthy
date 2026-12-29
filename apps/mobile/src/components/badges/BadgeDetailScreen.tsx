@@ -37,8 +37,11 @@ import { bookSections, sheetBadgeIds } from './book-content';
 import { currentMonthKey, daysLeftInMonth } from './badge-format';
 import { useBadgeSheetSwipe } from './useBadgeSheetSwipe';
 
+/** Past this many characters a headline no longer fits one line. */
+const LONG_HEADLINE = 26;
+
 const BOOK_HREF = '/badges' as Href;
-const TEXT_BLOCK_HEIGHT = 148;
+const TEXT_BLOCK_HEIGHT = 168;
 
 /**
  * The badge sheet. It rises over the collection and you swipe sideways
@@ -217,15 +220,17 @@ function BadgeSheetCopy({ content, fontScale }: { content: DetailContent; fontSc
   const muted = theme.scheme === 'light' ? BADGE_SHEET_DAY.muted : theme.colors.muted;
   const pillFill = theme.scheme === 'light' ? BADGE_SHEET_DAY.raised : theme.colors.surfaceRaised;
   const wrapHeadline = fontScale > 1.15;
+  // A whole task sentence wraps at a smaller size; shrinking one line would cut it off.
+  const isSentence = content.headline.length > LONG_HEADLINE;
 
   return (
     <View style={styles.copy}>
       <Text style={[styles.name, { color: muted }]}>{content.showName ? content.name : ''}</Text>
       <Text
-        adjustsFontSizeToFit={!wrapHeadline}
+        adjustsFontSizeToFit={!wrapHeadline && !isSentence}
         minimumFontScale={0.8}
-        numberOfLines={wrapHeadline ? 2 : 1}
-        style={styles.headline}
+        numberOfLines={isSentence ? 3 : wrapHeadline ? 2 : 1}
+        style={[styles.headline, isSentence && styles.sentence]}
       >
         {content.headline}
       </Text>
@@ -441,6 +446,12 @@ const createStyles = (theme: Theme) =>
       fontWeight: fontWeight.semibold,
       letterSpacing: -0.9,
       textAlign: 'center',
+    },
+    sentence: {
+      fontSize: 26,
+      lineHeight: 32,
+      letterSpacing: -0.7,
+      paddingHorizontal: BADGE_SHEET_SIDE,
     },
     support: {
       marginTop: 8,
