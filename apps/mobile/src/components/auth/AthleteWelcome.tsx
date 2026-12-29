@@ -1,12 +1,14 @@
 import { spacing } from '@product/brand';
 import { useIsFocused } from '@react-navigation/native';
 import { requireOptionalNativeModule } from 'expo-modules-core';
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { InlineNotice } from '@/components/forms';
 import { BeatsetWordmark } from '@/components/icons';
 import { useIsAppRevealed } from '@/lib/launch-reveal';
 import { useTheme } from '@/theme';
+import { FIRST_SCREEN } from './constants/first-screen';
+import { NAV_BUTTON_SIZE } from './FrontDoorLayout';
 
 const WORDMARK_HEIGHT = 26;
 const WORDMARK_TOP = 19;
@@ -23,25 +25,41 @@ const AthleteStage = lazy(
 );
 
 /** False on an installed build from before the graphics module was added. */
-export function canShowAthlete(): boolean {
+function canShowAthlete(): boolean {
   return requireOptionalNativeModule('ExponentGLObjectManager') !== null;
+}
+
+/** Whether to show him, and how to give up on him when the phone cannot draw him. */
+export function useHasAthlete() {
+  const [hasAthlete, setHasAthlete] = useState(() => FIRST_SCREEN === 'athlete' && canShowAthlete());
+  return { hasAthlete, giveUp: () => setHasAthlete(false) };
 }
 
 interface AthleteWelcomeProps {
   /** A sign-in is under way: he leaves, and comes back if it does not go through. */
   isSigningIn: boolean;
   errorMessage: string | null;
+  /** The layout has a back button: the wordmark sits level with it instead of under it. */
+  isUnderBackButton?: boolean;
   onUnavailable: () => void;
 }
 
-/** The first screen's whole welcome: the wordmark, and the athlete under it. */
-export function AthleteWelcome({ isSigningIn, errorMessage, onUnavailable }: AthleteWelcomeProps) {
+/** A signed-out screen's whole welcome: the wordmark, and the athlete under it. */
+export function AthleteWelcome({
+  isSigningIn,
+  errorMessage,
+  isUnderBackButton = false,
+  onUnavailable,
+}: AthleteWelcomeProps) {
   const { colors } = useTheme();
   const isFocused = useIsFocused();
   const isAppRevealed = useIsAppRevealed();
 
   return (
-    <View style={styles.welcome}>
+    <View
+      pointerEvents="box-none"
+      style={[styles.welcome, isUnderBackButton ? styles.levelWithBackButton : null]}
+    >
       <Suspense fallback={null}>
         <AthleteStage
           headroom={WORDMARK_BOTTOM}
@@ -69,6 +87,10 @@ const styles = StyleSheet.create({
     marginBottom: -spacing.lg,
     paddingTop: WORDMARK_TOP,
     alignItems: 'center',
+  },
+  /** Pulled up until the wordmark's middle meets the button's. */
+  levelWithBackButton: {
+    marginTop: -(NAV_BUTTON_SIZE + WORDMARK_HEIGHT) / 2 - WORDMARK_TOP,
   },
   /** Over the floor rather than under it, so the stage keeps its size. */
   notice: {
