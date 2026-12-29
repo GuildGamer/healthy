@@ -20,7 +20,7 @@ interface GoatLoopProps {
 }
 
 /**
- * The goat doing an activity, on a loop. Decorative: the activity's name sits
+ * The figure (or the goat) doing an activity, on a loop. Decorative: the activity's name sits
  * beside it, so screen readers skip it. Reduce Motion shows the key pose.
  */
 export function GoatLoop({

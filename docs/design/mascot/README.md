@@ -4,6 +4,10 @@ Everything needed to draw, animate, extend and ship Beatset's mascot: who he is,
 
 Read this before adding an activity, a new pose, or using the goat anywhere new (splash screen, empty states, celebrations, an icon).
 
+> Seven of the activity clips are now the plain 3D figure, not the goat: see
+> [`../figure/README.md`](../figure/README.md). Running `tools/bake.py` for those
+> moves would put the goat back over them.
+
 ## What is here
 
 | Path                            | What it is                                                                                                                                                                                                     |

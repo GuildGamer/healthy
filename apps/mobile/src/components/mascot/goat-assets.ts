@@ -12,8 +12,9 @@ export interface GoatClips {
 }
 
 /**
- * The goat's loops, baked from the approved mascot rig (see the mascot preview)
- * into animated WebP, transparent, at two sizes.
+ * The activity loops, animated WebP, transparent, at two sizes. Most are the
+ * plain 3D figure (docs/design/figure); lunges, walk and any_daily are still the
+ * goat (docs/design/mascot).
  */
 export const GOAT_CLIPS: Record<GoatActivity, GoatClips> = {
   any_daily: {

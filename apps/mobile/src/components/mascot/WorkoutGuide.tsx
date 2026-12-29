@@ -27,6 +27,10 @@ interface WorkoutGuideProps {
 
 const GOAT_WIDTH = 300;
 const STAGE_HEIGHT = 226;
+// The 3D figure's frame has its mat and room to jump built in, so it is drawn a
+// little wider and the stage is tall enough that nothing overlaps what is above.
+const FIGURE_WIDTH = 324;
+const FIGURE_STAGE_HEIGHT = 276;
 const MAT_WIDTH = 262;
 const MAT_HEIGHT = 28;
 const MAT_EDGE = 4;
@@ -42,9 +46,10 @@ const COUNTED_GLYPH: Record<'camera' | 'device' | 'none', GlyphName> = {
 };
 
 /**
- * How to do a move, as the goat does it: he works out on a mat in the activity's
- * colour at full speed, while the steps light up one after another, slowly
- * enough to read. The sheet around it stays plain. See WorkoutSheet in the design system.
+ * How to do a move: the figure (or, for the moves not yet redrawn, the goat)
+ * works out on a mat at full speed, while the steps light up one after another,
+ * slowly enough to read. The sheet around it stays plain. See WorkoutSheet in
+ * the design system.
  */
 export function WorkoutGuide({ activity, title, testID }: WorkoutGuideProps) {
   const styles = useThemedStyles(createStyles);
@@ -60,13 +65,18 @@ export function WorkoutGuide({ activity, title, testID }: WorkoutGuideProps) {
   const entrance = useEntrance(isReduceMotionEnabled);
   const steps = guide.steps ?? [];
   const isCues = guide.stepsAreCues === true;
-  const litStep = useLitStep(activity, isReduceMotionEnabled || isCues ? 0 : steps.length);
+  const isFigure = guide.ground === 'baked';
+  const litStep = useLitStep(
+    activity,
+    isReduceMotionEnabled || isCues ? 0 : steps.length,
+    guide.stepMs ?? STEP_LIT_MS,
+  );
   const stepFade = isReduceMotionEnabled ? undefined : STEP_FADE;
   const textFade = isReduceMotionEnabled ? undefined : TEXT_FADE;
 
   return (
     <View testID={testID}>
-      <View style={styles.stage}>
+      <View style={[styles.stage, isFigure && styles.stageFigure]}>
         {guide.ground === 'mat' ? (
           <Animated.View style={[styles.mat, entrance.mat]} testID={testID && `${testID}-mat`}>
             <Svg height={MAT_HEIGHT} width={MAT_WIDTH}>
@@ -83,10 +93,18 @@ export function WorkoutGuide({ activity, title, testID }: WorkoutGuideProps) {
               />
             </Svg>
           </Animated.View>
-        ) : (
+        ) : guide.ground === 'floor' ? (
           <Animated.View style={[styles.floor, entrance.mat]} />
-        )}
-        <Animated.View style={[styles.goat, activity === 'walk' && styles.goatWalk, entrance.goat]}>
+        ) : null}
+        <Animated.View
+          style={[
+            styles.goat,
+            activity === 'walk' && styles.goatWalk,
+            isFigure && styles.figure,
+            entrance.goat,
+          ]}
+          testID={testID && `${testID}-clip`}
+        >
           <GoatLoop activity={activity} onLoad={litStep.start} size="sheet" />
         </Animated.View>
       </View>
@@ -167,7 +185,7 @@ const TEXT_FADE: CSSStyle = {
  * The step to read now. Goes through them in order, from the first, on its own
  * clock. Starts when the goat does. With no steps to light, nothing ever is.
  */
-function useLitStep(activity: GoatActivity, stepCount: number) {
+function useLitStep(activity: GoatActivity, stepCount: number, stepMs: number) {
   const [hasStarted, setHasStarted] = useState(false);
   const [index, setIndex] = useState<number | null>(null);
 
@@ -184,10 +202,10 @@ function useLitStep(activity: GoatActivity, stepCount: number) {
     setIndex(0);
     const timer = setInterval(
       () => setIndex((current) => ((current ?? -1) + 1) % stepCount),
-      STEP_LIT_MS,
+      stepMs,
     );
     return () => clearInterval(timer);
-  }, [hasStarted, stepCount]);
+  }, [hasStarted, stepCount, stepMs]);
 
   return { index, start: () => setHasStarted(true) };
 }
@@ -274,6 +292,9 @@ const createStyles = (theme: Theme) =>
       height: STAGE_HEIGHT,
       marginTop: spacing.sm,
     },
+    stageFigure: {
+      height: FIGURE_STAGE_HEIGHT,
+    },
     mat: {
       position: 'absolute',
       bottom: 10,
@@ -301,6 +322,11 @@ const createStyles = (theme: Theme) =>
     },
     goatWalk: {
       marginLeft: -GOAT_WIDTH / 2 + 11,
+    },
+    figure: {
+      bottom: -4,
+      width: FIGURE_WIDTH,
+      marginLeft: -FIGURE_WIDTH / 2,
     },
     title: {
       color: theme.colors.text,

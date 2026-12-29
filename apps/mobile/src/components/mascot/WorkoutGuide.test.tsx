@@ -37,7 +37,7 @@ describe('WorkoutGuide', () => {
     jest.useRealTimers();
   });
 
-  it('shows the name, why, steps and how it counts, on a mat', () => {
+  it('shows the name, why, steps and how it counts', () => {
     render(<WorkoutGuide activity="pushups" testID="guide" title="Push-ups" />);
     const guide = screen.getByTestId('guide');
 
@@ -45,7 +45,6 @@ describe('WorkoutGuide', () => {
     expect(within(guide).getByText(/core holding the line/)).toBeOnTheScreen();
     expect(within(guide).getByText('Lower your chest to just above the floor')).toBeOnTheScreen();
     expect(within(guide).getByText('The camera counts every rep')).toBeOnTheScreen();
-    expect(screen.getByTestId('guide-mat')).toBeOnTheScreen();
     expect(within(guide).queryByText('How to do it')).toBeNull();
   });
 
@@ -97,6 +96,29 @@ describe('WorkoutGuide', () => {
     });
 
     expect(litSteps(3)).toEqual([false, false, false]);
+  });
+
+  it('draws no mat under a clip that has its own, and one under the goat', () => {
+    const { rerender } = render(<WorkoutGuide activity="pushups" testID="guide" />);
+    expect(screen.queryByTestId('guide-mat')).toBeNull();
+
+    rerender(<WorkoutGuide activity="lunges" testID="guide" />);
+    expect(screen.getByTestId('guide-mat')).toBeOnTheScreen();
+  });
+
+  it('gives mountain climbers longer on each step', () => {
+    render(<WorkoutGuide activity="mountain_climbers" testID="guide" />);
+    startLoop();
+
+    act(() => {
+      jest.advanceTimersByTime(3199);
+    });
+    expect(litSteps(2)).toEqual([true, false]);
+
+    act(() => {
+      jest.advanceTimersByTime(1);
+    });
+    expect(litSteps(2)).toEqual([false, true]);
   });
 
   it('walks on a floor line, not a mat', () => {
