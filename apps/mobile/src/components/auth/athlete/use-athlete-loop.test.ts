@@ -1,9 +1,10 @@
-import { renderHook } from '@testing-library/react-native';
+import { act, renderHook } from '@testing-library/react-native';
 import type { AthletePalette, AthleteRenderer } from './athlete-renderer';
 import { useAthleteLoop } from './use-athlete-loop';
 
+let mockIsAppActive = true;
+jest.mock('./use-is-app-active', () => ({ useIsAppActive: () => mockIsAppActive }));
 jest.mock('@/lib/use-reduce-motion', () => ({ useReduceMotion: () => false }));
-jest.mock('./use-is-app-in-foreground', () => ({ useIsAppInForeground: () => true }));
 
 const palette: AthletePalette = {
   shade: '#000000',
@@ -12,48 +13,72 @@ const palette: AthletePalette = {
   accent: '#00FF00',
   shadeOpacity: 1,
 };
+const TICK_MS = 16;
+
+/** Plays screen refreshes for a while on a phone that takes `drawMs` over each frame. */
+function play(drawMs: number, forMs: number) {
+  let nowMs = 1000;
+  let pending: FrameRequestCallback | null = null;
+  jest.spyOn(performance, 'now').mockImplementation(() => nowMs);
+  jest.spyOn(globalThis, 'requestAnimationFrame').mockImplementation((callback) => {
+    pending = callback;
+    return 1;
+  });
+  jest.spyOn(globalThis, 'cancelAnimationFrame').mockImplementation(() => undefined);
+
+  const calls: string[] = [];
+  const renderer: AthleteRenderer = {
+    draw: () => calls.push('draw'),
+    drawStill: () => calls.push('still'),
+    clear: () => calls.push('clear'),
+    waitUntilDrawn: () => {
+      calls.push('wait');
+      nowMs += drawMs;
+    },
+  };
+  renderHook(() => useAthleteLoop({ renderer, palette, isPresent: true }));
+  while (nowMs < 1000 + forMs) {
+    const callback = pending as FrameRequestCallback | null;
+    pending = null;
+    act(() => callback?.(nowMs));
+    nowMs += TICK_MS;
+  }
+  return calls;
+}
+
+const count = (calls: string[], name: string) => calls.filter((call) => call === name).length;
 
 describe('useAthleteLoop', () => {
-  let nowMs = 0;
-  let frames: FrameRequestCallback[] = [];
-
   beforeEach(() => {
-    nowMs = 0;
-    frames = [];
-    jest.spyOn(performance, 'now').mockImplementation(() => nowMs);
-    jest.spyOn(global, 'requestAnimationFrame').mockImplementation((frame) => frames.push(frame));
+    mockIsAppActive = true;
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  it('waits for the last frame before sending the next', () => {
+    expect(play(0, TICK_MS * 2)).toEqual(['wait', 'draw', 'wait', 'draw']);
   });
 
-  afterEach(() => {
-    jest.restoreAllMocks();
+  it('draws on every refresh when the phone keeps up', () => {
+    expect(count(play(0, TICK_MS * 30), 'draw')).toBe(30);
   });
 
-  function nextFrame(atMs: number) {
-    nowMs = atMs;
-    frames.shift()?.(atMs);
-  }
+  it('spends no more than half the time drawing on a slow phone', () => {
+    const drawn = count(play(40, 4000), 'draw');
 
-  it('waits for each frame and rests as long as a slow one took', async () => {
-    const renderer: AthleteRenderer = {
-      draw: jest.fn(),
-      drawStill: jest.fn(),
-      clear: jest.fn(),
-      waitUntilDrawn: jest.fn(() => {
-        nowMs += 200;
-      }),
-    };
-    await renderHook(() => useAthleteLoop({ renderer, palette, isPresent: true }));
+    expect(drawn * 40).toBeLessThanOrEqual(2000);
+    expect(drawn).toBeGreaterThan(30);
+  });
 
-    nextFrame(0);
-    expect(renderer.draw).toHaveBeenCalledTimes(1);
-    expect(renderer.waitUntilDrawn).toHaveBeenCalledTimes(1);
+  it('settles on a still picture when the phone cannot keep up at all', () => {
+    const calls = play(150, 9000);
 
-    // Drawn at 200, so nothing more is sent before 400.
-    nextFrame(216);
-    nextFrame(399);
-    expect(renderer.draw).toHaveBeenCalledTimes(1);
+    expect(calls.at(-1)).toBe('still');
+    expect(count(calls, 'still')).toBe(1);
+  });
 
-    nextFrame(400);
-    expect(renderer.draw).toHaveBeenCalledTimes(2);
+  it('draws nothing while the app is not active', () => {
+    mockIsAppActive = false;
+
+    expect(play(0, 200)).toEqual([]);
   });
 });

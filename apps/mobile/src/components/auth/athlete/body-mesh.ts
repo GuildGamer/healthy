@@ -22,8 +22,10 @@ function decodeBytes(base64: string): ArrayBuffer {
 
 /** Graphics chips read four numbers at a time faster than three. */
 function padToFour<T extends Int16Array | Int8Array>(source: T, padded: T): T {
-  for (let point = 0; point < source.length / 3; point += 1) {
-    padded.set(source.subarray(point * 3, point * 3 + 3), point * 4);
+  for (let from = 0, to = 0; from < source.length; from += 3, to += 4) {
+    padded[to] = source[from] ?? 0;
+    padded[to + 1] = source[from + 1] ?? 0;
+    padded[to + 2] = source[from + 2] ?? 0;
   }
   return padded;
 }
