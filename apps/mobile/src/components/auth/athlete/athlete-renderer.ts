@@ -283,7 +283,13 @@ export function createAthleteRenderer(gl: GL, stage: StageSize): AthleteRenderer
     },
   ];
 
+  /**
+   * Waits for the last frame before starting another. Nothing else does: where a
+   * frame takes longer to draw than to send, as in the iOS simulator, unfinished
+   * ones pile up until none is ever shown and the app stops responding.
+   */
   function begin(): void {
+    gl.flushEXP();
     gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
     gl.clearColor(0, 0, 0, 0);
     gl.clearDepth(1);

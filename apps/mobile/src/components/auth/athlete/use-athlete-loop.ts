@@ -3,7 +3,7 @@ import { useReduceMotion } from '@/lib/use-reduce-motion';
 import type { AthletePalette, AthleteRenderer } from './athlete-renderer';
 import { STILL_MOTION_SECONDS } from './choreography';
 import { createAthleteTimeline } from './timeline';
-import { useIsAppInForeground } from './use-is-app-in-foreground';
+import { useIsAppActive } from './use-is-app-active';
 
 /** After a stall or a spell in the background he carries on from where he was, not from where he would be. */
 const LONGEST_STEP_MS = 100;
@@ -21,11 +21,11 @@ interface AthleteLoopOptions {
 /** Draws him every frame while there is something to see, and not at all otherwise. */
 export function useAthleteLoop({ renderer, palette, isPresent }: AthleteLoopOptions): void {
   const isReduceMotionEnabled = useReduceMotion();
-  const isInForeground = useIsAppInForeground();
+  const isAppActive = useIsAppActive();
   const [stage] = useState(createStage);
 
   useEffect(() => {
-    if (!renderer || !isInForeground) {
+    if (!renderer || !isAppActive) {
       return;
     }
     if (isReduceMotionEnabled) {
@@ -46,5 +46,5 @@ export function useAthleteLoop({ renderer, palette, isPresent }: AthleteLoopOpti
       request = requestAnimationFrame(step);
     });
     return () => cancelAnimationFrame(request);
-  }, [renderer, palette, isPresent, isReduceMotionEnabled, isInForeground, stage]);
+  }, [renderer, palette, isPresent, isReduceMotionEnabled, isAppActive, stage]);
 }
