@@ -9,6 +9,8 @@ export interface BrandColors {
   muted: string;
   accent: string;
   accentPressed: string;
+  /** The accent as small text, such as a toast's action. Passes 4.5:1 where `accent` is held to 3:1. */
+  accentText: string;
   accentSurface: string;
   accentContainer: string;
   accentContainerPressed: string;
@@ -50,6 +52,7 @@ export const darkColors: BrandColors = {
   muted: '#9AA8BF',
   accent: '#3DDC97',
   accentPressed: '#31B87E',
+  accentText: '#3DDC97',
   /** Tinted fill behind selected controls — accent at low opacity over background. */
   accentSurface: '#112A2E',
   /** Tonal fill for low-emphasis controls on `surface` — accent at 15%. */
@@ -90,6 +93,7 @@ export const lightColors: BrandColors = {
   /** Deep enough to pass 4.5:1 as text on white and on the page. */
   accent: '#0FA36B',
   accentPressed: '#0C8A5A',
+  accentText: '#0B7F53',
   accentSurface: '#E3F5EC',
   accentContainer: '#D5F0E3',
   accentContainerPressed: '#C2E8D6',

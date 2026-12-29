@@ -21,8 +21,6 @@ The pictures show the target. Build with the app's own components and tokens; do
 
 | File | What |
 |---|---|
-| `apps/mobile/assets/mascot/heads/goat-head-{shook,focus,sleepy,worried,joy,happy}.webp` | Head-and-shoulders goats, 330×300, transparent. Error = shook, Warning = focus, Offline = sleepy, Toast = joy (happy is spare). |
-| `apps/mobile/assets/mascot/heads/goat-worried-body.webp` | The worried goat standing, for the Load failed card. **No shadow in the image**: the card draws its shadow on the floor (see phase 2). |
 | `apps/mobile/assets/mascot/share/goat-flex.webp` | Flexing, with contact shadows under his shoes: he stands **on** the set card's numeral. |
 | `apps/mobile/assets/mascot/share/goat-celebrate.webp` | The victory jump, no shadow: he is in the air. |
 | `apps/mobile/assets/mascot/share/goat-thumb.webp` | Thumbs-up, for the invite. |
@@ -44,6 +42,8 @@ In `packages/brand/src/motion.ts`, next to `duration` and `easing`:
 **Done when:** brand tests pass; stickers look and time exactly as before.
 
 ### Phase 2 · Notices, offline pill, Load failed, toast (mobile)
+
+**Superseded on 29 Dec 2026:** the goat left every message. Follow `docs/design/feedback/`, not the table below.
 
 Read `feedback.md` fully first. What exists today and what it becomes:
 

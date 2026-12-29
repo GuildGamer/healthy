@@ -55,7 +55,7 @@ describe('ResetPasswordScreen', () => {
     await waitFor(() => {
       expect(onPasswordSaved).toHaveBeenCalledTimes(1);
     });
-    expect(screen.queryByText('Couldn’t reach Beatset. Check your connection and try again.')).toBeNull();
+    expect(screen.queryByLabelText('Couldn’t reach Beatset. Check your connection and try again.')).toBeNull();
   });
 
   it('still shows a connection error when the reset itself cannot reach the server', async () => {
@@ -74,7 +74,7 @@ describe('ResetPasswordScreen', () => {
 
     await waitFor(() => {
       expect(
-        screen.getByText('Couldn’t reach Beatset. Check your connection and try again.'),
+        screen.getByLabelText('Couldn’t reach Beatset. Check your connection and try again.'),
       ).toBeTruthy();
     });
   });

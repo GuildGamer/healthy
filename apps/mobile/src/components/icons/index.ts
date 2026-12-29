@@ -6,3 +6,4 @@ export {
   BEATSET_WHOLE_B_PATH,
   BEATSET_WORD_PATH,
 } from './beatset-mark-paths';
+export { NoticeIcon, type NoticeIconName } from './NoticeIcon';

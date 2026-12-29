@@ -97,7 +97,7 @@ describe('VerifyEmailScreen', () => {
     fireEvent.press(screen.getByTestId('auth-back'));
 
     await waitFor(() => {
-      expect(screen.getByText(CONNECTION_FAILED_MESSAGE)).toBeOnTheScreen();
+      expect(screen.getByLabelText(CONNECTION_FAILED_MESSAGE)).toBeOnTheScreen();
     });
     expect(useRouter().replace).not.toHaveBeenCalled();
   });
