@@ -33,12 +33,17 @@ describe('applyIosSceneManifest', () => {
 });
 
 describe('removeLegacyWindowStartup', () => {
-  it('drops the window created in didFinishLaunching and keeps factory setup', () => {
+  it('leaves window startup in didFinishLaunching to development builds only', () => {
     const result = removeLegacyWindowStartup(APP_DELEGATE);
+    const release = result.replace(/#if DEBUG[\s\S]*?#endif\n/g, '');
+    const debug = result.match(/#if DEBUG[\s\S]*?#endif/)?.[0] ?? '';
 
     expect(result).toContain(MARKER);
-    expect(result).not.toContain('UIWindow(frame: UIScreen.main.bounds)');
-    expect(result).not.toContain('factory.startReactNative');
+    expect(release).not.toContain('UIWindow(frame: UIScreen.main.bounds)');
+    expect(release).not.toContain('factory.startReactNative');
+    // expo-dev-launcher stops a launch that has no window by this point.
+    expect(debug).toContain('UIWindow(frame: UIScreen.main.bounds)');
+    expect(debug).toContain('factory.startReactNative');
     expect(result).toContain('bindReactNativeFactory(factory)');
     expect(result).toContain('return super.application');
   });
