@@ -37,12 +37,8 @@ export interface WorkoutGuideEntry {
   /** How it is counted. */
   counted: string;
   countedBy: 'camera' | 'device' | 'none';
-  /**
-   * What is drawn under the clip: a mat, a plain floor line (a walk on a mat
-   * reads as a treadmill), or nothing, where the clip is the 3D figure and
-   * already has its own mat.
-   */
-  ground: 'mat' | 'floor' | 'baked';
+  /** A hairline floor under the clip: a walk on a mat reads as a treadmill. */
+  floorLine?: true;
   /** How long each step stays lit, where a move needs longer than `STEP_LIT_MS`. */
   stepMs?: number;
 }
@@ -60,7 +56,6 @@ export const WORKOUT_GUIDE: Record<GoatActivity, WorkoutGuideEntry> = {
       'Everyone picks their own move each day, from a walk to a full workout. Finish any daily challenge and the day is yours.',
     counted: 'Nothing extra to log',
     countedBy: 'none',
-    ground: 'mat',
   },
   pushups: {
     why: 'Chest, shoulders and arms, with your core holding the line.',
@@ -71,7 +66,6 @@ export const WORKOUT_GUIDE: Record<GoatActivity, WorkoutGuideEntry> = {
     ],
     counted: CAMERA_REPS,
     countedBy: 'camera',
-    ground: 'baked',
   },
   squats: {
     why: 'Legs and glutes, the ones that carry you up every stair.',
@@ -82,7 +76,6 @@ export const WORKOUT_GUIDE: Record<GoatActivity, WorkoutGuideEntry> = {
     ],
     counted: CAMERA_REPS,
     countedBy: 'camera',
-    ground: 'baked',
   },
   plank: {
     why: 'Core strength that helps protect your back.',
@@ -94,7 +87,6 @@ export const WORKOUT_GUIDE: Record<GoatActivity, WorkoutGuideEntry> = {
     stepsAreCues: true,
     counted: 'The camera times your hold',
     countedBy: 'camera',
-    ground: 'baked',
   },
   jumping_jacks: {
     why: 'The quickest way to get your heart going and warm up everything.',
@@ -102,7 +94,6 @@ export const WORKOUT_GUIDE: Record<GoatActivity, WorkoutGuideEntry> = {
     tip: 'Land soft and keep a steady rhythm.',
     counted: CAMERA_REPS,
     countedBy: 'camera',
-    ground: 'baked',
   },
   burpees: {
     why: 'Everything at once: strength and fitness in one move.',
@@ -114,7 +105,6 @@ export const WORKOUT_GUIDE: Record<GoatActivity, WorkoutGuideEntry> = {
     ],
     counted: CAMERA_REPS,
     countedBy: 'camera',
-    ground: 'baked',
   },
   sit_ups: {
     why: 'Your abs, and the muscles you use every time you sit up or bend.',
@@ -125,7 +115,6 @@ export const WORKOUT_GUIDE: Record<GoatActivity, WorkoutGuideEntry> = {
     ],
     counted: CAMERA_REPS,
     countedBy: 'camera',
-    ground: 'baked',
   },
   mountain_climbers: {
     why: 'Your core does the work while your heart races.',
@@ -133,7 +122,6 @@ export const WORKOUT_GUIDE: Record<GoatActivity, WorkoutGuideEntry> = {
     tip: 'Hips low, like running in place.',
     counted: CAMERA_REPS,
     countedBy: 'camera',
-    ground: 'baked',
     stepMs: 3200,
   },
   lunges: {
@@ -141,7 +129,6 @@ export const WORKOUT_GUIDE: Record<GoatActivity, WorkoutGuideEntry> = {
     steps: ['Step forward and lower, back knee near the floor', 'Push back up', 'Switch legs'],
     counted: CAMERA_REPS,
     countedBy: 'camera',
-    ground: 'mat',
   },
   walk: {
     why: 'Easy to fit into any day, and every walk adds up.',
@@ -153,7 +140,7 @@ export const WORKOUT_GUIDE: Record<GoatActivity, WorkoutGuideEntry> = {
     stepsAreCues: true,
     counted: 'Your phone or watch counts the minutes',
     countedBy: 'device',
-    ground: 'floor',
+    floorLine: true,
   },
 };
 

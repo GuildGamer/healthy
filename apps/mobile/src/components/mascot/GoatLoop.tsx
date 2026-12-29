@@ -1,8 +1,13 @@
 import { Image } from 'expo-image';
-import type { ImageStyle, StyleProp } from 'react-native';
+import { type ImageStyle, type StyleProp, View, type ViewStyle } from 'react-native';
+import { Glyph } from '@/components/icons';
 import { useReduceMotion } from '@/lib/use-reduce-motion';
+import { useTheme } from '@/theme';
 import { GOAT_CLIPS } from './goat-assets';
 import type { GoatActivity } from './goat-activity';
+
+/** Any daily challenge's icon, at each size the clips are drawn. */
+const ICON_SIZE = { tile: 44, sheet: 96 } as const;
 
 /** Width over height of every baked clip. */
 export const GOAT_CLIP_ASPECT = 900 / 786;
@@ -20,7 +25,7 @@ interface GoatLoopProps {
 }
 
 /**
- * The figure (or the goat) doing an activity, on a loop. Decorative: the activity's name sits
+ * The figure doing an activity, on a loop, or the icon for any daily challenge. Decorative: the activity's name sits
  * beside it, so screen readers skip it. Reduce Motion shows the key pose.
  */
 export function GoatLoop({
@@ -32,6 +37,34 @@ export function GoatLoop({
   testID,
 }: GoatLoopProps) {
   const isReduceMotionEnabled = useReduceMotion();
+  const { deckCards } = useTheme();
+
+  if (activity === 'any_daily') {
+    return (
+      <View
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        style={[
+          {
+            width: '100%',
+            aspectRatio: GOAT_CLIP_ASPECT,
+            alignItems: 'center',
+            justifyContent: 'center',
+          },
+          style as StyleProp<ViewStyle>,
+        ]}
+        testID={testID}
+      >
+        <Glyph
+          color={size === 'tile' ? deckCards.tones.strength : deckCards.streakTone}
+          name="calendarCheck"
+          size={ICON_SIZE[size]}
+          strokeWidth={1.8}
+        />
+      </View>
+    );
+  }
+
   const clips = GOAT_CLIPS[activity];
   const isStill = isPaused || isReduceMotionEnabled;
   const source =

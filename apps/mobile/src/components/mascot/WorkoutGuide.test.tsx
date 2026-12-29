@@ -98,14 +98,6 @@ describe('WorkoutGuide', () => {
     expect(litSteps(3)).toEqual([false, false, false]);
   });
 
-  it('draws no mat under a clip that has its own, and one under the goat', () => {
-    const { rerender } = render(<WorkoutGuide activity="pushups" testID="guide" />);
-    expect(screen.queryByTestId('guide-mat')).toBeNull();
-
-    rerender(<WorkoutGuide activity="lunges" testID="guide" />);
-    expect(screen.getByTestId('guide-mat')).toBeOnTheScreen();
-  });
-
   it('gives mountain climbers longer on each step', () => {
     render(<WorkoutGuide activity="mountain_climbers" testID="guide" />);
     startLoop();
@@ -121,10 +113,12 @@ describe('WorkoutGuide', () => {
     expect(litSteps(2)).toEqual([false, true]);
   });
 
-  it('walks on a floor line, not a mat', () => {
-    render(<WorkoutGuide activity="walk" testID="guide" />);
+  it('draws a floor line for a walk only', () => {
+    const { rerender } = render(<WorkoutGuide activity="pushups" testID="guide" />);
+    expect(screen.queryByTestId('guide-floor')).toBeNull();
 
-    expect(screen.queryByTestId('guide-mat')).toBeNull();
+    rerender(<WorkoutGuide activity="walk" testID="guide" />);
+    expect(screen.getByTestId('guide-floor')).toBeOnTheScreen();
     expect(screen.getByText('Your phone or watch counts the minutes')).toBeOnTheScreen();
   });
 
@@ -132,6 +126,7 @@ describe('WorkoutGuide', () => {
     render(<WorkoutGuide activity="any_daily" testID="guide" />);
 
     expect(screen.getByText(/the day is yours/)).toBeOnTheScreen();
+    expect(screen.UNSAFE_queryByType(Image)).toBeNull();
     expect(screen.queryByTestId('guide-step-0')).toBeNull();
   });
 });

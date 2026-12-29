@@ -12,17 +12,10 @@ export interface GoatClips {
 }
 
 /**
- * The activity loops, animated WebP, transparent, at two sizes. Most are the
- * plain 3D figure (docs/design/figure); lunges, walk and any_daily are still the
- * goat (docs/design/mascot).
+ * The 3D figure's loops (docs/design/figure), animated WebP, transparent, at two
+ * sizes. Any daily challenge is not a move, so it has an icon and no clip.
  */
-export const GOAT_CLIPS: Record<GoatActivity, GoatClips> = {
-  any_daily: {
-    tile: require('../../../assets/mascot/tile/any_daily.webp'),
-    tileStill: require('../../../assets/mascot/tile/any_daily-still.webp'),
-    sheet: require('../../../assets/mascot/sheet/any_daily.webp'),
-    sheetStill: require('../../../assets/mascot/sheet/any_daily-still.webp'),
-  },
+export const GOAT_CLIPS: Record<Exclude<GoatActivity, 'any_daily'>, GoatClips> = {
   pushups: {
     tile: require('../../../assets/mascot/tile/pushups.webp'),
     tileStill: require('../../../assets/mascot/tile/pushups-still.webp'),

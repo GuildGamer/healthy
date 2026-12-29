@@ -1,9 +1,8 @@
 # Workout figure
 
 The plain, faceless 3D figure that shows each move on the workout sheet and the
-activity tiles. It replaces the goat there for push-ups, squats, plank, jumping
-jacks, burpees, sit-ups and mountain climbers. Lunges, walk and "any daily" are
-still the goat until their figure versions have been reviewed.
+activity tiles, in place of the goat. Any daily challenge is not a move, so it
+has a calendar icon instead.
 
 ## Where things come from
 
@@ -22,8 +21,8 @@ MakeHuman cloned to `mh/`.
 ```
 pip install bpy numpy scipy pillow webp
 python3 build.py
-S=18 python3 render.py full pushups squats plank jumping_jacks burpees sit_ups mountain_climbers
-python3 bake.py pushups squats plank jumping_jacks burpees sit_ups mountain_climbers
+S=18 python3 render.py full pushups squats plank jumping_jacks burpees sit_ups mountain_climbers lunges walk
+python3 bake.py pushups squats plank jumping_jacks burpees sit_ups mountain_climbers lunges walk
 ```
 
 Copy `out/m/*.webp` to `apps/mobile/assets/mascot/sheet/` and `out/mt/*.webp` to
@@ -34,7 +33,8 @@ after changing it.
 
 ## Rules
 
-- The mat is part of the clip, in one purple for every move. The app draws no
-  mat of its own under these (`ground: 'baked'` in `goat-activity.ts`).
+- The mat is part of the clip. The app draws no mat of its own.
+- Walking has no mat, only its own soft shadow. The app draws a hairline floor
+  under it (`floorLine` in `goat-activity.ts`).
 - Frames are 900 x 786, the same as the goat's, so both fit the same views.
 - Review a move moving, in a preview, before it goes into the app.

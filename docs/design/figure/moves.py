@@ -102,9 +102,9 @@ def lunge(t):
     f=p['ank'][lead]; f=arr(sg*.12,.12-.70*step,AN+.085*np.sin(np.pi*step)*(low<.02)); p['ank'][lead]=f
     lift=sm(step*.35+low*.65); p['ank'][o]=arr(-sg*.12,.12+.055*0-.02*lift,AN+.075*lift+.03*lift); p['fdir'][o]=arr(-sg*.05,-1+.42*lift,-.86*lift); p['toe'][o]=-58*lift
     p['pel']=arr(0,.12-.315*step,hip0[2]-.012-.075*step*(1-low)-.40*low); p['pit']=4*low+3*step; p['kn'][o]=arr(-sg*.05,-1,-.9*low); p['kn'][lead]=arr(sg*.08,-1,0)
-    both(p,'hand',(.215,-.05,1.075)); both(p,'hdir',(-.25,-.72,-.62)); both(p,'palm',(-1,.1,-.1)); both(p,'el',(1,.75,.05)); return p
+    both(p,'hand',(.212,-.012,1.125)); both(p,'hdir',(-.3,-.82,-.42)); both(p,'palm',(-1,.1,-.1)); both(p,'el',(1,.75,.05)); return p
 def gait(t,knee=0.):
-    p=mk(curl=.55); bob=-.022-.016*np.cos(4*np.pi*t+.4)
+    p=mk(curl=.3); bob=-.022-.016*np.cos(4*np.pi*t+.4)
     p['pel']=arr(0,0,hip0[2]+bob-.004); p['pit']=3.; p['tw']=9*np.cos(2*np.pi*t); p['yaw']=-5*np.cos(2*np.pi*t)
     for s,ph,sg in(('L',0.,1),('R',.5,-1)):
         q=(t+ph)%1; st=.60; amp=.30
@@ -113,13 +113,13 @@ def gait(t,knee=0.):
         else:
             k=(q-st)/(1-st); e=sm(k); y=amp-2*amp*e; z=AN+.10*(1-k)**1.3+.085*np.sin(np.pi*k)+.012*k; fd=arr(sg*.08,-1,-1.05*(1-sm(k*1.7))+.30*sm((k-.45)/.55)); to=-42*(1-sm(k*2.5))
         p['ank'][s]=arr(sg*.085,y,z); p['fdir'][s]=fd; p['toe'][s]=to; p['kn'][s]=arr(sg*.05,-1,0)
-        w=np.cos(2*np.pi*(q)); a=np.radians(-4+26*w) # arm opposes its leg
-        M=None; S=arr(sg*.215,-.0,1.375+bob); bend=.30+.22*(1-w)/2
-        d=arr(sg*.10,np.sin(a),-np.cos(a)); El=S+U(d)*.27; fa=a-np.radians(28+22*(1-w)/2); d2=arr(-sg*.06,np.sin(fa),-np.cos(fa)); p['hand'][s]=El+U(d2)*.25
+        w=np.cos(2*np.pi*(q)); a=np.radians(3+26*w) # arm opposes its leg
+        M=None; S=arr(sg*.205,-.0,1.375+bob); bend=.30+.22*(1-w)/2
+        d=arr(sg*.09,np.sin(a),-np.cos(a)); El=S+U(d)*.27; fa=a-np.radians(10+24*(1-w)/2); d2=arr(-sg*.06,np.sin(fa),-np.cos(fa)); p['hand'][s]=El+U(d2)*.25
         p['hdir'][s]=d2; p['palm'][s]=arr(-sg,0,0); p['el'][s]=arr(sg*.25,1,-.1)
     return p
 def march(t):
-    p=mk(curl=.8); p['pel']=arr(0,0,hip0[2]-.014+.012*abs(np.cos(2*np.pi*t)))
+    p=mk(curl=.62); p['pel']=arr(0,0,hip0[2]-.014+.012*abs(np.cos(2*np.pi*t)))
     for s,ph,sg in(('L',0.,1),('R',.5,-1)):
         up=max(0,np.sin(2*np.pi*(t+ph)))**.85; p['ank'][s]=arr(sg*.10,-.20*up,AN+.40*up); p['fdir'][s]=arr(sg*.08,-1,-.45*up); p['kn'][s]=arr(sg*.08,-1,.1)
         w=np.sin(2*np.pi*(t+ph)); a=np.radians(4+30*w); S=arr(sg*.215,0,1.375); El=S+U(arr(sg*.14,np.sin(a),-np.cos(a)))*.262; fa=a-np.radians(92); d2=arr(-sg*.12,np.sin(fa),-np.cos(fa)); p['hand'][s]=El+U(d2)*.245
