@@ -53,6 +53,12 @@ export function quickPoseFeaturesFor(metric: MatchMetric): readonly string[] {
     return [...QUICKPOSE_LUNGES_FEATURES, QUICKPOSE_OVERLAY_FEATURE, QUICKPOSE_INSIDE_FEATURE];
   }
 
+  // Plank and sit-ups score from landmarks. Keep the overlay; do not request
+  // the side-on fitness features or the SDK injects a coach we cannot use.
+  if (metric === 'plank' || metric === 'sit_ups') {
+    return [QUICKPOSE_OVERLAY_FEATURE, QUICKPOSE_INSIDE_FEATURE];
+  }
+
   return [
     QUICKPOSE_FEATURE_BY_METRIC[metric],
     QUICKPOSE_OVERLAY_FEATURE,

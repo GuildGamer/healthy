@@ -8,7 +8,6 @@ enum PoseStance {
   private static let kneelingTorsoMin = 0.28
   private static let kneeNearHipMax = 0.14
   private static let uprightTorsoMin = 0.22
-  private static let supineTorsoMax = 0.32
   private static let lungeKneeYGap = 0.06
   private static let climberKneeHipMax = 0.16
   private static let minBodyExtent = 0.24
@@ -22,10 +21,12 @@ enum PoseStance {
 
   typealias Frame = [String: Point]
 
-  /// Missing landmarks fail open so fitness scores still count.
+  /// Push-ups and standing metrics fail open when landmarks are missing so
+  /// fitness scores still count. Plank and sit-ups score from landmarks, so
+  /// they fail closed.
   static func resolve(metric: String, frame: Frame?, landmarksAvailable: Bool) -> Bool {
     if !landmarksAvailable || frame == nil {
-      return true
+      return metric != "plank" && metric != "sit_ups"
     }
     return poseOk(metric: metric, frame: frame!)
   }
@@ -129,7 +130,9 @@ enum PoseStance {
     guard let shoulder = shoulderMid(frame), let hip = hipMid(frame) else { return false }
     if looksLikeStandingUp(frame) || looksLikeKneelingUpright(frame) { return false }
     let span = hip.y - shoulder.y
-    return span <= supineTorsoMax || (shoulder.y > 0.35 && hip.y > shoulder.y)
+    // Front sit-up top looks taller in frame than a side-on crunch. Accept
+    // lying through a seated top; only a clear stand is out.
+    return hip.y > shoulder.y && span < standingTorsoSpan
   }
 
   private static func looksLikeSquatStand(_ frame: Frame) -> Bool {

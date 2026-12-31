@@ -1,8 +1,11 @@
 import {
+  POSE_FLOOR_MOVE_INTO_FRAME,
+  POSE_FLOOR_TOO_CLOSE,
   POSE_MOVE_INTO_FRAME,
-  POSE_PLANK_SIDE_ON,
+  POSE_PLANK_FACE_CAMERA,
   POSE_TARGET_BADGE,
   POSE_TOO_CLOSE,
+  poseCameraPlacement,
   poseCoachBanner,
   poseReviewTitle,
   poseShortLine,
@@ -10,14 +13,31 @@ import {
   rewritePoseCoachPrompt,
 } from './pose-session-copy';
 
+describe('poseCameraPlacement', () => {
+  it('asks every camera workout to face the phone', () => {
+    expect(poseCameraPlacement('pushups')).toBe(
+      'Prop the phone facing you so your whole body fits.',
+    );
+    expect(poseCameraPlacement('squats')).toBe(
+      'Prop the phone facing you so your whole body fits.',
+    );
+    expect(poseCameraPlacement('plank')).toBe(
+      'Prop the phone facing you so your face, shoulders, and arms fit.',
+    );
+    expect(poseCameraPlacement('sit_ups')).toBe(
+      'Prop the phone facing you so your face, shoulders, and arms fit.',
+    );
+  });
+});
+
 describe('rewritePoseCoachPrompt', () => {
-  it('rewrites QuickPose’s plank side-on coach into Beatset wording', () => {
-    expect(rewritePoseCoachPrompt('Get on your front, side on')).toBe(POSE_PLANK_SIDE_ON);
+  it('rewrites QuickPose’s plank side-on coach into facing-you wording', () => {
+    expect(rewritePoseCoachPrompt('Get on your front, side on')).toBe(POSE_PLANK_FACE_CAMERA);
   });
 
   it('still rewrites slight case and spacing variants via keywords', () => {
-    expect(rewritePoseCoachPrompt('  GET ON YOUR FRONT, SIDE ON  ')).toBe(POSE_PLANK_SIDE_ON);
-    expect(rewritePoseCoachPrompt('Get on your front — side view')).toBe(POSE_PLANK_SIDE_ON);
+    expect(rewritePoseCoachPrompt('  GET ON YOUR FRONT, SIDE ON  ')).toBe(POSE_PLANK_FACE_CAMERA);
+    expect(rewritePoseCoachPrompt('Get on your front — side view')).toBe(POSE_PLANK_FACE_CAMERA);
   });
 
   it('leaves unrelated form feedback alone', () => {
@@ -36,6 +56,25 @@ describe('poseCoachBanner', () => {
     ).toBe(POSE_TOO_CLOSE);
   });
 
+  it('uses floor framing copy for plank and sit-ups', () => {
+    expect(
+      poseCoachBanner({
+        tooClose: true,
+        coachPrompt: null,
+        bodyInFrame: false,
+        metric: 'plank',
+      }),
+    ).toBe(POSE_FLOOR_TOO_CLOSE);
+    expect(
+      poseCoachBanner({
+        tooClose: false,
+        coachPrompt: null,
+        bodyInFrame: false,
+        metric: 'sit_ups',
+      }),
+    ).toBe(POSE_FLOOR_MOVE_INTO_FRAME);
+  });
+
   it('shows rewritten plank coaching when framing is fine', () => {
     expect(
       poseCoachBanner({
@@ -43,7 +82,7 @@ describe('poseCoachBanner', () => {
         coachPrompt: 'Get on your front, side on',
         bodyInFrame: true,
       }),
-    ).toBe(POSE_PLANK_SIDE_ON);
+    ).toBe(POSE_PLANK_FACE_CAMERA);
   });
 
   it('shows other QuickPose form feedback unchanged', () => {

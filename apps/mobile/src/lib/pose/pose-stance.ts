@@ -11,6 +11,7 @@ import {
   looksLikeKneelingUpright,
   looksLikeStandingUp,
   shoulderMidpoint,
+  STANDING_TORSO_SPAN,
 } from './pushup-form';
 
 export const STANCE_MIN_LANDMARK_SCORE = 0.2;
@@ -18,8 +19,6 @@ export const STANCE_COACH_PROMPT = 'Get into position';
 
 /** Upright torso (hip below shoulder) for standing exercises. */
 const UPRIGHT_TORSO_MIN = 0.22;
-/** Lying / floor work keeps a short shoulder–hip gap. */
-const SUPINE_TORSO_MAX = 0.32;
 /** Split stance: front knee clearly lower than the other. */
 const LUNGE_KNEE_Y_GAP = 0.06;
 /** Mountain climber: one knee pulled toward the hips. */
@@ -96,8 +95,9 @@ function looksLikeSupineSitUp(frame: PoseFrame, minScore: number): boolean {
     return false;
   }
   const span = hip.y - shoulder.y;
-  // Flat or slight sit-up: hips stay low relative to a long standing torso.
-  return span <= SUPINE_TORSO_MAX || (shoulder.y > 0.35 && hip.y > shoulder.y);
+  // Front sit-up top looks taller in frame than a side-on crunch. Accept
+  // lying through a seated top; only a clear stand is out.
+  return hip.y > shoulder.y && span < STANDING_TORSO_SPAN;
 }
 
 function looksLikeSquatStand(frame: PoseFrame, minScore: number): boolean {
@@ -242,9 +242,9 @@ export function poseStance(metric: MatchMetric, frame: PoseFrame | null): Stance
 /**
  * Stance gate for live rep / hold counting.
  *
- * Only rejects when native landmarks are present and usable. Missing bridges
- * (JS update on an older binary, empty joint map) fail open so QuickPose
- * fitness scores still count — kneeling-wave rejection needs landmarks.
+ * Push-ups and standing metrics fail open when landmarks are missing so
+ * QuickPose fitness scores still count. Plank and sit-ups score from
+ * landmarks, so a missing map fails closed.
  */
 export function resolveCountingStance(input: {
   metric: MatchMetric;
@@ -252,6 +252,9 @@ export function resolveCountingStance(input: {
   landmarksAvailable?: boolean;
 }): StanceVerdict {
   if (input.landmarksAvailable !== true || input.frame == null) {
+    if (input.metric === 'plank' || input.metric === 'sit_ups') {
+      return { ok: false, reason: 'no_pose' };
+    }
     return { ok: true };
   }
   return poseStance(input.metric, input.frame);

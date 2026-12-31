@@ -1,5 +1,6 @@
 import type { PoseFrame, PosePoint } from './landmarks';
 import { poseStance, resolveCountingStance } from './pose-stance';
+import { syntheticFrontSitUpFrame } from './synthetic-front-situp';
 import {
   hasPushupFraming,
   looksLikeKneelingUpright,
@@ -252,6 +253,22 @@ describe('poseStance', () => {
     expect(poseStance('pushups', standingFrame()).ok).toBe(false);
   });
 
+  it('accepts a seated sit-up top whose tall torso used to fail SUPINE_TORSO_MAX', () => {
+    const frame = syntheticFrontSitUpFrame(0, 1);
+    frame.points.leftShoulder = point(0.4, 0.28);
+    frame.points.rightShoulder = point(0.6, 0.28);
+    frame.points.leftHip = point(0.42, 0.68);
+    frame.points.rightHip = point(0.58, 0.68);
+    const torsoSpan = 0.68 - 0.28;
+    expect(torsoSpan).toBeGreaterThan(0.32);
+    expect(torsoSpan).toBeLessThan(0.5);
+    expect(poseStance('sit_ups', frame)).toEqual({ ok: true });
+  });
+
+  it('rejects standing as a sit-up', () => {
+    expect(poseStance('sit_ups', standingFrame()).ok).toBe(false);
+  });
+
   it('accepts sit-up, squat, jack, lunge, and burpee phases', () => {
     expect(poseStance('sit_ups', sitUpFrame())).toEqual({ ok: true });
     expect(poseStance('squats', squatFrame())).toEqual({ ok: true });
@@ -325,6 +342,23 @@ describe('resolveCountingStance', () => {
         landmarksAvailable: true,
       }),
     ).toEqual({ ok: true });
+  });
+
+  it('fails closed for plank and sit-ups when landmarks are unavailable', () => {
+    expect(
+      resolveCountingStance({
+        metric: 'plank',
+        frame: null,
+        landmarksAvailable: false,
+      }),
+    ).toEqual({ ok: false, reason: 'no_pose' });
+    expect(
+      resolveCountingStance({
+        metric: 'sit_ups',
+        frame: null,
+        landmarksAvailable: true,
+      }),
+    ).toEqual({ ok: false, reason: 'no_pose' });
   });
 
   it('still blocks kneeling + wave when landmarks are present', () => {

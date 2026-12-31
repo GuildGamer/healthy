@@ -4,22 +4,31 @@ export const POSE_TOO_CLOSE =
 export const POSE_MOVE_INTO_FRAME =
   'Move into frame. Head, torso, arms, and legs should all be visible.';
 
+export const POSE_FLOOR_TOO_CLOSE =
+  'Too close. Step back so your face, shoulders, and arms fit in the frame.';
+
+export const POSE_FLOOR_MOVE_INTO_FRAME =
+  'Move into frame. Face, shoulders, and torso should be visible.';
+
 export const POSE_TARGET_BADGE = 'Target hit';
 
 export const PRACTICE_SESSION_TITLE = 'Extra set';
 
 /** QuickPose's plank orientation coach, rewritten for the banner. */
-export const POSE_PLANK_SIDE_ON =
-  'Lie on your front. Put the phone beside you so it sees your whole side.';
+export const POSE_PLANK_FACE_CAMERA = 'Lie on your front and face the camera.';
 
 const QUICKPOSE_PLANK_SIDE_ON = 'get on your front, side on';
 
-/** Side-on for push-ups, plank, sit-ups; front-on for the rest. */
+function isFloorMetric(metric: string | undefined): boolean {
+  return metric === 'plank' || metric === 'sit_ups';
+}
+
+/** Every camera workout is set up with the phone facing the person. */
 export function poseCameraPlacement(
   metric: 'pushups' | 'squats' | 'plank' | 'jumping_jacks' | 'burpees' | 'sit_ups' | 'mountain_climbers' | 'lunges' | string,
 ): string {
-  if (metric === 'pushups' || metric === 'plank' || metric === 'sit_ups') {
-    return 'Prop the phone side-on so your whole body fits.';
+  if (isFloorMetric(metric)) {
+    return 'Prop the phone facing you so your face, shoulders, and arms fit.';
   }
 
   return 'Prop the phone facing you so your whole body fits.';
@@ -84,16 +93,17 @@ export function poseShortLine(input: { count: number; target: number }): string 
 
 /**
  * Turns known QuickPose form lines into Beatset wording for the banner.
- * Raw SDK strings still gate the hold timer; this is display-only.
+ * Plank no longer requests the SDK fitness feature; leftover side-on lines
+ * still rewrite to facing-you copy.
  */
 export function rewritePoseCoachPrompt(prompt: string): string {
   const normalized = prompt.trim().toLowerCase();
   if (normalized === QUICKPOSE_PLANK_SIDE_ON) {
-    return POSE_PLANK_SIDE_ON;
+    return POSE_PLANK_FACE_CAMERA;
   }
 
   if (normalized.includes('front') && normalized.includes('side')) {
-    return POSE_PLANK_SIDE_ON;
+    return POSE_PLANK_FACE_CAMERA;
   }
 
   return prompt;
@@ -104,9 +114,12 @@ export function poseCoachBanner(input: {
   tooClose: boolean;
   coachPrompt: string | null;
   bodyInFrame: boolean;
+  metric?: string;
 }): string | null {
+  const floor = isFloorMetric(input.metric);
+
   if (input.tooClose) {
-    return POSE_TOO_CLOSE;
+    return floor ? POSE_FLOOR_TOO_CLOSE : POSE_TOO_CLOSE;
   }
 
   if (input.coachPrompt) {
@@ -114,7 +127,7 @@ export function poseCoachBanner(input: {
   }
 
   if (!input.bodyInFrame) {
-    return POSE_MOVE_INTO_FRAME;
+    return floor ? POSE_FLOOR_MOVE_INTO_FRAME : POSE_MOVE_INTO_FRAME;
   }
 
   return null;

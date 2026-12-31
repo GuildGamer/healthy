@@ -16,6 +16,8 @@ internal class PoseCountEngine {
 
   private var counter = ThresholdCounter.forMetric(metric)
   private var hold = HoldTimer()
+  private var plankMeasure = FrontPlankMeasure()
+  private var sitUpMeasure = FrontSitUpMeasure()
   private var subjectLock = SubjectLock()
   private var returnGate = PushupReturnGate()
   private var lastOkStance = false
@@ -74,11 +76,31 @@ internal class PoseCountEngine {
     nowMs: Long,
   ): Snapshot {
     val holdMode = metric == "plank"
-    val measure = exerciseMeasure(results)
-    val insideMeasure = finite(results[INSIDE_FEATURE])
-    val formFeedback = exerciseFormFeedback(feedbacks)
-    val framingFeedback = feedbacks[INSIDE_FEATURE]?.takeIf { it.isNotEmpty() }
-    val framing = framing(insideMeasure, holdMode)
+    val sitUpMode = metric == "sit_ups"
+    val floorWork = holdMode || sitUpMode
+    val sdkInsideMeasure = finite(results[INSIDE_FEATURE])
+    val formFeedback = if (floorWork) null else exerciseFormFeedback(feedbacks)
+    // Floor work ignores inside.wholeBody coaching — face and hips are enough.
+    val framingFeedback =
+      if (floorWork) null else feedbacks[INSIDE_FEATURE]?.takeIf { it.isNotEmpty() }
+    val frameReading: Framing
+    val measure: Double?
+    val insideMeasure: Double?
+    if (holdMode) {
+      val floor = FrontFloorFraming.reading(frame)
+      frameReading = Framing(tooClose = floor.tooClose, bodyInFrame = floor.bodyInFrame)
+      measure = plankMeasure.tick(frame)
+      insideMeasure = if (floor.bodyInFrame) 1.0 else 0.0
+    } else if (sitUpMode) {
+      val floor = FrontFloorFraming.reading(frame)
+      frameReading = Framing(tooClose = floor.tooClose, bodyInFrame = floor.bodyInFrame)
+      measure = sitUpMeasure.tick(frame)
+      insideMeasure = if (floor.bodyInFrame) 1.0 else 0.0
+    } else {
+      frameReading = framing(sdkInsideMeasure, holdMode = false)
+      measure = exerciseMeasure(results)
+      insideMeasure = sdkInsideMeasure
+    }
     val stanceOk = PoseStance.resolve(metric, frame, landmarksAvailable)
     if (stanceOk) {
       lastOkStance = true
@@ -93,16 +115,16 @@ internal class PoseCountEngine {
       val countChanged =
         hold.tick(
           measure = measure,
-          bodyInFrame = framing.bodyInFrame,
+          bodyInFrame = frameReading.bodyInFrame,
           stanceOk = stanceOk,
           deltaSeconds = deltaSeconds,
         )
-      val coach = formFeedback ?: framingFeedback ?: stanceFeedback
+      val coach = stanceFeedback
       return Snapshot(
         count = hold.seconds,
         phase = if (hold.isHolding) "down" else "up",
-        bodyInFrame = framing.bodyInFrame,
-        tooClose = framing.tooClose,
+        bodyInFrame = frameReading.bodyInFrame,
+        tooClose = frameReading.tooClose,
         coachPrompt = coach,
         measure = measure,
         countChanged = countChanged,
@@ -166,8 +188,8 @@ internal class PoseCountEngine {
     return Snapshot(
       count = counter.count,
       phase = if (counter.isEntered) "down" else "up",
-      bodyInFrame = framing.bodyInFrame,
-      tooClose = framing.tooClose,
+      bodyInFrame = frameReading.bodyInFrame,
+      tooClose = frameReading.tooClose,
       coachPrompt = coach,
       measure = measure,
       countChanged = counter.count != previousCount,
@@ -180,6 +202,8 @@ internal class PoseCountEngine {
   private fun rebuildCounters() {
     counter = ThresholdCounter.forMetric(metric)
     hold = HoldTimer()
+    plankMeasure.reset()
+    sitUpMeasure.reset()
     subjectLock.reset()
     returnGate.reset()
     lastPushupGateConfig?.let { applyPushupGateConfig(it) }

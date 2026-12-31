@@ -267,7 +267,7 @@ const challengeSeeds: ChallengeSeed[] = [
     deviceMetric: 'pushups',
     targetCount: 5,
     instruction:
-      'Prop your phone side-on so your whole body is in the frame: head to feet, both arms visible. Start your first push-up. Counting begins automatically. Video stays on this device.',
+      'Prop your phone facing you so your whole body is in the frame: head to feet, both arms visible. Start your first push-up. Counting begins automatically. Video stays on this device.',
   },
   {
     slug: 'twenty-squats',
@@ -291,7 +291,7 @@ const challengeSeeds: ChallengeSeed[] = [
     slug: 'sixty-second-plank',
     title: 'Hold a 60-second plank',
     description:
-      'Prop your phone side-on and hold a plank while the camera times it.',
+      'Prop your phone facing you and hold a plank while the camera times it.',
     category: 'general',
     rewardPoints: 150,
     defaultFrequency: 'daily',
@@ -303,7 +303,7 @@ const challengeSeeds: ChallengeSeed[] = [
     deviceMetric: 'plank',
     targetCount: 60,
     instruction:
-      'Prop your phone side-on so your whole body is in the frame. Get into a plank; the timer runs while you hold it. Video stays on this device.',
+      'Prop your phone facing you so your face, shoulders, and arms are in the frame. Get into a plank; the timer runs while you hold it. Video stays on this device.',
   },
   {
     slug: 'thirty-jumping-jacks',
@@ -340,7 +340,7 @@ const challengeSeeds: ChallengeSeed[] = [
   {
     slug: 'twenty-sit-ups',
     title: 'Do 20 sit-ups',
-    description: 'Prop your phone side-on and complete sit-ups counted on-device.',
+    description: 'Prop your phone facing you and complete sit-ups counted on-device.',
     category: 'general',
     rewardPoints: 150,
     defaultFrequency: 'daily',
@@ -351,7 +351,7 @@ const challengeSeeds: ChallengeSeed[] = [
     deviceMetric: 'sit_ups',
     targetCount: 20,
     instruction:
-      'Prop your phone side-on so your whole body is in the frame. Counting begins automatically. Video stays on this device.',
+      'Prop your phone facing you so your face, shoulders, and torso are in the frame. Counting begins automatically. Video stays on this device.',
   },
   {
     slug: 'forty-mountain-climbers',

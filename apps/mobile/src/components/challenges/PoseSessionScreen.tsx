@@ -85,7 +85,7 @@ export function PoseSessionScreen(props: PoseSessionScreenProps) {
           meta={
             session.finishCountdown != null
               ? POSE_COPY.finishingIn(session.finishCountdown)
-              : poseCoachBanner(session.snapshot)
+              : poseCoachBanner({ ...session.snapshot, metric: session.metric })
           }
           target={session.hudTarget}
           targetPulseKey={session.targetPulseKey}

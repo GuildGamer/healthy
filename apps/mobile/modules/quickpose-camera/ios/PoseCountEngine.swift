@@ -41,6 +41,8 @@ final class PoseCountEngine {
 
   private var counter = ThresholdCounter.forMetric("pushups")
   private var hold = HoldTimer()
+  private var plankMeasure = FrontPlankMeasure()
+  private var sitUpMeasure = FrontSitUpMeasure()
   private var subjectLock = SubjectLock()
   private var returnGate = PushupReturnGate()
   private var lastOkStance = false
@@ -91,11 +93,31 @@ final class PoseCountEngine {
     nowMs: Int64
   ) -> Snapshot {
     let holdMode = metric == "plank"
-    let measure = exerciseMeasure(results)
-    let insideMeasure = finite(results[Self.insideFeature])
-    let formFeedback = exerciseFormFeedback(feedbacks)
-    let framingFeedback = feedbacks[Self.insideFeature].flatMap { $0.isEmpty ? nil : $0 }
-    let framing = Self.framing(insideMeasure: insideMeasure, holdMode: holdMode)
+    let sitUpMode = metric == "sit_ups"
+    let floorWork = holdMode || sitUpMode
+    let sdkInsideMeasure = finite(results[Self.insideFeature])
+    let formFeedback = floorWork ? nil : exerciseFormFeedback(feedbacks)
+    // Floor work ignores inside.wholeBody coaching — face and hips are enough.
+    let framingFeedback =
+      floorWork ? nil : feedbacks[Self.insideFeature].flatMap { $0.isEmpty ? nil : $0 }
+    let framing: Framing
+    let measure: Double?
+    let insideMeasure: Double?
+    if holdMode {
+      let floor = FrontFloorFraming.reading(frame)
+      framing = Framing(tooClose: floor.tooClose, bodyInFrame: floor.bodyInFrame)
+      measure = plankMeasure.tick(frame: frame)
+      insideMeasure = floor.bodyInFrame ? 1 : 0
+    } else if sitUpMode {
+      let floor = FrontFloorFraming.reading(frame)
+      framing = Framing(tooClose: floor.tooClose, bodyInFrame: floor.bodyInFrame)
+      measure = sitUpMeasure.tick(frame: frame)
+      insideMeasure = floor.bodyInFrame ? 1 : 0
+    } else {
+      framing = Self.framing(insideMeasure: sdkInsideMeasure, holdMode: false)
+      measure = exerciseMeasure(results)
+      insideMeasure = sdkInsideMeasure
+    }
     let stanceOk = PoseStance.resolve(
       metric: metric,
       frame: frame,
@@ -117,7 +139,7 @@ final class PoseCountEngine {
         stanceOk: stanceOk,
         deltaSeconds: deltaSeconds
       )
-      let coach = formFeedback ?? framingFeedback ?? stanceFeedback
+      let coach = stanceFeedback
       return Snapshot(
         count: hold.seconds,
         phase: hold.isHolding ? "down" : "up",
@@ -196,6 +218,8 @@ final class PoseCountEngine {
   private func rebuildCounters() {
     counter = ThresholdCounter.forMetric(metric)
     hold = HoldTimer()
+    plankMeasure.reset()
+    sitUpMeasure.reset()
     subjectLock.reset()
     returnGate.reset()
     if let lastPushupGateConfig {

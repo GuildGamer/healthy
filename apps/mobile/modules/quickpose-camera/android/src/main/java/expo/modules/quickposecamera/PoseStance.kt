@@ -16,7 +16,6 @@ internal object PoseStance {
   private const val KNEELING_TORSO_MIN = 0.28
   private const val KNEE_NEAR_HIP_MAX = 0.14
   private const val UPRIGHT_TORSO_MIN = 0.22
-  private const val SUPINE_TORSO_MAX = 0.32
   private const val LUNGE_KNEE_Y_GAP = 0.06
   private const val CLIMBER_KNEE_HIP_MAX = 0.16
   private const val MIN_BODY_EXTENT = 0.24
@@ -25,12 +24,13 @@ internal object PoseStance {
   data class Point(val x: Double, val y: Double, val score: Double)
 
   /**
-   * Stance gate for live counting. Missing landmarks fail open so fitness
-   * scores still count; kneeling-wave rejection needs landmarks.
+   * Stance gate for live counting. Push-ups and standing metrics fail open
+   * when landmarks are missing so fitness scores still count. Plank and
+   * sit-ups score from landmarks, so they fail closed.
    */
   fun resolve(metric: String, frame: PoseStanceFrame?, landmarksAvailable: Boolean): Boolean {
     if (!landmarksAvailable || frame == null) {
-      return true
+      return metric != "plank" && metric != "sit_ups"
     }
     return poseOk(metric, frame)
   }
@@ -136,7 +136,9 @@ internal object PoseStance {
       return false
     }
     val span = hip.y - shoulder.y
-    return span <= SUPINE_TORSO_MAX || (shoulder.y > 0.35 && hip.y > shoulder.y)
+    // Front sit-up top looks taller in frame than a side-on crunch. Accept
+    // lying through a seated top; only a clear stand is out.
+    return hip.y > shoulder.y && span < STANDING_TORSO_SPAN
   }
 
   private fun looksLikeSquatStand(frame: PoseStanceFrame): Boolean {

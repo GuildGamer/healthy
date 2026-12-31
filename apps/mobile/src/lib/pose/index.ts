@@ -72,3 +72,16 @@ export {
 } from './quickpose-pushup';
 export { syntheticFrontPushupDepth, syntheticFrontPushupFrame } from './synthetic-front-pushup';
 export { syntheticPushupDepth, syntheticPushupFrame } from './synthetic-pushup';
+export { frontFloorFraming, type FrontFloorFraming } from './front-floor-framing';
+export {
+  createFrontPlankMeasure,
+  tickFrontPlankMeasure,
+  type FrontPlankMeasureState,
+} from './front-plank-measure';
+export {
+  createFrontSitUpMeasure,
+  tickFrontSitUpMeasure,
+  type FrontSitUpMeasureState,
+} from './front-situp-measure';
+export { syntheticFrontPlankFrame, syntheticFrontPlankMovedFrame } from './synthetic-front-plank';
+export { syntheticFrontSitUpFrame } from './synthetic-front-situp';
