@@ -1,3 +1,4 @@
+import { compactValue } from '@/lib/compact-count';
 import { DECK_KIND_GLYPH, type DeckCardKind } from '@/components/deck';
 import type { SharePoster, SharePosterFact, SharePosterKind } from './types/share-poster';
 
@@ -109,7 +110,7 @@ export function posterShareText(poster: SharePoster): string {
     return `${poster.value} · ${poster.label} · ${poster.unit}`;
   }
 
-  return `${poster.value} ${poster.unit}`;
+  return `${compactValue(poster.value)} ${poster.unit}`;
 }
 
 /** Short results stay huge. A word such as "Logged" has to fit the card. */

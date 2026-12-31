@@ -29,29 +29,11 @@ function fillBackground(): unknown {
 }
 
 describe('SharePosterCard', () => {
-  it('draws a route silhouette when points are present', () => {
-    render(
-      <SharePosterCard
-        poster={walkPoster}
-        routePoints={[
-          { latitude: 51.5, longitude: -0.13 },
-          { latitude: 51.51, longitude: -0.12 },
-          { latitude: 51.52, longitude: -0.11 },
-        ]}
-        runLine="3 day run"
-      />,
-    );
-
-    expect(screen.getByTestId('share-poster-route')).toBeTruthy();
-    expect(screen.getByText('32')).toBeTruthy();
-    expect(screen.getByTestId('share-brand-lockup')).toBeTruthy();
-    expect(screen.getByLabelText('Beatset')).toBeTruthy();
-  });
-
-  it('stays metric-only when there is no route', () => {
+  it('shows the number, its unit and the brand', () => {
     render(<SharePosterCard poster={walkPoster} runLine={null} />);
 
-    expect(screen.queryByTestId('share-poster-route')).toBeNull();
+    expect(screen.getByText('32')).toBeTruthy();
+    expect(screen.getByLabelText('Beatset')).toBeTruthy();
     expect(screen.getByText('minutes walked')).toBeTruthy();
   });
 
@@ -84,9 +66,7 @@ describe('SharePosterCard', () => {
     render(<SharePosterCard fillId="clinic" poster={walkPoster} runLine={null} />);
 
     expect(fillBackground()).toBe('#FFFFFF');
-    expect(StyleSheet.flatten(screen.getByText('32').props.style).color).toBe(
-      lightDeckCards.text,
-    );
+    expect(StyleSheet.flatten(screen.getByText('32').props.style).color).toBe(lightDeckCards.text);
     expect(brandLockupFills()).toEqual([lightDeckCards.text, lightDeckCards.text]);
   });
 

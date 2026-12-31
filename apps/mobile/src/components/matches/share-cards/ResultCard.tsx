@@ -6,6 +6,7 @@ import { AccoladeShareCard } from './AccoladeShareCard';
 import type { CardSize } from './CardStage';
 import { PlaceShareCard } from './PlaceShareCard';
 import type { ResultShareCard } from './result-share-cards';
+import { WeekPodiumShareCard } from './WeekPodiumShareCard';
 
 interface ResultCardProps extends CardSize {
   board: MatchBoard;
@@ -39,6 +40,8 @@ export function ResultCard({ board, card, shape = 'chat', ...size }: ResultCardP
     }
     case 'accolade':
       return <AccoladeShareCard {...size} accolade={card.accolade} board={board} />;
+    case 'weeks':
+      return <WeekPodiumShareCard {...size} board={board} podium={card.podium} />;
     case 'place':
       return <PlaceShareCard {...size} board={board} />;
     default: {

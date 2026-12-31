@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { Dimensions, StyleSheet } from 'react-native';
 import type { ComponentProps } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import type { Metrics } from 'react-native-safe-area-context';
@@ -13,7 +14,7 @@ jest.mock('@/lib/api', () => ({
   apiClient: {
     me: jest.fn(async () => ({
       hasMembership: true,
-    freeCameraStartsRemaining: null,
+      freeCameraStartsRemaining: null,
       name: 'Ada',
       countryCode: 'US',
       categories: ['general'],
@@ -28,7 +29,7 @@ jest.mock('@/lib/api', () => ({
       challenges: [],
       enrolledCount: 0,
       hasMembership: true,
-    freeCameraStartsRemaining: null,
+      freeCameraStartsRemaining: null,
       maxRemindersPerChallenge: 3,
     })),
     getExperimentAssignment: jest.fn(async () => null),
@@ -37,7 +38,7 @@ jest.mock('@/lib/api', () => ({
       challenges: [],
       enrolledCount: 0,
       hasMembership: true,
-    freeCameraStartsRemaining: null,
+      freeCameraStartsRemaining: null,
       maxRemindersPerChallenge: 3,
     })),
     trackAnalyticsEvent: jest.fn(async () => ({ ok: true })),
@@ -131,6 +132,19 @@ afterEach(() => {
   jest.clearAllMocks();
 });
 
+/** Swipes to the page after the first one. */
+function swipeToNextPage() {
+  const step = Math.min((Dimensions.get('window').width * 276) / 390, 420) + 14;
+  fireEvent.scroll(screen.getByTestId('share-pager-list'), {
+    nativeEvent: { contentOffset: { x: step, y: 0 } },
+  });
+}
+
+/** A card is one picture to a screen reader: "25 push-ups". */
+function expectCardSays(label: string) {
+  expect(screen.getByTestId('share-card-ticket').props.accessibilityLabel).toBe(label);
+}
+
 describe('ChallengeSuccessScreen with a proof clip', () => {
   const clipFinish = {
     completedCount: 12,
@@ -160,7 +174,7 @@ describe('ChallengeSuccessScreen with a proof clip', () => {
     expect(screen.getByTestId('challenge-success-close')).toBeOnTheScreen();
     expect(screen.getByTestId('set-share-open')).toBeOnTheScreen();
     expect(screen.queryByTestId('share-destination-row')).toBeNull();
-    expect(screen.queryByTestId('share-fill-carousel')).toBeNull();
+    expect(screen.queryByTestId('share-card-swatches')).toBeNull();
     expect(screen.queryByText('42BW-A7J4')).toBeNull();
     expect(screen.queryByTestId('proof-discard')).toBeNull();
     expect(screen.queryByTestId('proof-save-photos')).toBeNull();
@@ -170,9 +184,9 @@ describe('ChallengeSuccessScreen with a proof clip', () => {
   });
 
   it('shares the video from the video page, not a poster', async () => {
-    const { openShareDestination } = jest.requireMock(
-      '@/components/matches/share-destination',
-    ) as { openShareDestination: jest.Mock };
+    const { openShareDestination } = jest.requireMock('@/components/matches/share-destination') as {
+      openShareDestination: jest.Mock;
+    };
 
     renderSuccess(clipFinish);
     await screen.findByTestId('proof-clip-hero');
@@ -192,22 +206,17 @@ describe('ChallengeSuccessScreen with a proof clip', () => {
     });
   });
 
-  it('shows colour swatches only on the poster page and shares that card', async () => {
-    const { openShareDestination } = jest.requireMock(
-      '@/components/matches/share-destination',
-    ) as { openShareDestination: jest.Mock };
-    const { Dimensions } = require('react-native') as typeof import('react-native');
-    const pageWidth = Dimensions.get('window').width - 32;
+  it('shows colours only on a card and shares that card', async () => {
+    const { openShareDestination } = jest.requireMock('@/components/matches/share-destination') as {
+      openShareDestination: jest.Mock;
+    };
 
     renderSuccess(clipFinish);
-    await screen.findByTestId('clip-finish-list');
+    await screen.findByTestId('share-pager-list');
+    swipeToNextPage();
 
-    fireEvent(screen.getByTestId('clip-finish-list'), 'momentumScrollEnd', {
-      nativeEvent: { contentOffset: { x: pageWidth, y: 0 } },
-    });
-
-    expect(await screen.findByTestId('share-fill-carousel')).toBeOnTheScreen();
-    expect(screen.getByTestId('clip-finish-poster')).toBeOnTheScreen();
+    expect(await screen.findByTestId('share-card-swatches')).toBeOnTheScreen();
+    expect(screen.getByTestId('share-card-ticket')).toBeOnTheScreen();
 
     fireEvent.press(screen.getByTestId('set-share-open'));
     fireEvent.press(await screen.findByTestId('share-dest-overflow'));
@@ -257,7 +266,7 @@ describe('ChallengeSuccessScreen with a proof clip', () => {
     apiClient.me = jest.fn(async () => ({
       id: 'me-1',
       hasMembership: true,
-    freeCameraStartsRemaining: null,
+      freeCameraStartsRemaining: null,
       name: 'Ada',
       countryCode: 'US',
       categories: ['general'],
@@ -279,33 +288,25 @@ describe('ChallengeSuccessScreen with a proof clip', () => {
     renderSuccess({ ...clipFinish, proofClipId: undefined, proofFailed: true });
 
     expect(screen.getByText('Your proof clip didn’t save.')).toBeOnTheScreen();
-    expect(screen.getByTestId('share-poster-image')).toBeOnTheScreen();
+    expect(screen.getByTestId('share-card-ticket')).toBeOnTheScreen();
   });
 });
 
 describe('ChallengeSuccessScreen share card', () => {
-  it('shows the share card after a check-in, without the points', async () => {
+  it('shows the share card after a check-in, without the points', () => {
     renderSuccess({
       title: 'Take your preventer inhaler',
       face: 'done',
       userChallengeId: 'uc-inhaler',
     });
 
-    expect(screen.getByTestId('share-poster-image')).toBeOnTheScreen();
-    expect(screen.getByText('Take your preventer inhaler')).toBeOnTheScreen();
-    expect(screen.getByText('Done')).toBeOnTheScreen();
-    expect(screen.getByTestId('share-brand-lockup')).toBeOnTheScreen();
-    expect(screen.getByLabelText('Beatset')).toBeOnTheScreen();
-    const runLine = await screen.findByTestId('share-poster-run-line');
-    expect(runLine).toBeOnTheScreen();
-    expect(screen.getByText('12')).toBeOnTheScreen();
-    expect(screen.getByText(' days running')).toBeOnTheScreen();
+    expectCardSays('Done Take your preventer inhaler');
     expect(screen.queryByText('+40')).toBeNull();
     expect(screen.queryByText('points')).toBeNull();
-    expect(screen.getByTestId('challenge-success-share')).toBeOnTheScreen();
+    expect(screen.getByTestId('set-share-open')).toBeOnTheScreen();
   });
 
-  it('fits the poster to the body slot like other share screens', () => {
+  it('shrinks the card to the room it has', () => {
     renderSuccess({
       title: 'Do 20 push-ups',
       face: 'reps',
@@ -313,36 +314,36 @@ describe('ChallengeSuccessScreen share card', () => {
       userChallengeId: 'uc-pushups',
     });
 
-    fireEvent(screen.getByTestId('share-capture-slot'), 'layout', {
-      nativeEvent: { layout: { x: 0, y: 0, width: 342, height: 520 } },
+    fireEvent(screen.getByTestId('share-pager-room'), 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 371 } },
     });
 
-    const poster = screen.getByTestId('share-poster-image');
-    const style = Array.isArray(poster.props.style)
-      ? Object.assign({}, ...poster.props.style)
-      : poster.props.style;
-    expect(style.width).toBe(342);
-    expect(style.height).toBe(342 * 1.25);
+    const { width, height } = StyleSheet.flatten(
+      screen.getByTestId('share-card-ticket').props.style,
+    );
+    expect(height).toBe(250);
+    expect(width).toBe(200);
   });
 
-  it('uses this challenge’s run, not the account-wide streak', async () => {
+  it('prints a new best in gold with the number it beat', async () => {
     const { apiClient } = jest.requireMock('@/lib/api') as {
-      apiClient: { getActivityRun: jest.Mock; me: jest.Mock };
+      apiClient: { badges?: { personalBest: jest.Mock } };
     };
-    apiClient.me.mockResolvedValue({
-      hasMembership: true,
-    freeCameraStartsRemaining: null,
-      currentStreakDays: 40,
-      name: 'Ada',
-      countryCode: 'US',
-      categories: ['general'],
-      proofClipLimits: {
-        maxDurationSeconds: 3_600,
-        maxVideoBytes: 512 * 1024 * 1024,
-        maxPosterBytes: 5 * 1024 * 1024,
-      },
-    });
+    apiClient.badges = {
+      personalBest: jest.fn(async () => ({ previousBest: 31, isPersonalBest: true })),
+    };
+
+    renderSuccess({ title: 'Do 20 push-ups', face: 'reps', completedCount: 42 });
+
+    expect((await screen.findAllByText('New best. It was 31.')).length).toBeGreaterThan(0);
+  });
+
+  it('uses this challenge’s run on the selfie, not the account-wide streak', async () => {
+    const { apiClient } = jest.requireMock('@/lib/api') as {
+      apiClient: { getActivityRun: jest.Mock };
+    };
     apiClient.getActivityRun.mockResolvedValue({ runDays: 5 });
+    setPendingSharePhoto({ userChallengeId: 'uc-gym', photoUri: 'file://gym.jpg' });
 
     renderSuccess({
       title: 'Gym session',
@@ -350,82 +351,30 @@ describe('ChallengeSuccessScreen share card', () => {
       userChallengeId: 'uc-gym',
       currentStreakDays: 40,
     });
+    fireEvent(screen.getByTestId('gym-photo-share-image'), 'load');
 
-    expect(await screen.findByTestId('share-poster-run-line')).toBeOnTheScreen();
-    expect(screen.getByText('5')).toBeOnTheScreen();
-    expect(screen.queryByText('40')).toBeNull();
+    expect((await screen.findAllByText('5 days running')).length).toBeGreaterThan(0);
     expect(apiClient.getActivityRun).toHaveBeenCalledWith({ userChallengeId: 'uc-gym' });
   });
 
-  it('hides the run line on a group finish', async () => {
-    renderSuccess({
-      title: 'Push-ups',
-      face: 'reps',
-      matchId: 'match-1',
-      userChallengeId: 'uc-group',
-      currentStreakDays: 12,
-    });
-
-    await waitFor(() => {
-      expect(screen.queryByTestId('share-poster-run-line')).toBeNull();
-    });
-  });
-
-  it('uses the gym selfie as the card background, without a points poster', async () => {
+  it('opens on the gym selfie when there is one, without points', async () => {
     setPendingSharePhoto({ userChallengeId: 'uc-gym', photoUri: 'file://gym.jpg' });
 
     renderSuccess({ face: 'gym', title: 'Gym session', userChallengeId: 'uc-gym' });
 
-    expect(screen.getByTestId('clip-finish-pager')).toBeOnTheScreen();
     expect(screen.getByTestId('gym-photo-share-image')).toHaveProp('source', {
       uri: 'file://gym.jpg',
     });
-    expect(screen.getByTestId('clip-finish-poster')).toBeOnTheScreen();
-    expect(screen.queryByTestId('share-poster-image')).toBeNull();
+    expect(screen.getByTestId('share-page-name-photo').props.accessibilityState).toEqual({
+      selected: true,
+    });
     fireEvent(screen.getByTestId('gym-photo-share-image'), 'load');
     expect(screen.getAllByText('at the gym').length).toBeGreaterThan(0);
-    expect(screen.getAllByTestId('share-brand-lockup').length).toBeGreaterThan(0);
-    expect(screen.getAllByLabelText('Beatset').length).toBeGreaterThan(0);
     expect(screen.queryByText('+40')).toBeNull();
     expect(await screen.findByTestId('set-share-open')).toBeOnTheScreen();
   });
 
-  it('leads the background swatches with the selfie, selected by default', () => {
-    setPendingSharePhoto({ userChallengeId: 'uc-gym', photoUri: 'file://gym.jpg' });
-
-    renderSuccess({ face: 'gym', title: 'Gym session', userChallengeId: 'uc-gym' });
-
-    expect(screen.getByText('Background')).toBeOnTheScreen();
-    expect(screen.getByTestId('share-fill-photo').props.accessibilityState).toEqual(
-      expect.objectContaining({ selected: true }),
-    );
-    expect(screen.getByTestId('share-fill-gym').props.accessibilityState).toEqual(
-      expect.objectContaining({ selected: false }),
-    );
-  });
-
-  it('swaps the selfie for a colour and back again', () => {
-    setPendingSharePhoto({ userChallengeId: 'uc-gym', photoUri: 'file://gym.jpg' });
-    renderSuccess({ face: 'gym', title: 'Gym session', userChallengeId: 'uc-gym' });
-
-    fireEvent.press(screen.getByTestId('share-fill-walk'));
-
-    expect(screen.queryByTestId('gym-photo-share-image')).toBeNull();
-    expect(screen.getByTestId('share-poster-image')).toBeOnTheScreen();
-    expect(screen.getByTestId('share-fill-photo').props.accessibilityState).toEqual(
-      expect.objectContaining({ selected: false }),
-    );
-    expect(screen.getByTestId('share-fill-walk').props.accessibilityState).toEqual(
-      expect.objectContaining({ selected: true }),
-    );
-
-    fireEvent.press(screen.getByTestId('share-fill-photo'));
-
-    expect(screen.getByTestId('gym-photo-share-image')).toBeOnTheScreen();
-    expect(screen.queryByTestId('share-poster-image')).toBeNull();
-  });
-
-  it('exports the selfie card, or the colour card once a colour is chosen', async () => {
+  it('sends the selfie, or the ticket once you swipe to it', async () => {
     setPendingSharePhoto({ userChallengeId: 'uc-gym', photoUri: 'file://gym.jpg' });
     renderSuccess({ face: 'gym', title: 'Gym session', userChallengeId: 'uc-gym' });
     const capturedHostTestID = () => {
@@ -435,14 +384,16 @@ describe('ChallengeSuccessScreen share card', () => {
       return lastHost.current.props.testID;
     };
 
+    await waitFor(() => expect(screen.getByTestId('set-share-open')).toBeEnabled());
     fireEvent.press(screen.getByTestId('set-share-open'));
     await waitFor(() => expect(captureRef).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.getByTestId('set-share-open')).toBeEnabled());
     expect(capturedHostTestID()).toBe('gym-photo-share-capture-host');
 
-    fireEvent.press(screen.getByTestId('share-fill-walk'));
+    swipeToNextPage();
     fireEvent.press(screen.getByTestId('set-share-open'));
     await waitFor(() => expect(captureRef).toHaveBeenCalledTimes(2));
-    expect(capturedHostTestID()).toBe('share-poster-capture-host');
+    expect(capturedHostTestID()).toBe('share-card-capture-host');
   });
 
   it('keeps the plain card when the selfie belongs to a different finish', () => {
@@ -450,9 +401,9 @@ describe('ChallengeSuccessScreen share card', () => {
 
     renderSuccess({ face: 'gym', title: 'Gym session', userChallengeId: 'uc-gym' });
 
-    expect(screen.getByTestId('share-poster-image')).toBeOnTheScreen();
+    expect(screen.queryByTestId('share-page-name-photo')).toBeNull();
     expect(screen.queryByTestId('gym-photo-share-image')).toBeNull();
-    expect(screen.getByText('at the gym')).toBeOnTheScreen();
+    expect(screen.getByTestId('share-card-ticket').props.accessibilityLabel).toMatch(/at the gym$/);
   });
 
   it('puts the push-up count on the share card', () => {
@@ -464,9 +415,7 @@ describe('ChallengeSuccessScreen share card', () => {
       face: 'reps',
     });
 
-    expect(screen.getByText('25')).toBeOnTheScreen();
-    expect(screen.getByText('push-ups')).toBeOnTheScreen();
-    expect(screen.getByText('Do 20 push-ups')).toBeOnTheScreen();
+    expectCardSays('25 push-ups');
     expect(screen.queryByText('Goal')).toBeNull();
     expect(screen.queryByText('Counted by camera')).toBeNull();
     expect(screen.queryByText('+150')).toBeNull();
@@ -487,7 +436,7 @@ describe('ChallengeSuccessScreen share card', () => {
 
     renderSuccess({ completedCount: 20, title: 'Do 20 push-ups' });
 
-    expect(screen.getByTestId('challenge-success-assigning')).toBeOnTheScreen();
+    expect(screen.getByTestId('set-share-open')).toBeDisabled();
     expect(screen.getByText('Not now')).toBeOnTheScreen();
     expect(screen.queryByTestId('challenge-success-membership')).toBeNull();
   });
@@ -501,13 +450,9 @@ describe('ChallengeSuccessScreen share card', () => {
       title: 'Best single set',
     });
 
-    expect(screen.getByText('25')).toBeOnTheScreen();
-    expect(screen.getByText('Best single set')).toBeOnTheScreen();
-    expect(screen.getByText('push-ups')).toBeOnTheScreen();
+    expectCardSays('25 push-ups');
     expect(screen.queryByText('Group set.')).toBeNull();
-    await waitFor(() => {
-      expect(screen.getByTestId('challenge-success-share')).toBeOnTheScreen();
-    });
+    await waitFor(() => expect(screen.getByTestId('set-share-open')).toBeEnabled());
     fireEvent.press(screen.getByTestId('set-share-open'));
     expect(screen.queryByTestId('share-dest-challenge')).toBeNull();
     expect(screen.getByText('Not now')).toBeOnTheScreen();
@@ -547,26 +492,19 @@ describe('ChallengeSuccessScreen share card', () => {
       pointsAwarded: 150,
     });
 
-    await waitFor(() => {
-      expect(screen.getByTestId('set-share-open')).toBeOnTheScreen();
-    });
-    expect(screen.getByText('Think a friend can beat you?')).toBeOnTheScreen();
+    await waitFor(() => expect(screen.getByTestId('set-share-open')).toBeEnabled());
     fireEvent.press(screen.getByTestId('set-share-open'));
     expect(await screen.findByTestId('share-dest-challenge')).toBeOnTheScreen();
     expect(screen.getByLabelText('Challenge')).toBeOnTheScreen();
-    expect(screen.getByTestId('challenge-success-share')).toBeOnTheScreen();
     expect(screen.getByText('Not now')).toBeOnTheScreen();
   });
 
   it('offers challenge-a-friend whenever a counted set is eligible', async () => {
     renderSuccess({ completedCount: 20, title: 'Do 20 push-ups' });
 
-    await waitFor(() => {
-      expect(screen.getByTestId('set-share-open')).toBeOnTheScreen();
-    });
+    await waitFor(() => expect(screen.getByTestId('set-share-open')).toBeEnabled());
     fireEvent.press(screen.getByTestId('set-share-open'));
     expect(await screen.findByTestId('share-dest-challenge')).toBeOnTheScreen();
-    expect(screen.getByTestId('challenge-success-share')).toBeOnTheScreen();
     expect(screen.getByText('Not now')).toBeOnTheScreen();
   });
 
@@ -576,7 +514,7 @@ describe('ChallengeSuccessScreen share card', () => {
     };
     apiClient.me.mockResolvedValueOnce({
       hasMembership: false,
-    freeCameraStartsRemaining: 2,
+      freeCameraStartsRemaining: 2,
       name: 'Ada',
       countryCode: 'US',
       categories: ['general'],
@@ -612,9 +550,7 @@ describe('ChallengeSuccessScreen share card', () => {
       title: 'Extra set',
     });
 
-    await waitFor(() => {
-      expect(screen.getByTestId('set-share-open')).toBeOnTheScreen();
-    });
+    await waitFor(() => expect(screen.getByTestId('set-share-open')).toBeEnabled());
     fireEvent.press(screen.getByTestId('set-share-open'));
     expect(await screen.findByTestId('share-dest-challenge')).toBeOnTheScreen();
   });
@@ -622,22 +558,20 @@ describe('ChallengeSuccessScreen share card', () => {
   it('hides share after a missed photo check', () => {
     renderSuccess({ penaltyApplied: 25, pointsAwarded: 0 });
 
-    expect(screen.queryByTestId('share-poster-image')).toBeNull();
-    expect(screen.queryByTestId('challenge-success-share')).toBeNull();
+    expect(screen.queryByTestId('share-pager')).toBeNull();
+    expect(screen.queryByTestId('set-share-open')).toBeNull();
     expect(screen.getByText('Photo check missed')).toBeOnTheScreen();
     expect(screen.getByTestId('challenge-success-done')).toBeOnTheScreen();
   });
 
   it('shares a captured card image', async () => {
-    const { openShareDestination } = jest.requireMock(
-      '@/components/matches/share-destination',
-    ) as { openShareDestination: jest.Mock };
+    const { openShareDestination } = jest.requireMock('@/components/matches/share-destination') as {
+      openShareDestination: jest.Mock;
+    };
 
     renderSuccess();
 
-    await waitFor(() => {
-      expect(screen.getByTestId('challenge-success-share')).toBeOnTheScreen();
-    });
+    await waitFor(() => expect(screen.getByTestId('set-share-open')).toBeEnabled());
 
     fireEvent.press(screen.getByTestId('set-share-open'));
     fireEvent.press(await screen.findByTestId('share-dest-overflow'));

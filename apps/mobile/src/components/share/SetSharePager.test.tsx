@@ -1,126 +1,146 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { Dimensions, StyleSheet, View } from 'react-native';
+import type { SharePoster } from '@/components/challenges/types/share-poster';
 import { SetSharePager } from './SetSharePager';
 
 jest.mock('@/components/matches/share-destination', () => ({
   openShareDestination: jest.fn(async () => undefined),
 }));
 
-const poster = {
-  kind: 'strength' as const,
+const poster: SharePoster = {
+  kind: 'strength',
   label: 'Do 20 push-ups',
   value: '22',
   unit: 'push-ups',
   when: '2026-10-20T09:15:00.000Z',
 };
 
-const clip = {
-  playUri: 'file:///clip.mp4',
-  shareUri: 'file:///clip.mp4',
-};
+const clip = { playUri: 'file:///clip.mp4', shareUri: 'file:///clip.mp4' };
 
-/** Fallback page width the pager uses until the slot has laid out. */
-const PAGE_WIDTH = Dimensions.get('window').width - 48;
+/** One card and the gap after it. */
+const STEP = Math.min((Dimensions.get('window').width * 276) / 390, 420) + 14;
 
-function renderPager(extras: { withClip: boolean }) {
+function renderPager(extras: Partial<Parameters<typeof SetSharePager>[0]> = {}) {
   return render(
     <SetSharePager
       caption="caption"
-      clip={extras.withClip ? clip : null}
-      fillId="strength"
-      onSelectFill={jest.fn()}
+      clip={null}
       poster={poster}
       renderVideo={() => <View testID="clip-video" />}
       runLine={null}
+      {...extras}
     />,
   );
 }
 
-function colourRow() {
-  return screen.getByTestId('share-colour-row', { includeHiddenElements: true });
-}
+const hidden = { includeHiddenElements: true };
+const colourRow = () => screen.getByTestId('share-colour-row', hidden);
+const colourRowOpacity = () => Number(StyleSheet.flatten(colourRow().props.style).opacity);
+const isOn = (testID: string) => screen.getByTestId(testID).props.accessibilityState.selected;
+const pageColour = (testID: string) =>
+  StyleSheet.flatten(screen.getByTestId(testID, hidden).props.style).backgroundColor;
 
-function colourRowOpacity(): number {
-  const flattened = StyleSheet.flatten(colourRow().props.style);
-  return Number(flattened.opacity);
-}
-
-function scrollTo(offsetX: number) {
-  fireEvent.scroll(screen.getByTestId('clip-finish-list'), {
-    nativeEvent: {
-      contentOffset: { x: offsetX, y: 0 },
-      contentSize: { width: PAGE_WIDTH * 2, height: 600 },
-      layoutMeasurement: { width: PAGE_WIDTH, height: 600 },
-    },
+function scrollTo(page: number) {
+  fireEvent.scroll(screen.getByTestId('share-pager-list'), {
+    nativeEvent: { contentOffset: { x: STEP * page, y: 0 } },
   });
 }
 
-function settleAt(offsetX: number) {
-  fireEvent(screen.getByTestId('clip-finish-list'), 'momentumScrollEnd', {
-    nativeEvent: { contentOffset: { x: offsetX, y: 0 } },
-  });
-}
+describe('SetSharePager', () => {
+  it('opens on the ticket with its colours ready', () => {
+    renderPager();
 
-describe('SetSharePager colour row', () => {
-  it('is already laid out on the video page, but invisible and out of reach', () => {
-    renderPager({ withClip: true });
-
-    expect(colourRow()).toBeTruthy();
-    expect(colourRowOpacity()).toBe(0);
-    expect(colourRow().props.pointerEvents).toBe('none');
-    expect(screen.queryByTestId('share-fill-carousel')).toBeNull();
-  });
-
-  it('stays hidden through the first half of the swipe, then fades in as the card arrives', () => {
-    renderPager({ withClip: true });
-
-    scrollTo(PAGE_WIDTH * 0.25);
-    expect(colourRowOpacity()).toBe(0);
-
-    scrollTo(PAGE_WIDTH * 0.5);
-    expect(colourRowOpacity()).toBe(0);
-
-    scrollTo(PAGE_WIDTH * 0.75);
-    expect(colourRowOpacity()).toBeCloseTo(0.5);
-
-    scrollTo(PAGE_WIDTH);
+    expect(isOn('share-page-name-ticket')).toBe(true);
     expect(colourRowOpacity()).toBe(1);
+    expect(screen.getByTestId('share-card-ticket')).toBeOnTheScreen();
+    expect(screen.getAllByLabelText('22 push-ups').length).toBeGreaterThan(0);
   });
 
-  it('fades back out on the way to the video', () => {
-    renderPager({ withClip: true });
-    scrollTo(PAGE_WIDTH);
-    settleAt(PAGE_WIDTH);
+  it('follows a swipe, and goes where a name is tapped', () => {
+    renderPager();
 
-    scrollTo(PAGE_WIDTH * 0.75);
-    expect(colourRowOpacity()).toBeCloseTo(0.5);
+    scrollTo(1);
+    expect(isOn('share-page-name-stickers')).toBe(true);
 
-    scrollTo(PAGE_WIDTH * 0.25);
-    expect(colourRowOpacity()).toBe(0);
+    fireEvent.press(screen.getByTestId('share-page-name-frontPage'));
+    expect(isOn('share-page-name-frontPage')).toBe(true);
   });
 
-  it('only takes taps once the card has settled in front, and lets go when you leave it', () => {
-    renderPager({ withClip: true });
+  it('does not flicker through the cards between when a name is tapped', () => {
+    renderPager();
+    fireEvent.press(screen.getByTestId('share-page-name-frontPage'));
 
-    scrollTo(PAGE_WIDTH * 0.75);
-    expect(colourRow().props.pointerEvents).toBe('none');
+    scrollTo(0.6);
+    expect(isOn('share-page-name-frontPage')).toBe(true);
+    scrollTo(2);
+    scrollTo(1);
+    expect(isOn('share-page-name-stickers')).toBe(true);
+  });
 
-    scrollTo(PAGE_WIDTH);
-    settleAt(PAGE_WIDTH);
-    expect(colourRow().props.pointerEvents).toBe('auto');
-    expect(screen.getByTestId('share-fill-carousel')).toBeOnTheScreen();
+  it('keeps a colour for each card, and sends the one on screen', () => {
+    renderPager();
+
+    fireEvent.press(screen.getByLabelText('Violet'));
+    expect(pageColour('share-card-ticket')).toBe('#6B4FD8');
+    expect(pageColour('share-card-capture')).toBe('#6B4FD8');
+
+    scrollTo(1);
+    expect(pageColour('share-card-capture')).toBe('#F27DB0');
+    fireEvent.press(screen.getByLabelText('Yellow and red'));
+    expect(pageColour('share-card-stickers')).toBe('#FFD23F');
 
     scrollTo(0);
-    settleAt(0);
-    expect(colourRow().props.pointerEvents).toBe('none');
-    expect(screen.queryByTestId('share-fill-carousel')).toBeNull();
+    expect(pageColour('share-card-ticket')).toBe('#6B4FD8');
   });
 
-  it('is simply there when the card is the only page', () => {
-    renderPager({ withClip: false });
+  it('counts up on the ticket after a set, but never in the picture that is sent', () => {
+    jest.useFakeTimers();
+    renderPager({ isFresh: true });
+    expect(screen.getAllByLabelText('22 push-ups', hidden)).toHaveLength(4);
+    act(() => jest.runAllTimers());
+    jest.useRealTimers();
+  });
+});
 
+describe('SetSharePager with a clip', () => {
+  it('leads with the video and keeps colours out of reach there', () => {
+    renderPager({ clip });
+
+    expect(isOn('share-page-name-video')).toBe(true);
+    expect(colourRowOpacity()).toBe(0);
+    expect(colourRow().props.pointerEvents).toBe('none');
+    expect(screen.queryByTestId('share-card-swatches')).toBeNull();
+  });
+
+  it('fades the colours in over the second half of the swipe to the ticket', () => {
+    renderPager({ clip });
+
+    scrollTo(0.5);
+    expect(colourRowOpacity()).toBe(0);
+    scrollTo(0.75);
+    expect(colourRowOpacity()).toBeCloseTo(0.5);
+    scrollTo(1);
     expect(colourRowOpacity()).toBe(1);
     expect(colourRow().props.pointerEvents).toBe('auto');
-    expect(screen.getByTestId('share-fill-carousel')).toBeOnTheScreen();
+    expect(screen.getByTestId('share-card-swatches')).toBeOnTheScreen();
+  });
+});
+
+describe('SetSharePager with a walk', () => {
+  const walk: SharePoster = { ...poster, kind: 'walk', value: '30', unit: 'minutes walked' };
+  const route = (count: number) =>
+    Array.from({ length: count }, (_, index) => ({
+      latitude: 6.5 + index * 0.0005,
+      longitude: 3.3,
+    }));
+
+  it('puts the map on the stickers only', () => {
+    renderPager({ poster: walk, routePoints: route(30) });
+    expect(screen.getAllByTestId('share-card-route')).toHaveLength(1);
+  });
+
+  it('has no map when hiding the ends leaves too little', () => {
+    renderPager({ poster: walk, routePoints: route(5) });
+    expect(screen.queryByTestId('share-card-route')).toBeNull();
   });
 });

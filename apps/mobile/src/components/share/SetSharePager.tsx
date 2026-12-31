@@ -1,39 +1,58 @@
 import { spacing } from '@product/brand';
-import { useRef, useState, type ReactNode, type RefObject } from 'react';
+import { type ReactNode, type RefObject, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Animated,
-  FlatList,
   type LayoutChangeEvent,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
+  Pressable,
+  ScrollView,
   StyleSheet,
   useWindowDimensions,
   View,
 } from 'react-native';
+import Reanimated from 'react-native-reanimated';
+import { useCountUp, usePop } from '@/components/celebration';
+import {
+  ActivityCard,
+  type ActivityCardContent,
+  activityCardContent,
+  type ActivityCardKind,
+  openingColours,
+} from '@/components/challenges/activity-cards';
+import { SHARE_COPY } from '@/components/challenges/constants/doing-copy';
+import { GymPhotoShareCard } from '@/components/challenges/GymPhotoShareCard';
+import { SHARE_POSTER_HEIGHT, SHARE_POSTER_WIDTH } from '@/components/challenges/SharePosterCard';
+import { posterHeroNumber } from '@/components/challenges/success-poster-hero';
+import type { SharePoster } from '@/components/challenges/types/share-poster';
 import { DeckButton } from '@/components/deck';
 import type { ShareDestinationId, SharePayload } from '@/components/matches/share-destination';
-import type { ShareRoutePoint } from '@/lib/share-route-path';
-import { type Theme, useThemedStyles } from '@/theme';
-import { GymPhotoShareCard } from '@/components/challenges/GymPhotoShareCard';
-import { ShareFillCarousel } from '@/components/challenges/ShareFillCarousel';
+import { type ShareRoutePoint, shareableRoute } from '@/lib/share-route-path';
 import {
-  SHARE_POSTER_HEIGHT,
-  SHARE_POSTER_WIDTH,
-  SharePosterCard,
-} from '@/components/challenges/SharePosterCard';
-import type { ShareFillId } from '@/components/challenges/share-fill';
-import type { SharePoster } from '@/components/challenges/types/share-poster';
-import { SHARE_COPY } from '@/components/challenges/constants/doing-copy';
-import { SharePage } from './SharePage';
+  isCardPage,
+  type SetSharePage,
+  SHARE_CARD_GAP,
+  SHARE_COLOURS_GAP,
+  SHARE_COLOURS_HEIGHT,
+  SHARE_NAMES_GAP,
+  sharePagerLayout,
+  sharePages,
+  swatchFadeRange,
+} from './set-share-layout';
+import { ShareCardSwatches } from './ShareCardSwatches';
 import { ShareDestinationSheet } from './ShareDestinationSheet';
-import { SHARE_SWATCH_BAND_HEIGHT, swatchFadeRange, type SetSharePage } from './set-share-layout';
-import type { SetShareClipMedia } from './types/set-share-clip-media';
+import { SharePage } from './SharePage';
+import { SharePageNames } from './SharePageNames';
 import { ShareSentPill } from './ShareSentPill';
+import type { SetShareClipMedia } from './types/set-share-clip-media';
 import { useShareDestinations } from './useShareDestinations';
 
 export type { SetSharePage } from './set-share-layout';
 export type { SetShareClipMedia } from './types/set-share-clip-media';
+
+/** Neighbours step back so one card is plainly in front. */
+const SIDE_OPACITY = 0.55;
 
 type SetSharePagerProps = {
   clip: SetShareClipMedia | null;
@@ -41,12 +60,16 @@ type SetSharePagerProps = {
   /** Override the default video player (e.g. ProofClipHero on finish). */
   renderVideo?: (clip: SetShareClipMedia) => ReactNode;
   poster: SharePoster;
-  /** Gym selfie from this finish: offered as the card's first background. Ignored when a clip exists. */
+  /** The best before this set, when this set beat it. */
+  previousBest?: number | null;
+  /** Gym selfie from this finish. Ignored when a clip exists. */
   photoUri?: string | null;
-  routePoints?: ShareRoutePoint[];
+  /** The whole walk. Its ends are taken off before anything is drawn. */
+  routePoints?: readonly ShareRoutePoint[];
+  /** "4 days running", for the selfie. */
   runLine: string | null;
-  fillId: ShareFillId;
-  onSelectFill: (id: ShareFillId) => void;
+  /** Just finished: the number counts up on the ticket. */
+  isFresh?: boolean;
   caption: string;
   inviteUrl?: string | null;
   destinationsDisabled?: boolean;
@@ -57,39 +80,29 @@ type SetSharePagerProps = {
   onShared?: (id: ShareDestinationId) => void;
   /** Errors / notes above the Share button. */
   messages?: ReactNode;
-  /** Board switch and status lines under Share. */
+  /** Board switch, status lines and ways out under Share. */
   footer?: ReactNode;
-  /** Horizontal inset for the foot and the colour row. Default matches clip finish. */
-  actionsInset?: number;
-  pagerTestID?: string;
-  listTestID?: string;
-  posterTestID?: string;
 };
 
 /**
- * Video ↔ card pager for any set share. One Share button opens the destination
- * sheet for the page in front. The card's background is a colour or, for a gym
- * finish, your selfie — the first swatch, chosen by default. A selfie is never
- * a page of its own.
+ * Pick what goes out for any set: swipe, or tap a name, then pick a colour.
+ * One Share button opens the destination sheet for the page in front. Each
+ * card keeps its own colour. A clip or a gym selfie comes first when there is
+ * one; the ticket always leads the cards.
  *
- * Preview cards are laid out at the measured slot size (no transform scale —
- * FlatList cells clip scaled children and blank the poster). Square capture
- * twins sit outside the list at design size for sharp exports.
- *
- * The colour row is always laid out in a reserved band under the cards, so the
- * card never resizes. It sits over the pager and fades in with the swipe,
- * from halfway towards the card, instead of popping in after the swipe settles.
+ * Pages are laid out at their real size (no transform scale). The square twin
+ * that gets captured sits outside the row at design size for sharp exports.
  */
 export function SetSharePager({
   clip,
   isClipLoading = false,
   renderVideo,
   poster,
+  previousBest = null,
   photoUri,
   routePoints,
   runLine,
-  fillId,
-  onSelectFill,
+  isFresh = false,
   caption,
   inviteUrl = null,
   destinationsDisabled = false,
@@ -100,84 +113,71 @@ export function SetSharePager({
   onShared,
   messages,
   footer,
-  actionsInset = spacing.lg,
-  pagerTestID = 'clip-finish-pager',
-  listTestID = 'clip-finish-list',
-  posterTestID = 'clip-finish-poster',
 }: SetSharePagerProps) {
-  const styles = useThemedStyles(createStyles);
   const { width: windowWidth } = useWindowDimensions();
   const photoShotRef = useRef<View>(null);
-  const posterShotRef = useRef<View>(null);
-  const scrollOffset = useRef(new Animated.Value(0)).current;
-  const pages = sharePages({ clip, isClipLoading });
+  const cardShotRef = useRef<View>(null);
+  const scrollRef = useRef<ScrollView>(null);
+  const [scrollOffset] = useState(() => new Animated.Value(0));
+  /** The page a tap is on its way to, so names do not flicker past the ones between. */
+  const headingTo = useRef<number | null>(null);
   const offeredPhotoUri = clip || isClipLoading ? null : (photoUri ?? null);
-  const [isPhotoChosen, setIsPhotoChosen] = useState(true);
-  const backgroundPhotoUri = isPhotoChosen ? offeredPhotoUri : null;
-  const [activePage, setActivePage] = useState<SetSharePage>(() => pages[0] ?? 'poster');
-  const [slot, setSlot] = useState({ width: 0, height: 0 });
+  const pages = sharePages({ hasClip: clip !== null, hasPhoto: offeredPhotoUri !== null });
+  const [index, setIndex] = useState(0);
+  const page: SetSharePage = pages[index] ?? 'ticket';
+  const [roomHeight, setRoomHeight] = useState(0);
   const [sheetPayload, setSheetPayload] = useState<SharePayload | null>(null);
+  const content = activityCardContent(poster, previousBest);
+  const [picked, setPicked] = useState<Partial<Record<ActivityCardKind, number>>>({});
+  const colours = { ...openingColours(content.moment), ...picked };
+  const [route] = useState(() => shareableRoute(routePoints ?? []));
+  const shownValue = useShownValue(poster, content, isFresh && pages[0] === 'ticket');
+  const entrance = usePop(isFresh ? 1 : 0);
 
-  const showPosterPage = activePage === 'poster';
-  const pageWidth = slot.width > 0 ? slot.width : Math.max(windowWidth - spacing.lg * 2, 1);
-  const hasColourRow = !isClipLoading && pages.includes('poster');
-  const colourRowOpacity = colourRowOpacityFor(pages.indexOf('poster'), pageWidth, scrollOffset);
+  const layout = sharePagerLayout({ windowWidth, roomHeight, hasClip: clip !== null });
+  const step = layout.card.width + SHARE_CARD_GAP;
+  const firstCardIndex = pages.indexOf('ticket');
+  const cardKind = isCardPage(page) ? page : 'ticket';
+  const isOnCard = isCardPage(page);
 
   const destinations = useShareDestinations({
-    buildPayload: () => {
-      if (activePage === 'video' && clip) {
-        return {
-          caption,
-          inviteUrl,
-          artifact: {
-            kind: 'video' as const,
-            clipUri: clip.shareUri,
-            socialClipUri: clip.socialShareUri ?? null,
-          },
-        };
-      }
-      return {
-        caption,
-        inviteUrl,
-        artifact: { kind: 'image' as const },
-      };
-    },
-    getShotRef: () =>
-      (backgroundPhotoUri ? photoShotRef : posterShotRef) as RefObject<View | null>,
+    buildPayload: () => ({
+      caption,
+      inviteUrl,
+      artifact:
+        page === 'video' && clip
+          ? {
+              kind: 'video' as const,
+              clipUri: clip.shareUri,
+              socialClipUri: clip.socialShareUri ?? null,
+            }
+          : { kind: 'image' as const },
+    }),
+    getShotRef: () => (page === 'photo' ? photoShotRef : cardShotRef) as RefObject<View | null>,
     onChallenge,
-    onCopied: () => {
-      onCopied?.();
-    },
+    onCopied,
   });
 
-  function onSlotLayout(event: LayoutChangeEvent) {
-    const { width, height } = event.nativeEvent.layout;
-    if (width <= 0 || height <= 0) {
-      return;
-    }
-    setSlot((current) =>
-      current.width === width && current.height === height ? current : { width, height },
-    );
+  function onRoomLayout(event: LayoutChangeEvent) {
+    setRoomHeight(event.nativeEvent.layout.height);
   }
 
   function onScroll(event: NativeSyntheticEvent<NativeScrollEvent>) {
-    scrollOffset.setValue(event.nativeEvent.contentOffset.x);
-  }
-
-  function onScrollEnd(event: NativeSyntheticEvent<NativeScrollEvent>) {
-    if (pageWidth <= 0) {
+    const { x } = event.nativeEvent.contentOffset;
+    scrollOffset.setValue(x);
+    const nearest = Math.min(Math.max(Math.round(x / step), 0), pages.length - 1);
+    if (headingTo.current !== null && headingTo.current !== nearest) {
       return;
     }
-    const next = Math.round(event.nativeEvent.contentOffset.x / pageWidth);
-    const page = pages[next];
-    if (page) {
-      setActivePage(page);
-    }
+    headingTo.current = null;
+    setIndex(nearest);
   }
 
-  function onSelectColour(id: ShareFillId) {
-    setIsPhotoChosen(false);
-    onSelectFill(id);
+  function goTo(next: SetSharePage) {
+    const nextIndex = pages.indexOf(next);
+    headingTo.current = nextIndex;
+    setIndex(nextIndex);
+    scrollRef.current?.scrollTo({ x: nextIndex * step, animated: true });
   }
 
   async function onSharePress() {
@@ -185,91 +185,108 @@ export function SetSharePager({
       return;
     }
     const payload = await destinations.preparePayload();
-    if (!payload) {
-      return;
+    if (payload) {
+      setSheetPayload(payload);
     }
-    setSheetPayload(payload);
   }
 
   return (
-    <View style={styles.root} testID={pagerTestID}>
-      <View onLayout={onSlotLayout} style={styles.mediaSlot}>
+    <View style={styles.root} testID="share-pager">
+      <View onLayout={onRoomLayout} style={styles.room} testID="share-pager-room">
         {isClipLoading ? (
-          <ActivityIndicator />
+          <ActivityIndicator style={styles.loading} />
         ) : (
-          <FlatList
-            data={pages}
-            extraData={`${pageWidth}:${slot.height}:${activePage}:${fillId}:${backgroundPhotoUri ?? ''}`}
-            getItemLayout={(_, index) => ({
-              length: pageWidth,
-              offset: pageWidth * index,
-              index,
-            })}
-            horizontal
-            initialNumToRender={2}
-            keyExtractor={(item) => item}
-            onMomentumScrollEnd={onScrollEnd}
-            onScroll={onScroll}
-            pagingEnabled
-            renderItem={({ item }) => (
-              <SharePage
-                backgroundPhotoUri={backgroundPhotoUri}
-                clip={clip}
-                fillId={fillId}
-                page={item}
-                pageWidth={pageWidth}
-                poster={poster}
-                posterTestID={posterTestID}
-                renderVideo={renderVideo}
-                routePoints={routePoints}
-                runLine={runLine}
-                slotHeight={slot.height}
+          <>
+            <Reanimated.View style={entrance}>
+              <ScrollView
+                contentContainerStyle={{
+                  alignItems: 'center',
+                  gap: SHARE_CARD_GAP,
+                  height: layout.stageHeight,
+                  paddingHorizontal: (windowWidth - layout.card.width) / 2,
+                }}
+                decelerationRate="fast"
+                horizontal
+                onScroll={onScroll}
+                onScrollBeginDrag={() => {
+                  headingTo.current = null;
+                }}
+                ref={scrollRef}
+                scrollEventThrottle={16}
+                showsHorizontalScrollIndicator={false}
+                snapToInterval={step}
+                style={styles.scroller}
+                testID="share-pager-list"
+              >
+                {pages.map((item, position) => (
+                  <Animated.View
+                    key={item}
+                    style={{
+                      width: layout.card.width,
+                      alignItems: 'center',
+                      opacity: scrollOffset.interpolate({
+                        inputRange: [position - 1, position, position + 1].map((at) => at * step),
+                        outputRange: [SIDE_OPACITY, 1, SIDE_OPACITY],
+                        extrapolate: 'clamp',
+                      }),
+                    }}
+                  >
+                    <Pressable
+                      accessible={false}
+                      disabled={position === index || item === 'video'}
+                      onPress={() => goTo(item)}
+                    >
+                      <SharePage
+                        clip={clip}
+                        colourIndex={isCardPage(item) ? colours[item] : 0}
+                        content={content}
+                        layout={layout}
+                        page={item}
+                        photoUri={offeredPhotoUri}
+                        poster={poster}
+                        renderVideo={renderVideo}
+                        routePoints={route}
+                        runLine={runLine}
+                        shownValue={shownValue}
+                      />
+                    </Pressable>
+                  </Animated.View>
+                ))}
+              </ScrollView>
+            </Reanimated.View>
+            <View style={styles.names}>
+              <SharePageNames active={page} onSelect={goTo} pages={pages} />
+            </View>
+            <Animated.View
+              accessibilityElementsHidden={!isOnCard}
+              importantForAccessibility={isOnCard ? 'auto' : 'no-hide-descendants'}
+              pointerEvents={isOnCard ? 'auto' : 'none'}
+              style={[
+                styles.colours,
+                {
+                  opacity:
+                    firstCardIndex === 0
+                      ? 1
+                      : scrollOffset.interpolate({
+                          inputRange: swatchFadeRange(firstCardIndex, step),
+                          outputRange: [0, 1],
+                          extrapolate: 'clamp',
+                        }),
+                },
+              ]}
+              testID="share-colour-row"
+            >
+              <ShareCardSwatches
+                kind={cardKind}
+                onSelect={(colour) => setPicked((current) => ({ ...current, [cardKind]: colour }))}
+                selected={colours[cardKind]}
               />
-            )}
-            scrollEventThrottle={16}
-            showsHorizontalScrollIndicator={false}
-            style={{ width: pageWidth }}
-            testID={listTestID}
-          />
+            </Animated.View>
+          </>
         )}
-        {hasColourRow ? (
-          <Animated.View
-            accessibilityElementsHidden={!showPosterPage}
-            importantForAccessibility={showPosterPage ? 'auto' : 'no-hide-descendants'}
-            pointerEvents={showPosterPage ? 'auto' : 'none'}
-            style={[
-              styles.colourRow,
-              { opacity: colourRowOpacity, paddingHorizontal: actionsInset },
-            ]}
-            testID="share-colour-row"
-          >
-            <ShareFillCarousel
-              isPhotoSelected={backgroundPhotoUri != null}
-              onSelect={onSelectColour}
-              onSelectPhoto={() => setIsPhotoChosen(true)}
-              photoUri={offeredPhotoUri}
-              selected={fillId}
-            />
-          </Animated.View>
-        ) : null}
       </View>
       {offeredPhotoUri ? (
-        <View
-          accessibilityElementsHidden
-          collapsable={false}
-          importantForAccessibility="no-hide-descendants"
-          pointerEvents="none"
-          ref={photoShotRef}
-          style={[
-            styles.captureTwin,
-            {
-              left: -SHARE_POSTER_WIDTH * 4,
-              width: SHARE_POSTER_WIDTH,
-              height: SHARE_POSTER_HEIGHT,
-            },
-          ]}
-          testID="gym-photo-share-capture-host"
-        >
+        <CaptureTwin shotRef={photoShotRef} testID="gym-photo-share-capture-host">
           <GymPhotoShareCard
             corners="square"
             photoUri={offeredPhotoUri}
@@ -277,44 +294,21 @@ export function SetSharePager({
             runLine={runLine}
             testID="gym-photo-share-card-capture"
           />
-        </View>
+        </CaptureTwin>
       ) : null}
-      <View
-        accessibilityElementsHidden
-        collapsable={false}
-        importantForAccessibility="no-hide-descendants"
-        pointerEvents="none"
-        ref={posterShotRef}
-        style={[
-          styles.captureTwin,
-          {
-            left: -SHARE_POSTER_WIDTH * 4,
-            width: SHARE_POSTER_WIDTH,
-            height: SHARE_POSTER_HEIGHT,
-          },
-        ]}
-        testID="share-poster-capture-host"
-      >
-        <SharePosterCard
+      <CaptureTwin shotRef={cardShotRef} testID="share-card-capture-host">
+        <ActivityCard
+          colourIndex={colours[cardKind]}
+          content={content}
           corners="square"
-          fillId={fillId}
-          poster={poster}
-          routePoints={routePoints}
-          runLine={runLine}
-          testID="share-poster-image-capture"
+          height={SHARE_POSTER_HEIGHT}
+          kind={cardKind}
+          routePoints={route}
+          testID="share-card-capture"
+          width={SHARE_POSTER_WIDTH}
         />
-      </View>
-      {pages.length > 1 ? (
-        <View style={styles.dots}>
-          {pages.map((page) => (
-            <View
-              key={page}
-              style={[styles.dot, page === activePage ? styles.dotOn : null]}
-            />
-          ))}
-        </View>
-      ) : null}
-      <View style={[styles.actions, { paddingHorizontal: actionsInset }]}>
+      </CaptureTwin>
+      <View style={styles.actions}>
         {messages}
         <DeckButton
           disabled={destinationsDisabled || destinations.isBusy}
@@ -346,80 +340,73 @@ export function SetSharePager({
   );
 }
 
-function sharePages(input: {
-  clip: SetShareClipMedia | null;
-  isClipLoading: boolean;
-}): SetSharePage[] {
-  if (input.clip) {
-    return ['video', 'poster'];
-  }
-  if (input.isClipLoading) {
-    return ['video'];
-  }
-  return ['poster'];
+/** Drawn off the screen to be captured; an unsized or hidden host captures blank. */
+function CaptureTwin({
+  shotRef,
+  children,
+  testID,
+}: {
+  shotRef: RefObject<View | null>;
+  children: ReactNode;
+  testID: string;
+}) {
+  return (
+    <View
+      accessibilityElementsHidden
+      collapsable={false}
+      importantForAccessibility="no-hide-descendants"
+      pointerEvents="none"
+      ref={shotRef}
+      style={styles.twin}
+      testID={testID}
+    >
+      {children}
+    </View>
+  );
 }
 
-/**
- * Fully visible when the card is the only or first page; otherwise it follows
- * the swipe towards the card.
- */
-function colourRowOpacityFor(
-  posterIndex: number,
-  pageWidth: number,
-  scrollOffset: Animated.Value,
-): number | Animated.AnimatedInterpolation<number> {
-  if (posterIndex <= 0) {
-    return 1;
-  }
-  return scrollOffset.interpolate({
-    inputRange: swatchFadeRange(posterIndex, pageWidth),
-    outputRange: [0, 1],
-    extrapolate: 'clamp',
-  });
+/** The number on its way up right after a set. The picture that is sent never moves. */
+function useShownValue(poster: SharePoster, content: ActivityCardContent, isCounting: boolean) {
+  const target = isCounting ? posterHeroNumber(poster) : null;
+  const counted = useCountUp({ to: target ?? 0, active: target !== null, withHaptics: true });
+  return target === null || counted === target
+    ? content.value
+    : activityCardContent({ ...poster, value: String(counted) }).value;
 }
 
-const createStyles = (theme: Theme) =>
-  StyleSheet.create({
-    root: {
-      flex: 1,
-      minHeight: 0,
-    },
-    mediaSlot: {
-      flex: 1,
-      minHeight: 0,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    colourRow: {
-      position: 'absolute',
-      left: 0,
-      right: 0,
-      bottom: 0,
-      height: SHARE_SWATCH_BAND_HEIGHT,
-      justifyContent: 'flex-end',
-    },
-    captureTwin: {
-      position: 'absolute',
-      top: 0,
-    },
-    dots: {
-      flexDirection: 'row',
-      justifyContent: 'center',
-      gap: 8,
-      marginTop: spacing.sm,
-    },
-    dot: {
-      width: 6,
-      height: 6,
-      borderRadius: 3,
-      backgroundColor: theme.colors.border,
-    },
-    dotOn: {
-      backgroundColor: theme.colors.text,
-    },
-    actions: {
-      paddingTop: spacing.md,
-      paddingBottom: spacing.sm,
-      gap: spacing.md,
-    },
-  });
+const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+    minHeight: 0,
+  },
+  room: {
+    flex: 1,
+    minHeight: 0,
+  },
+  loading: {
+    flex: 1,
+  },
+  scroller: {
+    flexGrow: 0,
+  },
+  names: {
+    marginTop: SHARE_NAMES_GAP,
+  },
+  colours: {
+    height: SHARE_COLOURS_HEIGHT,
+    marginTop: SHARE_COLOURS_GAP,
+  },
+  twin: {
+    position: 'absolute',
+    top: 0,
+    left: -SHARE_POSTER_WIDTH * 4,
+    width: SHARE_POSTER_WIDTH,
+    height: SHARE_POSTER_HEIGHT,
+  },
+  actions: {
+    gap: spacing.md,
+    paddingBottom: spacing.sm,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.md,
+  },
+});

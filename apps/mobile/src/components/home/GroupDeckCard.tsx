@@ -9,6 +9,8 @@ import { useFaceTaps } from '@/components/matches/useFaceTaps';
 import { ProfileAvatar } from '@/components/profile';
 import { type Theme, useTheme, useThemedStyles } from '@/theme';
 import { TODAY_COPY } from './constants/today-copy';
+import { WEEK_COPY } from '@/components/matches/match-copy';
+import { weekListItem } from '@/components/matches/week-round';
 import { groupCardCopy } from './group-card-copy';
 import { groupStakeFor, nudgeTargetFor } from './group-stakes';
 import { GroupRoster } from './GroupRoster';
@@ -41,6 +43,7 @@ export function GroupDeckCard({
   const { match, kind } = item;
   const tone = deckCards.tones[kind];
   const action = matchBoardAction(match.scoringMode, match.metric);
+  const race = weekListItem(match);
   const copy = groupCardCopy(match, now);
   const stake = groupStakeFor(match, now);
   const nudgeTarget = stake === 'settled_today' ? nudgeTargetFor(match) : null;
@@ -91,7 +94,11 @@ export function GroupDeckCard({
       >
         <View style={styles.head}>
           <DeckEyebrow
-            corner={matchTimeLeft(match.endsAt, now)}
+            corner={
+              match.weekly
+                ? `${WEEK_COPY.week(match.weekly.week)} · ${matchTimeLeft(race.endsAt, now)}`
+                : matchTimeLeft(match.endsAt, now)
+            }
             glyph={DECK_KIND_GLYPH[kind]}
             label={match.title}
             labelColor={deckCards.hasToneRail ? tone : undefined}
@@ -110,10 +117,11 @@ export function GroupDeckCard({
         </View>
         <View style={styles.roster}>
           <GroupRoster
-            metric={match.metric}
-            roster={match.roster}
-            scoringMode={match.scoringMode}
-            standings={match.standings}
+            countsPoints={race.countsPoints}
+            metric={race.metric}
+            roster={race.roster}
+            scoringMode={race.scoringMode}
+            standings={race.standings}
           />
         </View>
       </DeckCardFrame>

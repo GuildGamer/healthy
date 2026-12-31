@@ -19,7 +19,6 @@ import { type Theme, useTheme, useThemedStyles } from '@/theme';
 import { topAccoladeByUser } from '../accolades';
 import type { GroupTone } from '../group-tone';
 import { RESULT_COPY } from '../match-copy';
-import { formatBoardScore } from '../match-metric';
 import { BADGE_ROOM, badgeRest, BadgeReveal, type FlipFrom } from './BadgeReveal';
 import {
   DOCK_BUTTON_SIZE,
@@ -35,6 +34,7 @@ import {
   neighbourGap,
   placeHeadline,
   podiumHeadline,
+  podiumScore,
   resultEyebrow,
 } from './result-lines';
 import { finishers } from './result-plan';
@@ -65,6 +65,8 @@ interface ResultStageProps {
   view: 'podium' | 'place' | 'badge';
   badges: readonly BadgePendingEvent[];
   isStill: boolean;
+  /** Confetti belongs to the end of a contest; a week keeps the rest of it. */
+  hasConfetti?: boolean;
 }
 
 /**
@@ -72,7 +74,15 @@ interface ResultStageProps {
  * swapped out between the two: your block takes the middle, or fills the page
  * while your face comes round as the badge.
  */
-export function ResultStage({ board, group, colors, view, badges, isStill }: ResultStageProps) {
+export function ResultStage({
+  board,
+  group,
+  colors,
+  view,
+  badges,
+  isStill,
+  hasConfetti = true,
+}: ResultStageProps) {
   const theme = useTheme();
   const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
@@ -191,7 +201,7 @@ export function ResultStage({ board, group, colors, view, badges, isStill }: Res
         <Celebration
           clock={entrance}
           height={height}
-          isOn={youWon && !hasMoved && !isStill}
+          isOn={hasConfetti && youWon && !hasMoved && !isStill}
           shots={() =>
             winShots({
               winner: winnerAt,
@@ -220,9 +230,7 @@ export function ResultStage({ board, group, colors, view, badges, isStill }: Res
               pageColors={[theme.colors.background, colors.page]}
               // Under a badge the podium stays put; your block grows over it.
               person={isBadge ? { ...person, place: person.podium } : person}
-              scoreLabel={
-                formatBoardScore(board.scoringMode, board.metric, person.standing.score).value
-              }
+              scoreLabel={podiumScore(board, person.standing.score)}
               sinceTap={sinceTap}
               stageHeight={height}
               stageWidth={width}

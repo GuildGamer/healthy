@@ -1,12 +1,8 @@
+import { compactValue } from '@/lib/compact-count';
 import { fontSize, fontWeight, spacing } from '@product/brand';
 import { type ReactNode, useState } from 'react';
-import { StyleSheet, type TextStyle, View } from 'react-native';
-import Svg, { Circle, Path } from 'react-native-svg';
-import { RollingNumber } from '@/components/celebration';
+import { StyleSheet, View } from 'react-native';
 import { ShareBrandLockup } from '@/components/share/ShareBrandLockup';
-import { useNumeralAnchor } from '@/components/share/useNumeralAnchor';
-import { WordSticker } from '@/components/share/WordSticker';
-import { fitRouteToViewBox, type ShareRoutePoint } from '@/lib/share-route-path';
 import { useTheme } from '@/theme';
 import type { ShareCorners } from './GymPhotoShareCard';
 import { weekdayName } from './reading-time';
@@ -21,33 +17,23 @@ export const SHARE_POSTER_RADIUS = 26;
 /** Inset so type survives social crop / Stories chrome (~10%+ of the card). */
 export const SHARE_POSTER_PADDING = 34;
 
-/** Padding so the path sits in the middle band and leaves room for type. */
-const ROUTE_PADDING = 44;
-
 /**
- * The card the history Share screen shows, and the image a share sheet sends.
- * Pass width/height to fill the in-app pager slot; capture twins keep design size.
+ * The card progress and whole-day shares send. A single finish has its own cards
+ * (`activity-cards`). Capture twins keep the design size.
  */
 export function SharePosterCard({
   poster,
   runLine,
-  runDays,
-  routePoints,
   fillId,
   corners = 'round',
   width = SHARE_POSTER_WIDTH,
   height = SHARE_POSTER_HEIGHT,
   scene,
-  stamp = poster.stamp ?? null,
   testID = 'share-poster-image',
 }: {
   poster: SharePoster;
-  /** @deprecated Prefer `runDays` so the streak can roll. */
+  /** "2 days on", beside the brand. */
   runLine?: string | null;
-  /** Consecutive finish days for this challenge; renders under the brand lockup. */
-  runDays?: number | null;
-  /** Walk GPS path for this finish; history shares omit it. */
-  routePoints?: ShareRoutePoint[];
   /** Optional colour override from the share fill carousel. */
   fillId?: ShareFillId;
   /** Preview stays rounded; the capture twin is square. */
@@ -59,12 +45,9 @@ export function SharePosterCard({
    * given the measured space; the numeral drops to its compact size.
    */
   scene?: (size: { width: number; height: number }) => ReactNode;
-  /** A word sticker slapped over the numeral's right edge ("New PB"). */
-  stamp?: string | null;
   testID?: string;
 }) {
   const { deckCards } = useTheme();
-  const hasRoute = Boolean(routePoints && routePoints.length >= 2);
   const chosen = fillId ? shareFillStyle(fillId) : null;
   const themeFill = poster.kind === 'streak' ? deckCards.streak : deckCards[poster.kind];
   const fill = chosen?.backgroundColor ?? themeFill;
@@ -72,7 +55,8 @@ export function SharePosterCard({
     ? { text: chosen.text, subtext: chosen.subtext, track: chosen.track }
     : deckCards;
   const layoutScale = width / SHARE_POSTER_WIDTH;
-  const baseValue = posterValueMetrics(poster.value, Boolean(scene));
+  const value = compactValue(poster.value);
+  const baseValue = posterValueMetrics(value, Boolean(scene));
   const valueMetrics = {
     fontSize: baseValue.fontSize * layoutScale,
     letterSpacing: baseValue.letterSpacing * layoutScale,
@@ -82,13 +66,11 @@ export function SharePosterCard({
     styles.posterLabel,
     { color: ink.subtext, fontSize: fontSize.sm * layoutScale },
   ];
-  const pathStroke = deckCards.tones.walk;
   const corner = poster.corner ?? weekdayName(posterWhen(poster));
   // Corners stay at one fixed radius at any preview size, so every card matches.
   const radius = corners === 'round' ? SHARE_POSTER_RADIUS : 0;
   const pad = SHARE_POSTER_PADDING * layoutScale;
   const brandHeight = Math.round(40 * layoutScale);
-  const numeral = useNumeralAnchor(poster.value, valueMetrics.fontSize);
   const [sceneSize, setSceneSize] = useState<{ width: number; height: number } | null>(null);
 
   return (
@@ -100,11 +82,7 @@ export function SharePosterCard({
       ]}
       testID={testID}
     >
-      <View style={[styles.fill, { backgroundColor: fill, borderRadius: radius }]}>
-        {hasRoute && routePoints ? (
-          <PosterRoute height={height} pathStroke={pathStroke} points={routePoints} width={width} />
-        ) : null}
-      </View>
+      <View style={[styles.fill, { backgroundColor: fill, borderRadius: radius }]} />
       <View style={[styles.type, { padding: pad }]}>
         <View style={styles.posterTop}>
           <SharePosterText style={labelStyle}>{poster.label}</SharePosterText>
@@ -122,11 +100,9 @@ export function SharePosterCard({
           </View>
         ) : null}
         <SharePosterText
-          onLayout={numeral.onLayout}
-          onTextLayout={numeral.onTextLayout}
           style={[styles.posterValue, { color: ink.text }, valueMetrics]}
         >
-          {poster.value}
+          {value}
         </SharePosterText>
         <SharePosterText
           style={[
@@ -149,7 +125,7 @@ export function SharePosterCard({
                 <SharePosterText
                   style={[styles.posterFactValue, { color: ink.text, fontSize: 16 * layoutScale }]}
                 >
-                  {fact.value}
+                  {compactValue(fact.value)}
                 </SharePosterText>
                 <SharePosterText
                   style={[
@@ -174,108 +150,10 @@ export function SharePosterCard({
           ]}
         >
           <ShareBrandLockup color={ink.text} height={brandHeight} />
-          <PosterRunLine labelStyle={labelStyle} runDays={runDays} runLine={runLine} />
+          {runLine ? <SharePosterText style={labelStyle}>{runLine}</SharePosterText> : null}
         </View>
-        {stamp && numeral.anchor ? (
-          <View
-            pointerEvents="none"
-            style={[
-              styles.stamp,
-              {
-                left: Math.min(
-                  numeral.anchor.right - 30 * layoutScale,
-                  width - pad - 70 * layoutScale,
-                ),
-                top: numeral.anchor.capTop + 12 * layoutScale,
-              },
-            ]}
-          >
-            <WordSticker size={76 * layoutScale} testID="share-poster-stamp" word={stamp} />
-          </View>
-        ) : null}
       </View>
     </View>
-  );
-}
-
-function PosterRunLine({
-  runDays,
-  runLine,
-  labelStyle,
-}: {
-  runDays?: number | null;
-  runLine?: string | null;
-  labelStyle: TextStyle[];
-}) {
-  if (runDays != null && runDays >= 2) {
-    const runStyle = StyleSheet.flatten(labelStyle) as TextStyle;
-    return (
-      <View style={styles.posterRunRow} testID="share-poster-run-line">
-        <RollingNumber format={String} style={runStyle} value={runDays} />
-        <SharePosterText style={labelStyle}> days running</SharePosterText>
-      </View>
-    );
-  }
-
-  if (runLine) {
-    return <SharePosterText style={labelStyle}>{runLine}</SharePosterText>;
-  }
-
-  return null;
-}
-
-/** Full-bleed path silhouette — shape of the walk, no street map. */
-function PosterRoute({
-  points,
-  pathStroke,
-  width,
-  height,
-}: {
-  points: ShareRoutePoint[];
-  pathStroke: string;
-  width: number;
-  height: number;
-}) {
-  const routePad = ROUTE_PADDING * (width / SHARE_POSTER_WIDTH);
-  const fitted = fitRouteToViewBox(points, width, height, routePad);
-  if (!fitted) {
-    return null;
-  }
-
-  const strokeWidth = 3.5 * (width / SHARE_POSTER_WIDTH);
-
-  return (
-    <Svg
-      height={height}
-      pointerEvents="none"
-      style={StyleSheet.absoluteFill}
-      testID="share-poster-route"
-      viewBox={`0 0 ${fitted.viewBoxWidth} ${fitted.viewBoxHeight}`}
-      width={width}
-    >
-      <Path
-        d={fitted.pathD}
-        fill="none"
-        stroke={pathStroke}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeOpacity={0.92}
-        strokeWidth={strokeWidth}
-      />
-      <Circle
-        cx={fitted.start.x}
-        cy={fitted.start.y}
-        fill={pathStroke}
-        fillOpacity={0.45}
-        r={5 * (width / SHARE_POSTER_WIDTH)}
-      />
-      <Circle
-        cx={fitted.end.x}
-        cy={fitted.end.y}
-        fill={pathStroke}
-        r={6 * (width / SHARE_POSTER_WIDTH)}
-      />
-    </Svg>
   );
 }
 
@@ -283,10 +161,6 @@ const styles = StyleSheet.create({
   scene: {
     flex: 1,
     minHeight: 0,
-  },
-  stamp: {
-    position: 'absolute',
-    zIndex: 3,
   },
   /**
    * Outer shell keeps type outside a hard clip so emoji paint on iOS. Round
@@ -336,10 +210,5 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     borderTopWidth: StyleSheet.hairlineWidth,
     zIndex: 1,
-  },
-  posterRunRow: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    gap: 0,
   },
 });

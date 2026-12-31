@@ -1,3 +1,4 @@
+import { compactCount } from '@/lib/compact-count';
 import type { MatchMetric, MatchScoringMode } from '@product/contract/match-board';
 import { MATCH_METRIC_MEASURE } from '@product/contract/match-board';
 import { MATCH_METRIC_UNIT } from './match-metric';
@@ -91,7 +92,7 @@ export function inviteShareMessage(input: InviteMessageInput, now = new Date()):
     const unit = MATCH_METRIC_UNIT[input.metric];
     return withHostTitle(
       input.hostTitle,
-      `I did ${input.hostScore} ${unit}. Think you can beat me? ${winLine}`,
+      `I did ${compactCount(input.hostScore)} ${unit}. Think you can beat me? ${winLine}`,
     );
   }
 

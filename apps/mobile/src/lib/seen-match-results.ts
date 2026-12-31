@@ -14,3 +14,16 @@ export async function hasSeenMatchResult(matchId: string): Promise<boolean> {
 export async function markMatchResultSeen(matchId: string): Promise<void> {
   await SecureStore.setItemAsync(seenKey(matchId), '1');
 }
+
+function weekKey(matchId: string, week: number): string {
+  return `match_week_seen_${matchId}_${week}`;
+}
+
+/** Whether this phone has already shown one week's summary. */
+export async function hasSeenMatchWeek(matchId: string, week: number): Promise<boolean> {
+  return (await SecureStore.getItemAsync(weekKey(matchId, week))) !== null;
+}
+
+export async function markMatchWeekSeen(matchId: string, week: number): Promise<void> {
+  await SecureStore.setItemAsync(weekKey(matchId, week), '1');
+}

@@ -148,6 +148,18 @@ export const matchStandingSchema = z.object({
   pinnedBadgeLevel: z.number().int().min(0).max(3).nullable().optional(),
 });
 
+/** Only contests this long are split into weeks. Shorter ones have one ending. */
+export const MATCH_WEEKLY_MIN_DAYS = 14;
+/** One point for reaching your number in a day, a second for going well past it. */
+export const MATCH_DAY_POINTS_MAX = 2;
+
+/** One member's place in a single week, scored on points rather than volume. */
+export const matchWeekStandingSchema = z.object({
+  userId: z.string().min(1),
+  rank: z.number().int().positive(),
+  points: z.number().int().nonnegative(),
+});
+
 const MINUTE_MS = 60_000;
 const HOUR_MS = 60 * MINUTE_MS;
 const DAY_MS = 24 * HOUR_MS;
@@ -506,3 +518,4 @@ export type MatchReactionKind = z.infer<typeof matchReactionKindSchema>;
 export type MatchReactionSent = z.infer<typeof matchReactionSentSchema>;
 export type MatchReactionReceived = z.infer<typeof matchReactionReceivedSchema>;
 export type MatchDayStrip = z.infer<typeof matchDayStripSchema>;
+export type MatchWeekStanding = z.infer<typeof matchWeekStandingSchema>;

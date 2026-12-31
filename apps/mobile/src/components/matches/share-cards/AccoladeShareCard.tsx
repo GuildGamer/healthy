@@ -1,5 +1,6 @@
 import type { MatchBoard } from '@product/client';
 import { StyleSheet, View } from 'react-native';
+import { compactValue } from '@/lib/compact-count';
 import { ordinal } from '@/components/home/today-labels';
 import type { Accolade } from '../accolades';
 import { finishers } from '../result/result-plan';
@@ -102,7 +103,7 @@ export function AccoladeShareCard({
           <CardBlock
             {...shared}
             faceSize={76}
-            figure={accolade.figure}
+            figure={compactValue(accolade.figure)}
             figureSize={62}
             note={accolade.figureNote}
             paint={colors.you}
