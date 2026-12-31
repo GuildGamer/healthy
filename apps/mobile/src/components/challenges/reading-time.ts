@@ -5,11 +5,6 @@ export function clockLabel(at: Date): string {
   return formatClockTime(at);
 }
 
-/** "Thursday", for the corner of a share image. */
-export function weekdayName(at: Date): string {
-  return at.toLocaleDateString('en-GB', { weekday: 'long' });
-}
-
 /** "Now, 08:10": the time is taken for you, so the sheet just says it. */
 export function nowLabel(at: Date): string {
   return `Now, ${clockLabel(at)}`;

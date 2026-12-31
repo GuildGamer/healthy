@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react-native';
 import { SafeAreaProvider, type Metrics } from 'react-native-safe-area-context';
 import { apiClient } from '@/lib/api';
+import { PROGRESS_COPY } from './constants/progress-copy';
 import { PeriodShareScreen } from './PeriodShareScreen';
 
 const safeArea: Metrics = {
@@ -54,14 +55,28 @@ beforeEach(() => {
 });
 
 describe('PeriodShareScreen', () => {
-  it('shows the poster, colour carousel, and Share (destinations stay in the sheet)', async () => {
+  it('offers the three cards, their colours and Share (destinations stay in the sheet)', async () => {
     const { cleanup } = renderShare();
 
     expect(await screen.findByTestId('period-share-screen')).toBeOnTheScreen();
-    expect(await screen.findByTestId('share-poster-image')).toBeOnTheScreen();
-    expect(screen.getByTestId('share-fill-carousel')).toBeOnTheScreen();
-    expect(screen.getByTestId('period-share-open')).toBeOnTheScreen();
+    expect(await screen.findByTestId('share-pager')).toBeOnTheScreen();
+    for (const card of ['ticket', 'stickers', 'frontPage']) {
+      expect(screen.getByTestId(`share-page-name-${card}`)).toBeOnTheScreen();
+    }
+    expect(screen.getByTestId('share-colour-row')).toBeOnTheScreen();
+    expect(screen.getAllByLabelText('6 days active').length).toBeGreaterThan(0);
+    expect(screen.getByTestId('set-share-open')).toBeOnTheScreen();
     expect(screen.queryByTestId('share-destination-row')).toBeNull();
+
+    await cleanup();
+  });
+
+  it('says so when the numbers do not load', async () => {
+    mockedApi.getPeriodReport.mockRejectedValue(new Error('offline'));
+    const { cleanup } = renderShare();
+
+    expect(await screen.findByText(PROGRESS_COPY.reportFailed)).toBeOnTheScreen();
+    expect(screen.queryByTestId('share-pager')).toBeNull();
 
     await cleanup();
   });

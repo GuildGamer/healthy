@@ -17,7 +17,7 @@ import {
   type StatsPeriod,
 } from './metric-stats-route';
 import { ProgressFactRow } from './ProgressFactRow';
-import { metricPeriodFacts, metricPeriodPoster } from './period-posters';
+import { formatCount, metricPeriodFacts } from './period-totals';
 
 const PERIODS: { id: StatsPeriod; label: string }[] = [
   { id: 'week', label: 'Week' },
@@ -41,7 +41,6 @@ export function MetricStatsScreen() {
   });
 
   const stats = statsQuery.data;
-  const poster = stats ? metricPeriodPoster(stats) : null;
   const facts = stats ? metricPeriodFacts(stats) : [];
 
   if (!metric) {
@@ -73,11 +72,11 @@ export function MetricStatsScreen() {
       />
       {statsQuery.isPending && !stats ? (
         <ScreenLoader />
-      ) : stats && poster ? (
+      ) : stats ? (
         <>
           <View style={styles.hero}>
             <Text style={[styles.periodLabel, { color: colors.muted }]}>{stats.periodLabel}</Text>
-            <Text style={[styles.value, { color: tone }]}>{poster.value}</Text>
+            <Text style={[styles.value, { color: tone }]}>{formatCount(stats.count)}</Text>
             <Text style={[styles.unit, { color: colors.muted }]}>{stats.unit}</Text>
           </View>
           <ProgressFactRow facts={facts} testID="metric-stats-facts" />

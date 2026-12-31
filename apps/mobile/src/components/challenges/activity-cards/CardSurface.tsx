@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { BEATSET_WORD_PATH } from '@/components/icons';
 import { G, Path } from 'react-native-svg';
 import type { ShareCorners } from '../GymPhotoShareCard';
-import { SHARE_POSTER_RADIUS } from '../SharePosterCard';
+import { SHARE_POSTER_RADIUS } from '../share-poster-size';
 
 /** Every card is drawn on this and scaled to the size it is asked for. */
 export const CARD_WIDTH = 360;

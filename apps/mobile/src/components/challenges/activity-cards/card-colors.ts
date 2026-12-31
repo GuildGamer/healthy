@@ -7,6 +7,8 @@ export type ActivityCardKind = (typeof ACTIVITY_CARD_KINDS)[number];
 /** Card ink. Cards look the same whoever makes them, so nothing follows the theme. */
 export const CARD_INK = '#0B1220';
 export const CARD_CREAM = '#FFF9EC';
+/** The hard little shadow under every sticker. */
+export const CARD_SHADOW_OPACITY = 0.26;
 
 export type CardColour = {
   name: string;
@@ -76,6 +78,7 @@ const OPENS_ON: Record<ActivityCardMoment, Record<ActivityCardKind, number>> = {
   newBest: { ticket: 5, stickers: 3, frontPage: 3 },
   gym: { ticket: 1, stickers: 4, frontPage: 4 },
   day: { ticket: 4, stickers: 5, frontPage: 5 },
+  recap: { ticket: 1, stickers: 4, frontPage: 4 },
   other: { ticket: 4, stickers: 1, frontPage: 5 },
 };
 

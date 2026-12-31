@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { SharePosterText } from '@/components/challenges/SharePosterText';
 import type { ShareCorners } from '@/components/challenges/GymPhotoShareCard';
-import { SHARE_POSTER_RADIUS } from '@/components/challenges/SharePosterCard';
+import { SHARE_POSTER_RADIUS } from '@/components/challenges/share-poster-size';
 import { BeatsetWordmark } from '@/components/icons';
 import { RayBurst } from '@/components/podium';
 import { displayFontFamily } from '@/lib/fonts';

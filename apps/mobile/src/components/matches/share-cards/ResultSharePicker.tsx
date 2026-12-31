@@ -18,7 +18,7 @@ import {
   BADGE_SHARE_TALL_HEIGHT,
   BADGE_SHARE_TALL_WIDTH,
 } from '@/components/badges/constants/badge-share';
-import { SHARE_POSTER_HEIGHT, SHARE_POSTER_WIDTH } from '@/components/challenges/SharePosterCard';
+import { SHARE_POSTER_HEIGHT, SHARE_POSTER_WIDTH } from '@/components/challenges/share-poster-size';
 import { DeckButton, DeckNavButton, DeckSheetMessage } from '@/components/deck';
 import { ShareDestinationSheet, useShareDestinations } from '@/components/share';
 import { SHARE_CAPTURE_OPTIONS } from '@/lib/share-export';

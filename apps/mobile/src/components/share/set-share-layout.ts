@@ -3,7 +3,7 @@ import {
   ACTIVITY_CARD_KINDS,
   type ActivityCardKind,
 } from '@/components/challenges/activity-cards/card-colors';
-import { SHARE_POSTER_HEIGHT, SHARE_POSTER_WIDTH } from '@/components/challenges/SharePosterCard';
+import { SHARE_POSTER_HEIGHT, SHARE_POSTER_WIDTH } from '@/components/challenges/share-poster-size';
 
 /** What you can send from a set: your own clip or selfie if there is one, then the cards. */
 export type SetSharePage = 'video' | 'photo' | ActivityCardKind;

@@ -8,7 +8,7 @@ import {
   SHARE_POSTER_PADDING,
   SHARE_POSTER_RADIUS,
   SHARE_POSTER_WIDTH,
-} from './SharePosterCard';
+} from './share-poster-size';
 import { SharePosterText } from './SharePosterText';
 import type { SharePoster } from './types/share-poster';
 
@@ -65,10 +65,7 @@ export function GymPhotoShareCard({
     >
       {!photoReady ? (
         <View
-          style={[
-            styles.loading,
-            { borderRadius: radius, backgroundColor: darkDeckCards.gym },
-          ]}
+          style={[styles.loading, { borderRadius: radius, backgroundColor: darkDeckCards.gym }]}
           testID="gym-photo-share-loading"
         >
           <ActivityIndicator color={darkDeckCards.text} />

@@ -1,7 +1,5 @@
 import { compactCount } from '@/lib/compact-count';
 import type { MatchMetric, MetricPeriodStats, PeriodReport } from '@product/client';
-import { DECK_KIND_BY_METRIC } from '@/components/deck';
-import type { SharePoster, SharePosterFact } from '@/components/challenges/types/share-poster';
 import { MATCH_METRIC_LABEL } from '@/components/matches/match-metric';
 import type { ProgressFact } from './ProgressFactRow';
 
@@ -9,7 +7,8 @@ function isMatchMetric(metric: string): metric is MatchMetric {
   return metric in MATCH_METRIC_LABEL;
 }
 
-function formatCount(count: number): string {
+/** The number as a screen shows it; cards have their own, shorter one. */
+export function formatCount(count: number): string {
   if (count >= 10_000) {
     return compactCount(count);
   }
@@ -21,47 +20,6 @@ function highlightLine(report: PeriodReport): string | null {
     return null;
   }
   return `${formatCount(report.highlight.count)} ${report.highlight.unit}`;
-}
-
-function highlightLabel(report: PeriodReport): string | null {
-  if (!report.highlight) {
-    return null;
-  }
-  return isMatchMetric(report.highlight.metric)
-    ? MATCH_METRIC_LABEL[report.highlight.metric]
-    : report.highlight.metric;
-}
-
-/** Period recap poster: days active on the streak fill. */
-export function periodReportPoster(report: PeriodReport): SharePoster {
-  const label =
-    report.period === 'week'
-      ? 'Week recap'
-      : report.period === 'month'
-        ? 'Month recap'
-        : 'Year wrapped';
-
-  const facts: SharePosterFact[] = [];
-  const leadLabel = highlightLabel(report);
-  if (report.highlight && leadLabel) {
-    facts.push({
-      label: leadLabel,
-      value: formatCount(report.highlight.count),
-    });
-  }
-
-  return {
-    kind: 'streak',
-    label,
-    value: String(report.activeDays),
-    unit: report.activeDays === 1 ? 'day active' : 'days active',
-    corner: report.periodLabel,
-    ...(facts.length > 0 ? { facts } : {}),
-  };
-}
-
-export function periodReportRunLine(report: PeriodReport): string | null {
-  return highlightLine(report);
 }
 
 /** Every measured workout under the days-active hero, in API report order. */
@@ -83,24 +41,6 @@ export function periodReportShareText(report: PeriodReport): string {
     : `I had ${days} on Beatset (${report.periodLabel}).`;
 }
 
-/** Metric period poster: activity fill, total as the hero. */
-export function metricPeriodPoster(stats: MetricPeriodStats): SharePoster {
-  const kind = DECK_KIND_BY_METRIC[stats.metric] ?? 'walk';
-  const label = isMatchMetric(stats.metric) ? MATCH_METRIC_LABEL[stats.metric] : stats.metric;
-
-  return {
-    kind,
-    label,
-    value: formatCount(stats.count),
-    unit: stats.unit,
-    corner: stats.periodLabel,
-    facts: metricPeriodFacts(stats).map((fact) => ({
-      label: fact.label,
-      value: fact.value,
-    })),
-  };
-}
-
 export function metricPeriodFacts(stats: MetricPeriodStats): ProgressFact[] {
   return [
     {
@@ -116,13 +56,6 @@ export function metricPeriodFacts(stats: MetricPeriodStats): ProgressFact[] {
       value: formatCount(stats.avgPerDay),
     },
   ];
-}
-
-export function metricPeriodRunLine(stats: MetricPeriodStats): string | null {
-  if (stats.activeDays <= 0) {
-    return null;
-  }
-  return stats.activeDays === 1 ? '1 day on' : `${stats.activeDays} days on`;
 }
 
 export function metricPeriodShareText(stats: MetricPeriodStats): string {

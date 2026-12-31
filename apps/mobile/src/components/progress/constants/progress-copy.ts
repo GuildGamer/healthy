@@ -43,3 +43,19 @@ export const PROGRESS_COPY = {
   activityStatsMeta: 'Totals you can share',
   reportsEmptyWorkouts: 'Add a walk or workout on Challenges to see totals here.',
 } as const;
+
+/** What a total or a recap says on a ticket, stickers or a front page. */
+export const PROGRESS_CARD_COPY = {
+  daysActive: 'days active',
+  dayActive: 'day active',
+  plankMinutes: 'plank minutes',
+  out: (minutes: string) => `${minutes} out`,
+  bestDay: (count: string) => `Best day ${count}`,
+  thisWeek: 'This week',
+  inOneWeek: 'In one week.',
+  inPeriod: (period: string) => `In ${period}.`,
+  andCounting: 'And counting.',
+  thisWeekBurst: ['This', 'week'],
+  allTimeBurst: ['All', 'time'],
+  yearBurst: 'In',
+} as const;
