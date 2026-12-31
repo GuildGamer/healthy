@@ -1,4 +1,4 @@
-import { darkDeckCards, fontWeight, spacing } from '@product/brand';
+import { darkDeckCards, fontWeight, photoCardInk, spacing } from '@product/brand';
 import { useState } from 'react';
 import { ActivityIndicator, Image, StyleSheet, View } from 'react-native';
 import { ShareBrandLockup } from '@/components/share/ShareBrandLockup';
@@ -84,7 +84,7 @@ export function GymPhotoShareCard({
           style={[StyleSheet.absoluteFill, { opacity: photoReady ? 1 : 0 }]}
           testID={imageTestID}
         />
-        {photoReady ? <PhotoFade edge="bottom" height="38%" maxOpacity={0.62} /> : null}
+        {photoReady ? <PhotoFade height={height} width={width} /> : null}
       </View>
       {photoReady ? (
         <View
@@ -93,7 +93,6 @@ export function GymPhotoShareCard({
         >
           <SharePosterText
             numberOfLines={1}
-            plainStyle={onPhoto}
             style={[
               styles.time,
               {
@@ -107,7 +106,6 @@ export function GymPhotoShareCard({
           </SharePosterText>
           <SharePosterText
             numberOfLines={1}
-            plainStyle={onPhoto}
             style={[
               styles.unit,
               { fontSize: UNIT_SIZE * layoutScale, marginTop: UNIT_GAP * layoutScale },
@@ -122,13 +120,12 @@ export function GymPhotoShareCard({
             ]}
           >
             <ShareBrandLockup
-              color={darkDeckCards.text}
+              color={photoCardInk.text}
               height={Math.round(LOCKUP_HEIGHT * layoutScale)}
             />
             {runLine ? (
               <SharePosterText
                 numberOfLines={1}
-                plainStyle={onPhoto}
                 style={[styles.run, { fontSize: RUN_SIZE * layoutScale }]}
               >
                 {runLine}
@@ -140,13 +137,6 @@ export function GymPhotoShareCard({
     </View>
   );
 }
-
-/** One shadow so white type stays readable on a bright gym ceiling. */
-const onPhoto = {
-  textShadowColor: 'rgba(11, 18, 32, 0.55)',
-  textShadowOffset: { width: 0, height: 1 },
-  textShadowRadius: 8,
-} as const;
 
 const styles = StyleSheet.create({
   /**
@@ -171,11 +161,11 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   time: {
-    color: darkDeckCards.text,
+    color: photoCardInk.text,
     fontWeight: fontWeight.semibold,
   },
   unit: {
-    color: darkDeckCards.subtext,
+    color: photoCardInk.subtext,
     fontWeight: fontWeight.medium,
   },
   brand: {
@@ -183,12 +173,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: darkDeckCards.track,
+    borderTopColor: photoCardInk.hairline,
     gap: spacing.md,
   },
   run: {
     flexShrink: 1,
-    color: darkDeckCards.subtext,
+    color: photoCardInk.subtext,
     fontWeight: fontWeight.medium,
   },
 });

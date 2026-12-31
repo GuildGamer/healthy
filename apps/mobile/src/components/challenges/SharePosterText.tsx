@@ -11,8 +11,6 @@ import { splitShareTextRuns } from './share-poster-text';
 type SharePosterTextProps = {
   children: string;
   style?: StyleProp<TextStyle>;
-  /** Applied only to non-emoji runs (photo overlays keep their shadow). */
-  plainStyle?: StyleProp<TextStyle>;
   numberOfLines?: number;
   adjustsFontSizeToFit?: boolean;
   minimumFontScale?: number;
@@ -24,12 +22,11 @@ type SharePosterTextProps = {
 
 /**
  * Renders share-card copy with emoji in a system face and no shadow, so iOS
- * paints them. Plain runs keep the caller's type and optional overlay shadow.
+ * paints them. Plain runs keep the caller's type.
  */
 export function SharePosterText({
   children,
   style,
-  plainStyle,
   numberOfLines,
   adjustsFontSizeToFit,
   minimumFontScale,
@@ -52,7 +49,7 @@ export function SharePosterText({
         numberOfLines={numberOfLines}
         onLayout={onLayout}
         onTextLayout={onTextLayout}
-        style={[style, plainStyle]}
+        style={style}
         testID={testID}
       >
         {children}
@@ -76,9 +73,7 @@ export function SharePosterText({
             {run.text}
           </Text>
         ) : (
-          <Text key={`p-${index}`} style={plainStyle}>
-            {run.text}
-          </Text>
+          <Text key={`p-${index}`}>{run.text}</Text>
         ),
       )}
     </Text>
