@@ -1,0 +1,128 @@
+import type { MatchBoard } from '@product/client';
+import { fontSize, fontWeight, lineHeight, spacing } from '@product/brand';
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Glyph } from '@/components/icons';
+import { ProfilePhotoPreviewModal } from '@/components/profile/ProfilePhotoPreviewModal';
+import { type Theme, useTheme, useThemedStyles } from '@/theme';
+import { topAccoladeByUser } from '../accolades';
+import { GroupStandings } from '../GroupStandings';
+import { RESULT_COPY } from '../match-copy';
+import { DOCK_BUTTON_SIZE, NAV_HEIGHT, RESULT_GUTTER } from './constants';
+import { resultEyebrow } from './result-lines';
+
+interface ResultBoardProps {
+  board: MatchBoard;
+  isCrewSaved: boolean;
+  onSaveCrew: () => void;
+}
+
+/** Where everyone finished, each bar measured against the winner. */
+export function ResultBoard({ board, isCrewSaved, onSaveCrew }: ResultBoardProps) {
+  const styles = useThemedStyles(createStyles);
+  const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
+  const [previewUri, setPreviewUri] = useState<string | null>(null);
+  const footRoom = Math.max(insets.bottom, 16) + DOCK_BUTTON_SIZE + 12;
+
+  return (
+    <View style={[styles.page, { paddingBottom: footRoom }]} testID="match-result-board">
+      <ScrollView
+        contentContainerStyle={[
+          styles.content,
+          { paddingTop: insets.top + 8 + NAV_HEIGHT + spacing.md },
+        ]}
+      >
+        <Text accessibilityRole="header" style={styles.title}>
+          {RESULT_COPY.finalBoard}
+        </Text>
+        <Text numberOfLines={1} style={styles.meta}>
+          {resultEyebrow(board)}
+        </Text>
+        <View style={styles.list}>
+          <GroupStandings
+            accolades={topAccoladeByUser(board)}
+            hasTitle={false}
+            matchId={board.id}
+            onPreviewPhoto={setPreviewUri}
+            rules={board}
+            standings={board.standings}
+          />
+        </View>
+        {board.canSaveCrew ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ disabled: isCrewSaved }}
+            disabled={isCrewSaved}
+            onPress={onSaveCrew}
+            style={({ pressed }) => [styles.save, pressed ? styles.pressed : null]}
+            testID="match-save-crew"
+          >
+            <Glyph
+              color={isCrewSaved ? colors.accent : colors.muted}
+              name={isCrewSaved ? 'check' : 'bookmark'}
+              size={20}
+              strokeWidth={2}
+            />
+            <Text style={styles.saveLabel}>
+              {isCrewSaved ? RESULT_COPY.crewSaved : RESULT_COPY.saveCrewForNext}
+            </Text>
+          </Pressable>
+        ) : null}
+      </ScrollView>
+      {previewUri ? (
+        <ProfilePhotoPreviewModal
+          imageUri={previewUri}
+          onClose={() => setPreviewUri(null)}
+          visible
+        />
+      ) : null}
+    </View>
+  );
+}
+
+const createStyles = (theme: Theme) =>
+  StyleSheet.create({
+    page: {
+      ...StyleSheet.absoluteFillObject,
+      backgroundColor: theme.colors.background,
+    },
+    content: {
+      paddingHorizontal: RESULT_GUTTER,
+      paddingBottom: spacing.lg,
+    },
+    title: {
+      color: theme.colors.text,
+      fontSize: fontSize.headline,
+      fontWeight: fontWeight.semibold,
+      letterSpacing: -0.9,
+      lineHeight: lineHeight.headline,
+    },
+    meta: {
+      color: theme.colors.muted,
+      fontSize: fontSize.row,
+      lineHeight: lineHeight.row,
+      marginTop: spacing.xs,
+    },
+    list: {
+      marginTop: spacing.md,
+      marginHorizontal: -spacing.sm,
+    },
+    save: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      alignSelf: 'flex-start',
+      gap: 10,
+      minHeight: 48,
+      marginTop: spacing.md,
+    },
+    saveLabel: {
+      color: theme.colors.muted,
+      fontSize: fontSize.row,
+      fontWeight: fontWeight.semibold,
+    },
+    pressed: {
+      opacity: 0.7,
+    },
+  });

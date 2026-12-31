@@ -1,10 +1,9 @@
-import type { MatchBoard, MatchListItem, MatchStanding } from '@product/client';
+import type { MatchListItem } from '@product/client';
 import {
   finishLabel,
   pastGroupMeta,
   pastGroupSections,
   pastGroupsSummary,
-  resultSummary,
 } from './group-history';
 
 function item(overrides: Partial<MatchListItem>): MatchListItem {
@@ -23,41 +22,6 @@ function item(overrides: Partial<MatchListItem>): MatchListItem {
     roster: [],
     lastMove: null,
     ...overrides,
-  };
-}
-
-function row(overrides: Partial<MatchStanding>): MatchStanding {
-  return {
-    userId: 'u',
-    displayName: 'U',
-    rank: 1,
-    score: 0,
-    bestCount: 0,
-    isYou: false,
-    isHost: false,
-    isPending: false,
-    ...overrides,
-  };
-}
-
-function board(standings: MatchStanding[], winnerUserId: string | null): MatchBoard {
-  return {
-    id: 'm1',
-    token: 't',
-    inviteUrl: 'https://gethealthyapp.com/match/t',
-    metric: 'walk',
-    scoringMode: 'cumulative_total',
-    dailyScope: 'any_challenge',
-    startsAt: '2026-10-12T09:00:00.000Z',
-    endsAt: '2026-10-19T09:00:00.000Z',
-    status: 'completed',
-    participantCount: standings.length,
-    participantCap: 25,
-    yourScore: 0,
-    yourBestCount: 0,
-    winnerUserId,
-    standings,
-    canSaveCrew: true,
   };
 }
 
@@ -97,41 +61,5 @@ describe('past group rows', () => {
     expect(pastGroupsSummary([item({}), item({ id: 'b', yourRank: 3 })])).toBe(
       '2 ended · you won 1',
     );
-  });
-});
-
-describe('resultSummary', () => {
-  it('leads with your win and the gap to second', () => {
-    const summary = resultSummary(
-      board(
-        [
-          row({ userId: 'me', isYou: true, rank: 1, score: 140 }),
-          row({ userId: 'ada', displayName: 'Ada', rank: 2, score: 131 }),
-        ],
-        'me',
-      ),
-    );
-
-    expect(summary).toEqual({
-      headline: 'You won.',
-      sentence: '140 minutes, 9 ahead of Ada.',
-      lengthLine: 'Walking total · 7 days',
-    });
-  });
-
-  it('names the winner, then your own place', () => {
-    const summary = resultSummary(
-      board(
-        [
-          row({ userId: 'ada', displayName: 'Ada', rank: 1, score: 140 }),
-          row({ userId: 'kemi', displayName: 'Kemi', rank: 2, score: 120 }),
-          row({ userId: 'me', isYou: true, rank: 3, score: 96 }),
-        ],
-        'ada',
-      ),
-    );
-
-    expect(summary.headline).toBe('Ada won.');
-    expect(summary.sentence).toBe('You came 3rd with 96 minutes.');
   });
 });

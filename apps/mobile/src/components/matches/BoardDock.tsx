@@ -5,7 +5,7 @@ import { DeckButton } from '@/components/deck';
 import type { GlyphName } from '@/components/icons';
 import { type Theme, useThemedStyles } from '@/theme';
 import { boardLeadLine } from './board-lead';
-import { BOARD_COPY, RESULT_COPY } from './match-copy';
+import { BOARD_COPY } from './match-copy';
 import { type MatchSessionRoute, matchBoardAction } from './match-metric';
 
 const SESSION_GLYPH: Record<MatchSessionRoute, GlyphName> = {
@@ -30,20 +30,12 @@ export function BoardDock({ match, isWaiting, onAct, onShare, onSeeResult }: Boa
 
   if (match.status === 'completed') {
     return (
-      <>
-        <DeckButton
-          glyph="share"
-          label={RESULT_COPY.share}
-          onPress={onSeeResult}
-          testID="match-completed-share"
-        />
-        <DeckButton
-          label={BOARD_COPY.honors}
-          onPress={onSeeResult}
-          testID="match-see-result"
-          variant="tonal"
-        />
-      </>
+      <DeckButton
+        glyph="trophy"
+        label={BOARD_COPY.seeResult}
+        onPress={onSeeResult}
+        testID="match-see-result"
+      />
     );
   }
 

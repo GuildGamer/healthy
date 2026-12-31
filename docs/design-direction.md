@@ -179,7 +179,7 @@ Share pictures are not one canvas. They follow the job:
 
 Finish, day done, group result, history, metric period totals, and
 week/month/year recaps all read as the **deck card** you played
-(`SharePosterCard`, `DayShareCard`, `GroupRecapCard`, and the Figma comps):
+(`SharePosterCard`, `DayShareCard`, `PlaceShareCard`, and the Figma comps):
 
 - Filled with the activity's deep colour from `deckCardPalettes` (day done uses
   streak; group results use the contest tone). Plain posters follow the
@@ -203,10 +203,12 @@ week/month/year recaps all read as the **deck card** you played
   that metric.
 - `DayShareCard` is `SharePosterCard` filled with the streak colour, so day
   shares cannot drift from the other posters.
-- **Group result cards** (`GroupRecapCard`, `HonorShareCard`,
-  `GroupHonorsBoardCard`) are the same 4:5 family: fitted to the carousel
-  width with the 24pt margin, radius 26, no transform scale. Exports stay at
-  design size, square, 1080 wide.
+- **A finished group** has a card for your place (`PlaceShareCard`: you on your
+  block, whoever finished right around you beside it) and one for each accolade
+  you earned (`AccoladeShareCard`: the title in words, your block carrying the
+  proof, no badge art). Both take the activity's night colours in either mode;
+  accolades turn them over, bright page and dark block. Share opens a picker
+  (`ResultSharePicker`) with any badge first, then accolades, then your place.
 - Optional walk GPS path on a finish poster.
 - **A gym selfie is a background of the card, not a page.** It is the first
   round thumbnail in the swatch row (labelled **Background**, your photo ahead
@@ -302,20 +304,54 @@ personal best does not chime for a best. A cheer that already played does not
 play again the next time the board opens. Celebration that repeats becomes
 noise.
 
+### A challenge ends one tap at a time
+
+`components/matches/result`. Three steps, one idea on each:
+
+1. **The podium.** Third, second, then the winner after a held beat; the
+   headline lands with them ("Ada took it." and by how much).
+2. **You.** The same blocks, moved: yours takes the middle and grows, the person
+   ahead on your left, the one behind on your right. Lower than third, the board
+   scrolls to you first. The headline is what you were chasing ("24 off the
+   top."), never a consolation. If the contest earned you a badge (Champion,
+   All in), your block fills the page and the badge lands on it instead.
+3. **The final board**, then Run it back.
+
+Everything lands on the beat. Each block shoots up and stops short, and the
+person on it is thrown up and lands back down. The winner is held back a beat
+and hits last: the stage jolts, the others bounce, the headline slams in. Their
+face lands one beat later. For a badge, your face flips up off the block and
+comes round as the badge. One clock drives it all (`landing-motion.ts`).
+
+Two people get two steps, because the podium already showed everyone. No score,
+no step of your own. Nobody scored is one quiet page. Badge art is
+only for real badges. Accolades (Comeback King, Fastest set) are words, never
+drawn as a badge: yours sits under your score, and everyone's best one sits under
+their bar on the final board. The podium-to-you move is two beats
+(three when it scrolls); with Reduce Motion the steps fade.
+
 ### Confetti is earned, not ambient
 
 Confetti is the one decorative flourish, and it is allowed only because it
-marks a finish the person earned. It is not a rain over the screen, not a
-loop, and not a default on every Done.
+marks a finish the person earned. It is not a loop, and not a default on
+every Done. It fills the screen in one place only: winning a challenge.
 
 - **Full burst:** Milestone moments, and camera chime moments (target, score
   to beat, personal best).
 - **Six-piece burst:** a cheer sent or received, from that person's face.
   Light enough to send every day.
+- **Win burst** (`WinBurst`): winning a challenge. It should look like
+  real confetti: about 75 pieces from behind your block, then 20 from each
+  side a beat later. They tumble, drift and fall off the bottom in about four
+  seconds, in eight colours (mint, gold, pink, blue, coral, violet, teal and
+  white). It never blocks a tap. Full rules in [motion](design/motion.md).
+  A badge the challenge earned you lands with a smaller one.
 - Bursts from the **source** of the moment (the day card, the HUD count, the
-  face), never from a corner of the page.
-- Under one second. Colours: the brand done colour plus the activity colour
-  (streak colour on a streak milestone). No third palette.
+  face), never from a corner of the page. The win burst's side shots are the
+  one exception.
+- The full and six-piece bursts stay under one second, in the brand done
+  colour plus the activity colour (streak colour on a streak milestone).
+  Only the win burst uses other colours.
 - Off when Reduce Motion is on. Built with Reanimated. No confetti library.
 
 ### Reduce Motion is still the product
@@ -374,7 +410,7 @@ send it. No orphan card preview without a way to send it.
 | Primary (poster + colour) | Colour carousel, then solid **Share** → sheet | Day, metric, period, history/set poster pages |
 | Primary (set with clip) | Colour on card page; solid **Share** opens the sheet for the page in front | Video ↔ card pager (finish and `/challenge/share`) |
 | Primary (gym selfie) | Background swatches (selfie first, then colours); solid **Share** | Single card, no pager (finish and `/challenge/share`) |
-| Primary (group result) | Destination row | Match / group result foot |
+| Group result | Share icon beside the main button, opens the sheet | Your step and the final board |
 | Entry to day share | Share the day on Home day-done | Opens `/share/day` |
 | Entry to metric / period share | Share on activity stats or period report | Opens `/share/metric` or `/share/report` |
 | Sheet | `ShareDestinationSheet` (caption + destination row) | After Share on poster pages; Share glyph / invite handoffs |

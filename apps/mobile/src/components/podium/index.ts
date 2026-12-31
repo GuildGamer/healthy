@@ -1,2 +1,4 @@
 export { Podium, type PodiumPlace } from './Podium';
-export { MEDAL_PODIUM, tonePodium, type PodiumColor } from './podium-colors';
+export { inkOn, MEDAL_PODIUM, tonePodium, type PodiumColor } from './podium-colors';
+export { podiumHeights } from './podium-layout';
+export { PodiumRays, RayBurst } from './PodiumRays';

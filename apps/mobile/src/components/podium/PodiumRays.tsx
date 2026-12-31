@@ -17,22 +17,52 @@ function rayPath(index: number): string {
 
 const RAYS = Array.from({ length: RAY_COUNT }, (_, index) => rayPath(index)).join('');
 
-/** Quiet rays behind the podium, gone before they reach the nav or the list. */
-export function PodiumRays({ centerY }: { centerY: number }) {
-  const { colors } = useTheme();
+/** The rays alone, fading out at `radius`. Whoever draws them places and moves them. */
+export function RayBurst({
+  color,
+  radius,
+  opacity = 1,
+}: {
+  color: string;
+  radius: number;
+  opacity?: number;
+}) {
   const id = `rays${useId().replace(/:/g, '')}`;
+  return (
+    <Svg height={radius * 2} viewBox={`0 0 ${RADIUS * 2} ${RADIUS * 2}`} width={radius * 2}>
+      <Defs>
+        <RadialGradient cx={RADIUS} cy={RADIUS} gradientUnits="userSpaceOnUse" id={id} r={RADIUS}>
+          <Stop offset="0.3" stopColor={color} stopOpacity={opacity} />
+          <Stop offset="1" stopColor={color} stopOpacity="0" />
+        </RadialGradient>
+      </Defs>
+      <Path d={RAYS} fill={`url(#${id})`} />
+    </Svg>
+  );
+}
+
+/** Quiet rays behind the podium, gone before they reach the nav or the list. */
+export function PodiumRays({
+  centerY,
+  color,
+  gutter = PAGE_GUTTER,
+}: {
+  centerY: number;
+  /** A page in another colour brings its own rays. */
+  color?: string;
+  /** How far the rays reach past their parent on each side. */
+  gutter?: number;
+}) {
+  const { colors } = useTheme();
 
   return (
-    <View pointerEvents="none" style={[styles.window, { top: centerY - RADIUS }]}>
-      <Svg height={RADIUS * 2} style={styles.rays} width={RADIUS * 2}>
-        <Defs>
-          <RadialGradient cx={RADIUS} cy={RADIUS} gradientUnits="userSpaceOnUse" id={id} r={RADIUS}>
-            <Stop offset="0.3" stopColor={colors.border} stopOpacity="0.6" />
-            <Stop offset="1" stopColor={colors.border} stopOpacity="0" />
-          </RadialGradient>
-        </Defs>
-        <Path d={RAYS} fill={`url(#${id})`} />
-      </Svg>
+    <View
+      pointerEvents="none"
+      style={[styles.window, { top: centerY - RADIUS, left: -gutter, right: -gutter }]}
+    >
+      <View style={styles.rays}>
+        <RayBurst color={color ?? colors.border} opacity={color ? 1 : 0.6} radius={RADIUS} />
+      </View>
     </View>
   );
 }
@@ -42,8 +72,6 @@ const styles = StyleSheet.create({
   window: {
     position: 'absolute',
     bottom: 0,
-    left: -PAGE_GUTTER,
-    right: -PAGE_GUTTER,
     overflow: 'hidden',
   },
   rays: {

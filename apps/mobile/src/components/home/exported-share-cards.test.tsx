@@ -2,8 +2,6 @@ import { darkDeckCards, lightDeckCards } from '@product/brand';
 import { render, screen } from '@testing-library/react-native';
 import { StyleSheet, useColorScheme } from 'react-native';
 import { DayShareCard } from '@/components/home/DayShareCard';
-import { GroupRecapCard } from '@/components/matches/GroupRecapCard';
-import { liveBoard } from '@/components/matches/testing/match-fixtures';
 import { ThemeProvider } from '@/theme';
 import type { DayShareContent } from './types/day-share';
 
@@ -29,7 +27,7 @@ function fill(testID: string): unknown {
   return StyleSheet.flatten(fillChild?.props.style)?.backgroundColor;
 }
 
-/** Day and group shares use the activity/streak deck fill, not a night slip. */
+/** The day's share uses the streak deck fill, not a night slip. */
 describe('exported share cards', () => {
   it('use the streak deck fill on Beatset night', () => {
     jest.mocked(useColorScheme).mockReturnValue('dark');
@@ -47,11 +45,9 @@ describe('exported share cards', () => {
     render(
       <ThemeProvider>
         <DayShareCard content={day} />
-        <GroupRecapCard board={liveBoard()} />
       </ThemeProvider>,
     );
 
     expect(fill('home-day-share-card')).toBe(lightDeckCards.streak);
-    expect(fill('match-recap-card')).toBe(lightDeckCards.walk);
   });
 });
