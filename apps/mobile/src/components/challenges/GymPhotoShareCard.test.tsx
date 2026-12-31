@@ -130,6 +130,22 @@ describe('GymPhotoShareCard', () => {
     expect(screen.queryByTestId('gym-photo-share-image')).toBeNull();
   });
 
+  it('fades the photo under the type once it has loaded', () => {
+    render(<GymPhotoShareCard photoUri="file://gym.jpg" poster={gymPoster} />);
+
+    expect(screen.queryByTestId('photo-fade')).toBeNull();
+    revealPreviewPhoto();
+    expect(screen.getByTestId('photo-fade')).toBeOnTheScreen();
+  });
+
+  it('fades the capture twin immediately so exports match the preview', () => {
+    render(
+      <GymPhotoShareCard corners="square" photoUri="file://gym.jpg" poster={gymPoster} />,
+    );
+
+    expect(screen.getByTestId('photo-fade')).toBeOnTheScreen();
+  });
+
   it('uses square corners for the capture twin', () => {
     render(
       <GymPhotoShareCard corners="square" photoUri="file://gym.jpg" poster={gymPoster} />,

@@ -212,12 +212,15 @@ week/month/year recaps all read as the **deck card** you played
   round thumbnail in the swatch row (labelled **Background**, your photo ahead
   of the colours) and is selected by default. Pick a colour to swap it out and
   the photo thumbnail to bring it back. The selfie card (`GymPhotoShareCard`)
-  is the same 4:5, 26-radius card: full-bleed photo, a soft bottom fade, and
+  is the same 4:5, 26-radius card: full-bleed photo, a soft navy fade, and
   only a small bottom block (time 26, unit 14, hairline, lockup, run line 12;
   card padding 34) so faces stay clear. No top row, no name or weekday over
   the photo. Preview corners are soft, the export is square, and type sits
-  inside the photo clip so the radius never cuts it.   While the photo decodes, the card shows in the gym colour with a spinner so
-  the stage is never blank; the photo then fades in and the overlay appears.
+  inside the photo clip so the radius never cuts it. The fade
+  (`PhotoFade`) is one real gradient over the bottom 64% of the card, eased at
+  both ends and 93% at the foot, never stacked strips. It does the contrast work
+  by itself, so type on the photo has no shadow. While the photo decodes, the card
+  shows in the gym colour with a spinner so the stage is never blank; the photo then fades in and the overlay appears.
   The capture twin paints immediately (no spinner). The local preview file is
   resized to ~1440px on the long edge at capture so the wait is short. A selfie
   is ignored when the share has a proof clip. Gym shutter is share-grade.

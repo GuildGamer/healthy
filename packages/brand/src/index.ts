@@ -267,6 +267,14 @@ export const cameraChrome: CameraChromeColors = {
   onSolid: '#0B1220',
 };
 
+/** Type and fade on a member's still photo (the gym selfie card), in either scheme. */
+export const photoCardInk = {
+  text: '#F4F7FB',
+  subtext: 'rgba(244, 247, 251, 0.82)',
+  hairline: 'rgba(244, 247, 251, 0.24)',
+  fade: '#0B1220',
+} as const;
+
 export const cameraChromePalettes: Record<ColorScheme, CameraChromeColors> = {
   dark: cameraChrome,
   light: cameraChrome,
