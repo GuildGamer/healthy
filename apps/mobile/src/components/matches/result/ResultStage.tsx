@@ -20,14 +20,7 @@ import { topAccoladeByUser } from '../accolades';
 import type { GroupTone } from '../group-tone';
 import { RESULT_COPY } from '../match-copy';
 import { BADGE_ROOM, badgeRest, BadgeReveal, type FlipFrom } from './BadgeReveal';
-import {
-  DOCK_BUTTON_SIZE,
-  MOVE_CURVE,
-  PODIUM_PLACES,
-  RESULT_GUTTER,
-  SCROLL_MS,
-  ZOOM_MS,
-} from './constants';
+import { DOCK_BUTTON_SIZE, MOVE_CURVE, PODIUM_PLACES, RESULT_GUTTER } from './constants';
 import { BADGE_LANDS_MS, podiumTimes, shakeOffset, SLAM_CONTACT_MS, track } from './landing-motion';
 import {
   badgeHeadline,
@@ -51,6 +44,7 @@ import {
 import { badgeShots, winShots } from './stage-shots';
 import { StageBlock } from './StageBlock';
 import { type RaysPose, ShockRing, StageRays, useStageClock } from './StageCues';
+import { type StageView, useStageView } from './useStageView';
 
 const RAYS_RADIUS = 330;
 /** A phone this tall gets the burst at full power. */
@@ -62,7 +56,7 @@ interface ResultStageProps {
   group: GroupTone;
   colors: StageColors;
   /** Which step the stage has moved to. */
-  view: 'podium' | 'place' | 'badge';
+  view: StageView;
   badges: readonly BadgePendingEvent[];
   isStill: boolean;
   /** Confetti belongs to the end of a contest; a week keeps the rest of it. */
@@ -72,7 +66,8 @@ interface ResultStageProps {
 /**
  * The podium, then the same blocks seen from where you stand. Nothing is
  * swapped out between the two: your block takes the middle, or fills the page
- * while your face comes round as the badge.
+ * while your face comes round as the badge. Going back runs the same move the
+ * other way.
  */
 export function ResultStage({
   board,
@@ -105,21 +100,24 @@ export function ResultStage({
   const you = scored.find((row) => row.isYou);
   const youWon = scored[0]?.isYou ?? false;
   const isLower = scored.findIndex((row) => row.isYou) >= PODIUM_PLACES;
-  const moveMs = view === 'place' && isLower ? SCROLL_MS : ZOOM_MS;
+  const { drawnView, moveMs, hasLeftPodium, isSettled } = useStageView({ view, isLower, isStill });
   const hasMoved = view !== 'podium';
-  const isBadge = view === 'badge';
+  const isBadge = drawnView === 'badge';
   const times = podiumTimes(scored.length);
   const move = useMove(hasMoved, moveMs, isStill);
   const entrance = useStageClock({
     isRunning: true,
     lengthMs: times.hit + WIN_BURST_MS,
     isStill,
-    isHurried: hasMoved,
+    isHurried: hasLeftPodium,
+    isSettled,
   });
   const sinceTap = useStageClock({
     isRunning: hasMoved,
     lengthMs: BADGE_LANDS_MS + WIN_BURST_MS,
     isStill,
+    isSettled,
+    rewindMs: moveMs,
   });
 
   const podium = podiumHeadline(board);
@@ -201,7 +199,7 @@ export function ResultStage({
         <Celebration
           clock={entrance}
           height={height}
-          isOn={hasConfetti && youWon && !hasMoved && !isStill}
+          isOn={hasConfetti && youWon && !hasLeftPodium && !isStill}
           shots={() =>
             winShots({
               winner: winnerAt,
@@ -260,7 +258,7 @@ export function ResultStage({
               }}
               radius={RAYS_RADIUS}
             />
-            {isStill ? null : (
+            {isStill || !hasMoved ? null : (
               <ShockRing
                 centerX={badgeLandsAt.x}
                 centerY={badgeLandsAt.y}
@@ -271,7 +269,7 @@ export function ResultStage({
             <Celebration
               clock={sinceTap}
               height={height}
-              isOn={!isStill}
+              isOn={!isStill && hasMoved && !isSettled}
               shots={() => badgeShots(badgeLandsAt)}
               startMs={BADGE_LANDS_MS}
             >
@@ -280,6 +278,8 @@ export function ResultStage({
                 centerY={badgeAt.y}
                 events={badges}
                 from={flipFrom(people, metrics, { ...badgeAt, standing: you })}
+                isLeaving={!hasMoved}
+                isSettled={isSettled}
                 isStill={isStill}
                 scale={scale}
                 sinceTap={sinceTap}
@@ -428,18 +428,14 @@ function flipFrom(
 }
 
 function useMove(hasMoved: boolean, durationMs: number, isStill: boolean): SharedValue<number> {
-  const move = useSharedValue(0);
+  const target = hasMoved ? 1 : 0;
+  const move = useSharedValue(target);
 
   useEffect(() => {
-    if (!hasMoved) {
-      move.value = 0;
-      return;
-    }
-
     move.value = isStill
-      ? 1
-      : withTiming(1, { duration: durationMs, easing: Easing.bezier(...MOVE_CURVE) });
-  }, [durationMs, hasMoved, isStill, move]);
+      ? target
+      : withTiming(target, { duration: durationMs, easing: Easing.bezier(...MOVE_CURVE) });
+  }, [durationMs, isStill, move, target]);
 
   return move;
 }
@@ -553,7 +549,7 @@ function PageFill({
   );
 }
 
-/** The podium's own headline goes as soon as the stage moves. */
+/** The podium's own headline goes as soon as the stage moves, and is back as soon as it returns. */
 function Leaving({
   children,
   hasLeft,
@@ -563,13 +559,12 @@ function Leaving({
   hasLeft: boolean;
   isStill: boolean;
 }) {
-  const shown = useSharedValue(1);
+  const target = hasLeft ? 0 : 1;
+  const shown = useSharedValue(target);
 
   useEffect(() => {
-    if (hasLeft) {
-      shown.value = withTiming(0, { duration: isStill ? 0 : duration.bump });
-    }
-  }, [hasLeft, isStill, shown]);
+    shown.value = withTiming(target, { duration: isStill ? 0 : duration.bump });
+  }, [isStill, shown, target]);
 
   const style = useAnimatedStyle(() => ({ opacity: shown.value }));
 

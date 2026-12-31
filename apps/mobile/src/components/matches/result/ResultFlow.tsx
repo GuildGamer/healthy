@@ -1,10 +1,9 @@
 import type { MatchBoard } from '@product/client';
-import type { BadgePendingEvent } from '@product/contract';
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DeckButton, DeckSheetMessage } from '@/components/deck';
-import { apiClient } from '@/lib/api';
 import { playMilestoneHaptic } from '@/lib/haptics';
 import { playSound } from '@/lib/sound';
 import { useReduceMotion } from '@/lib/use-reduce-motion';
@@ -16,15 +15,24 @@ import { RunItBackSheet } from '../RunItBackSheet';
 import { useRunItBack } from '../useRunItBack';
 import { resultShareCards } from '../share-cards/result-share-cards';
 import { ResultSharePicker } from '../share-cards/ResultSharePicker';
-import { BADGE_LANDS_MS, podiumTimes } from './landing-motion';
+import {
+  DOCK_BUTTON_SIZE,
+  DOCK_MIN_FOOT,
+  NAV_HEIGHT,
+  NAV_TOP_GAP,
+  NAV_TOUCH_ROOM,
+} from './constants';
+import { podiumTimes } from './landing-motion';
 import { NobodyScored } from './NobodyScored';
-import { finishers, type ResultStep, resultSteps } from './result-plan';
+import { finishers, type ResultStep } from './result-plan';
+import type { ResultTapDirection } from './result-taps';
 import { ResultBoard } from './ResultBoard';
 import { ResultDock, ResultIconButton } from './ResultDock';
 import { ResultNav } from './ResultNav';
 import { ResultStage } from './ResultStage';
+import { ResultTapZone } from './ResultTapZone';
 import { stageColorsFor } from './stage-colors';
-import { useContestBadges } from './useContestBadges';
+import { useResultSteps } from './useResultSteps';
 
 const NEXT_LABEL: Partial<Record<ResultStep, string>> = {
   place: RESULT_COPY.seeHowYouDid,
@@ -41,17 +49,14 @@ export function ResultFlow({ board, onClose }: { board: MatchBoard; onClose: () 
   const isStill = useReduceMotion();
   const rerun = useRunItBack(board);
   const week = isWeekBoard(board) ? board.weekInfo.week : null;
-  const [index, setIndex] = useState(0);
-  const freshBadges = useContestBadges(board.id, index === 0 && week === null);
-  const [heldBadges, setHeldBadges] = useState<readonly BadgePendingEvent[]>([]);
+  const { step, next, index, total, badges, advance, goBack } = useResultSteps({
+    board,
+    canEarnBadges: week === null,
+    isStill,
+  });
   const [isRerunOpen, setIsRerunOpen] = useState(false);
   const [isSharing, setIsSharing] = useState(false);
 
-  // What you are handed is settled by the first tap; a late answer changes nothing on screen.
-  const badges = index === 0 ? freshBadges : heldBadges;
-  const steps = resultSteps(board, badges.length > 0);
-  const step = steps[index] ?? 'podium';
-  const next = steps[index + 1];
   const group = groupToneFor(theme, board);
   const stage = stageColorsFor(theme, group);
   const isOnTone = step === 'place' || step === 'badge';
@@ -60,48 +65,58 @@ export function ResultFlow({ board, onClose }: { board: MatchBoard; onClose: () 
   const cards = resultShareCards(board, badges);
   useWinMoment(scored[0]?.isYou ?? false, podiumTimes(scored.length).hit, isStill);
 
-  function advance() {
-    if (index === 0) {
-      setHeldBadges(freshBadges);
+  function takeTap(direction: ResultTapDirection) {
+    if (isSharing || isRerunOpen) {
+      return;
     }
-    if (next === 'badge') {
-      setTimeout(() => void playMilestoneHaptic(), isStill ? 0 : BADGE_LANDS_MS);
-      // Seen here, so it is not handed over a second time on the way out.
-      void apiClient.badges
-        .markSeen({ eventIds: badges.map((event) => event.id) })
-        .catch(() => undefined);
+
+    if (direction === 'back') {
+      goBack();
+      return;
     }
-    setIndex(index + 1);
+
+    advance();
   }
 
   return (
-    <View style={styles.screen} testID="match-result-screen">
-      {step === 'nobody' ? (
-        <NobodyScored board={board} />
-      ) : step === 'board' ? (
+    <GestureHandlerRootView style={styles.screen} testID="match-result-screen">
+      {step === 'board' ? (
         <ResultBoard
           board={board}
           isCrewSaved={rerun.isCrewSaved}
           onSaveCrew={() => rerun.saveCrew()}
+          onTap={takeTap}
         />
       ) : (
-        <ResultStage
-          badges={badges}
-          board={board}
-          colors={stage}
-          group={group}
-          hasConfetti={week === null}
-          isStill={isStill}
-          view={step}
-        />
+        <ResultTapZone
+          bottomInset={Math.max(insets.bottom, DOCK_MIN_FOOT) + DOCK_BUTTON_SIZE}
+          onTap={takeTap}
+          style={styles.page}
+          testID="match-result-tap"
+          topInset={insets.top + NAV_TOP_GAP + NAV_HEIGHT + NAV_TOUCH_ROOM}
+        >
+          {step === 'nobody' ? (
+            <NobodyScored board={board} />
+          ) : (
+            <ResultStage
+              badges={badges}
+              board={board}
+              colors={stage}
+              group={group}
+              hasConfetti={week === null}
+              isStill={isStill}
+              view={step}
+            />
+          )}
+        </ResultTapZone>
       )}
-      <View style={[styles.nav, { top: insets.top + 8 }]}>
+      <View style={[styles.nav, { top: insets.top + NAV_TOP_GAP }]}>
         <ResultNav
           activeColor={colors.text}
           idleColor={isOnTone ? stage.idle : colors.border}
           onClose={onClose}
           step={index + 1}
-          total={steps.length}
+          total={total}
         />
       </View>
       <ResultDock
@@ -166,7 +181,7 @@ export function ResultFlow({ board, onClose }: { board: MatchBoard; onClose: () 
       {isSharing ? (
         <ResultSharePicker board={board} cards={cards} onClose={() => setIsSharing(false)} />
       ) : null}
-    </View>
+    </GestureHandlerRootView>
   );
 }
 
@@ -197,6 +212,9 @@ const createStyles = (theme: Theme) =>
       flex: 1,
       overflow: 'hidden',
       backgroundColor: theme.colors.background,
+    },
+    page: {
+      flex: 1,
     },
     nav: {
       position: 'absolute',

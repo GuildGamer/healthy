@@ -13,15 +13,21 @@ import { followPose, slamPose } from './landing-motion';
 /** A moment on one of the stage's clocks. */
 export type StageCue = { clock: SharedValue<number>; at: number };
 
+/** Rewinding starts this far past the end of the move, where everything has landed. */
+const REWIND_LEAD_MS = 660;
+
 /**
  * Milliseconds since `isRunning` turned true, up to `lengthMs`. Everything on
- * the stage is drawn from a clock, so the parts can never drift apart.
+ * the stage is drawn from a clock, so the parts can never drift apart. Turned
+ * off, it runs back to 0, ready to play again.
  */
 export function useStageClock({
   isRunning,
   lengthMs,
   isStill,
   isHurried = false,
+  isSettled = false,
+  rewindMs = 0,
 }: {
   isRunning: boolean;
   lengthMs: number;
@@ -29,11 +35,22 @@ export function useStageClock({
   isStill: boolean;
   /** An early tap: catch up at once. */
   isHurried?: boolean;
+  /** Opened after the fact: starts at the end. */
+  isSettled?: boolean;
+  /** How long it takes to run back. */
+  rewindMs?: number;
 }): SharedValue<number> {
-  const clock = useSharedValue(isStill && isRunning ? lengthMs : 0);
+  const clock = useSharedValue((isStill || isSettled) && isRunning ? lengthMs : 0);
 
   useEffect(() => {
+    if (!isRunning && isStill) {
+      clock.value = 0;
+      return;
+    }
+
     if (!isRunning) {
+      clock.value = Math.min(clock.value, rewindMs + REWIND_LEAD_MS);
+      clock.value = withTiming(0, { duration: rewindMs, easing: Easing.linear });
       return;
     }
 
@@ -43,7 +60,7 @@ export function useStageClock({
           duration: isHurried ? 180 : lengthMs,
           easing: Easing.linear,
         });
-  }, [clock, isHurried, isRunning, isStill, lengthMs]);
+  }, [clock, isHurried, isRunning, isStill, lengthMs, rewindMs]);
 
   return clock;
 }
