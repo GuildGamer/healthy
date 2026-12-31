@@ -317,6 +317,11 @@ noise.
    All in), your block fills the page and the badge lands on it instead.
 3. **The final board**, then Run it back.
 
+The main button goes on. So does a tap on the right two thirds of the page, as
+in Stories; the left third goes back, running the same move the other way. On
+the final board only the heading and the empty page below take these taps, so a
+row still opens that person's sets.
+
 Everything lands on the beat. Each block shoots up and stops short, and the
 person on it is thrown up and lands back down. The winner is held back a beat
 and hits last: the stage jolts, the others bounce, the headline slams in. Their

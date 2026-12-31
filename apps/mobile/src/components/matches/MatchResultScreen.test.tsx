@@ -1,11 +1,14 @@
 import type { MatchHonor } from '@product/client';
 import { badgeDefinitionById } from '@product/contract';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import * as Sharing from 'expo-sharing';
-import { Share } from 'react-native';
+import { Dimensions, Share } from 'react-native';
+import { State } from 'react-native-gesture-handler';
+import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
 import { captureRef } from 'react-native-view-shot';
 import { apiClient } from '@/lib/api';
 import { markMatchResultSeen } from '@/lib/seen-match-results';
+import { RESULT_COPY } from './match-copy';
 import { MatchResultScreen } from './MatchResultScreen';
 import { liveBoard, renderWithClient, standing } from './testing/match-fixtures';
 
@@ -37,6 +40,7 @@ const mockedApi = apiClient as unknown as Record<
 > & { badges: Record<'pending' | 'markSeen', jest.Mock> };
 
 const DAY_MS = 86_400_000;
+const SCREEN_WIDTH = Dimensions.get('window').width;
 
 function wonBoard() {
   const startsAt = new Date(Date.now() - 8 * DAY_MS);
@@ -100,6 +104,30 @@ const hidden = { includeHiddenElements: true };
 
 async function tapNext(label: string) {
   fireEvent.press(await screen.findByRole('button', { name: label }));
+}
+
+const LEFT = 40;
+/** Past the left third, so the middle of the screen goes on too. */
+const RIGHT = SCREEN_WIDTH / 2;
+
+type TapZone =
+  'match-result-tap' | 'match-result-board-heading-tap' | 'match-result-board-foot-tap';
+
+async function tapAt(absoluteX: number, zone: TapZone = 'match-result-tap') {
+  await act(async () => {
+    fireGestureHandler(getByGestureTestId(zone), [
+      { state: State.BEGAN, absoluteX },
+      { state: State.ACTIVE, absoluteX },
+      { state: State.END, absoluteX },
+    ]);
+  });
+}
+
+function expectStep(step: number, total: number) {
+  expect(screen.getByTestId('match-result-progress')).toHaveProp(
+    'accessibilityLabel',
+    RESULT_COPY.step(step, total),
+  );
 }
 
 describe('MatchResultScreen', () => {
@@ -300,5 +328,121 @@ describe('MatchResultScreen', () => {
       }),
     );
     await view.cleanup();
+  });
+
+  describe('tapping the sides', () => {
+    it('goes on with the right and back with the left, and stops at both ends', async () => {
+      mockedApi.getMatch.mockResolvedValue(lostBoard());
+      const view = renderWithClient(<MatchResultScreen matchId="m1" />);
+      await screen.findByTestId('match-result-headline');
+
+      await tapAt(LEFT);
+      expectStep(1, 3);
+
+      await tapAt(RIGHT);
+      expectStep(2, 3);
+      expect(screen.getByLabelText('9 off the top.')).toBeOnTheScreen();
+
+      await tapAt(RIGHT);
+      expectStep(3, 3);
+      expect(screen.getByText('Final board')).toBeOnTheScreen();
+
+      await tapAt(RIGHT, 'match-result-board-heading-tap');
+      await tapAt(RIGHT, 'match-result-board-foot-tap');
+      expectStep(3, 3);
+
+      await tapAt(LEFT, 'match-result-board-heading-tap');
+      expectStep(2, 3);
+      expect(screen.getByLabelText('9 off the top.')).toBeOnTheScreen();
+
+      await tapAt(LEFT);
+      expectStep(1, 3);
+      expect(screen.getByTestId('match-result-headline')).toHaveTextContent('Ada took it.');
+      expect(screen.queryByLabelText('9 off the top.')).toBeNull();
+
+      await tapNext('See how you did');
+      await tapNext('See everyone');
+      expectStep(3, 3);
+      await tapAt(LEFT, 'match-result-board-foot-tap');
+      expectStep(2, 3);
+      await view.cleanup();
+    });
+
+    it('keeps the badge you were handed when you go back, and marks it seen once', async () => {
+      mockedApi.getMatch.mockResolvedValue(wonBoard());
+      mockedApi.badges.pending.mockResolvedValue({ events: [championEvent()] });
+      const view = renderWithClient(<MatchResultScreen matchId="m1" />);
+      await screen.findByRole('button', { name: 'See what you won' });
+
+      await tapAt(RIGHT);
+      expect(screen.getByText('You earned a badge')).toBeOnTheScreen();
+      expect(mockedApi.badges.markSeen).toHaveBeenCalledWith({ eventIds: ['event-1'] });
+
+      mockedApi.badges.pending.mockResolvedValue({ events: [] });
+      await tapAt(LEFT);
+      expect(screen.queryByText('You earned a badge')).toBeNull();
+      expect(screen.queryByTestId('match-result-confetti', hidden)).toBeNull();
+      // The badge turns back into your face, then leaves the stage.
+      await waitFor(
+        () => expect(screen.queryByTestId('match-result-badge-champion', hidden)).toBeNull(),
+        { timeout: 3000 },
+      );
+
+      await tapAt(RIGHT);
+      expect(screen.getByText('You earned a badge')).toBeOnTheScreen();
+      expect(mockedApi.badges.markSeen).toHaveBeenCalledTimes(1);
+      expect(mockedApi.badges.pending).toHaveBeenCalledTimes(1);
+      await view.cleanup();
+    });
+
+    it('waits while the share picker is open, and close still leaves', async () => {
+      mockedApi.getMatch.mockResolvedValue(wonBoard());
+      const view = renderWithClient(<MatchResultScreen matchId="m1" />);
+      await screen.findByTestId('match-result-headline');
+
+      await tapAt(RIGHT);
+      fireEvent.press(screen.getByTestId('match-result-share'));
+      expect(screen.getByTestId('match-result-share-picker')).toBeOnTheScreen();
+      await tapAt(RIGHT);
+      await tapAt(LEFT);
+      fireEvent.press(screen.getByTestId('match-result-share-close'));
+      expectStep(2, 3);
+
+      await tapAt(LEFT);
+      expectStep(1, 3);
+      fireEvent.press(screen.getByTestId('match-result-close'));
+      await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/matches/m1'));
+      await view.cleanup();
+    });
+
+    it('waits while Run it back is open', async () => {
+      mockedApi.getMatch.mockResolvedValue(wonBoard());
+      const view = renderWithClient(<MatchResultScreen matchId="m1" />);
+      await screen.findByTestId('match-result-headline');
+
+      await tapAt(RIGHT);
+      await tapAt(RIGHT);
+      fireEvent.press(screen.getByTestId('match-run-it-back'));
+      expect(await screen.findByText('Same again?')).toBeOnTheScreen();
+      await tapAt(LEFT, 'match-result-board-heading-tap');
+      expect(screen.getByText('Final board', hidden)).toBeOnTheScreen();
+      await view.cleanup();
+    });
+
+    it('leaves a standing to open its own page', async () => {
+      mockedApi.getMatch.mockResolvedValue(lostBoard());
+      const view = renderWithClient(<MatchResultScreen matchId="m1" />);
+      await screen.findByTestId('match-result-headline');
+
+      await tapAt(RIGHT);
+      await tapAt(RIGHT);
+      fireEvent.press(screen.getByTestId('match-standing-tunde'));
+      expect(mockPush).toHaveBeenCalledWith({
+        pathname: '/matches/[matchId]/member/[userId]',
+        params: { matchId: 'm1', userId: 'tunde' },
+      });
+      expectStep(3, 3);
+      await view.cleanup();
+    });
   });
 });

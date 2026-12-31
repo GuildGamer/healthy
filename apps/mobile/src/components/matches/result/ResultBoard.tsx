@@ -10,41 +10,55 @@ import { GroupStandings } from '../GroupStandings';
 import { RESULT_COPY, WEEK_COPY } from '../match-copy';
 import { finalLineByUser } from '../week-podiums';
 import { isWeekBoard } from '../week-round';
-import { DOCK_BUTTON_SIZE, NAV_HEIGHT, RESULT_GUTTER } from './constants';
+import {
+  DOCK_BUTTON_SIZE,
+  DOCK_MIN_FOOT,
+  NAV_HEIGHT,
+  NAV_TOP_GAP,
+  RESULT_GUTTER,
+} from './constants';
 import { resultEyebrow } from './result-lines';
+import type { ResultTapDirection } from './result-taps';
+import { ResultTapZone } from './ResultTapZone';
 import { groupTitle } from '../group-today';
 
 interface ResultBoardProps {
   board: MatchBoard;
   isCrewSaved: boolean;
   onSaveCrew: () => void;
+  onTap: (direction: ResultTapDirection) => void;
 }
 
-/** Where everyone finished, each bar measured against the winner. */
-export function ResultBoard({ board, isCrewSaved, onSaveCrew }: ResultBoardProps) {
+/**
+ * Where everyone finished, each bar measured against the winner. Only the
+ * heading and the empty page below take step taps; rows keep their own press.
+ */
+export function ResultBoard({ board, isCrewSaved, onSaveCrew, onTap }: ResultBoardProps) {
   const styles = useThemedStyles(createStyles);
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const week = isWeekBoard(board) ? board.weekInfo : null;
   const [previewUri, setPreviewUri] = useState<string | null>(null);
-  const footRoom = Math.max(insets.bottom, 16) + DOCK_BUTTON_SIZE + 12;
+  const footRoom = Math.max(insets.bottom, DOCK_MIN_FOOT) + DOCK_BUTTON_SIZE + 12;
 
   return (
     <View style={[styles.page, { paddingBottom: footRoom }]} testID="match-result-board">
       <ScrollView
         contentContainerStyle={[
           styles.content,
-          { paddingTop: insets.top + 8 + NAV_HEIGHT + spacing.md },
+          { paddingTop: insets.top + NAV_TOP_GAP + NAV_HEIGHT + spacing.md },
         ]}
       >
-        <Text accessibilityRole="header" style={styles.title}>
-          {week ? WEEK_COPY.week(week.week) : RESULT_COPY.finalBoard}
-        </Text>
-        <Text numberOfLines={1} style={styles.meta}>
-          {week
-            ? `${groupTitle(board.standings, board)} · ${WEEK_COPY.weeksLeft(week.weekCount - week.week)}`
-            : resultEyebrow(board)}
-        </Text>
+        <ResultTapZone onTap={onTap} testID="match-result-board-heading-tap">
+          <Text accessibilityRole="header" style={styles.title}>
+            {week ? WEEK_COPY.week(week.week) : RESULT_COPY.finalBoard}
+          </Text>
+          <Text numberOfLines={1} style={styles.meta}>
+            {week
+              ? `${groupTitle(board.standings, board)} · ${WEEK_COPY.weeksLeft(week.weekCount - week.week)}`
+              : resultEyebrow(board)}
+          </Text>
+        </ResultTapZone>
         <View style={styles.list}>
           <GroupStandings
             accolades={finalLineByUser(board)}
@@ -83,6 +97,11 @@ export function ResultBoard({ board, isCrewSaved, onSaveCrew }: ResultBoardProps
             </Text>
           </Pressable>
         ) : null}
+        <ResultTapZone
+          onTap={onTap}
+          style={styles.emptyPage}
+          testID="match-result-board-foot-tap"
+        />
       </ScrollView>
       {previewUri ? (
         <ProfilePhotoPreviewModal
@@ -102,6 +121,7 @@ const createStyles = (theme: Theme) =>
       backgroundColor: theme.colors.background,
     },
     content: {
+      flexGrow: 1,
       paddingHorizontal: RESULT_GUTTER,
       paddingBottom: spacing.lg,
     },
@@ -134,6 +154,9 @@ const createStyles = (theme: Theme) =>
       color: theme.colors.muted,
       fontSize: fontSize.row,
       fontWeight: fontWeight.semibold,
+    },
+    emptyPage: {
+      flex: 1,
     },
     pressed: {
       opacity: 0.7,

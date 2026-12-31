@@ -3,13 +3,13 @@ import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Glyph, type GlyphName } from '@/components/icons';
-import { DOCK_BUTTON_SIZE, RESULT_GUTTER } from './constants';
+import { DOCK_BUTTON_SIZE, DOCK_MIN_FOOT, RESULT_GUTTER } from './constants';
 
 /** One main button; anything beside it is a quiet icon. */
 export function ResultDock({ notice, children }: { notice?: ReactNode; children: ReactNode }) {
   const insets = useSafeAreaInsets();
   return (
-    <View style={[styles.dock, { paddingBottom: Math.max(insets.bottom, 16) }]}>
+    <View style={[styles.dock, { paddingBottom: Math.max(insets.bottom, DOCK_MIN_FOOT) }]}>
       {notice}
       <View style={styles.row}>{children}</View>
     </View>

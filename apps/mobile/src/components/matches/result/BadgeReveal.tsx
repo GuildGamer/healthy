@@ -1,6 +1,6 @@
 import type { MatchStanding } from '@product/client';
 import type { BadgePendingEvent } from '@product/contract';
-import { popSpring } from '@product/brand';
+import { duration, popSpring } from '@product/brand';
 import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, {
@@ -10,6 +10,7 @@ import Animated, {
   useSharedValue,
   withDelay,
   withSpring,
+  withTiming,
 } from 'react-native-reanimated';
 import { Badge } from '@/components/badges/Badge';
 import { visualOf, type BadgeLevel } from '@/components/badges/types';
@@ -60,6 +61,10 @@ interface BadgeRevealProps {
   sinceTap: SharedValue<number>;
   from: FlipFrom;
   isStill: boolean;
+  /** Already landed when the stage opened. */
+  isSettled: boolean;
+  /** On the way back to the podium. */
+  isLeaving: boolean;
 }
 
 /** Your face flips up off the block and comes round as the badge. A second swings out from behind. */
@@ -71,6 +76,8 @@ export function BadgeReveal({
   sinceTap,
   from,
   isStill,
+  isSettled,
+  isLeaving,
 }: BadgeRevealProps) {
   const [first, second] = events;
   if (!first) {
@@ -87,6 +94,8 @@ export function BadgeReveal({
           centerX={centerX}
           centerY={centerY}
           event={second}
+          isLeaving={isLeaving}
+          isSettled={isSettled}
           isStill={isStill}
           scale={scale}
         />
@@ -192,18 +201,28 @@ function SecondBadge({
   centerY,
   scale,
   isStill,
+  isSettled,
+  isLeaving,
 }: {
   event: BadgePendingEvent;
   centerX: number;
   centerY: number;
   scale: number;
   isStill: boolean;
+  isSettled: boolean;
+  isLeaving: boolean;
 }) {
-  const pop = useSharedValue(isStill ? 1 : 0);
+  const isThere = isStill || isSettled;
+  const pop = useSharedValue(isThere ? 1 : 0);
 
   useEffect(() => {
-    pop.value = isStill ? 1 : withDelay(BADGE_LANDS_MS + SECOND_DELAY_MS, withSpring(1, popSpring));
-  }, [isStill, pop]);
+    if (isLeaving) {
+      pop.value = withTiming(0, { duration: duration.bump });
+      return;
+    }
+
+    pop.value = isThere ? 1 : withDelay(BADGE_LANDS_MS + SECOND_DELAY_MS, withSpring(1, popSpring));
+  }, [isLeaving, isThere, pop]);
 
   const style = useAnimatedStyle(() => ({
     opacity: interpolate(pop.value, [0, 0.35], [0, 1], 'clamp'),
