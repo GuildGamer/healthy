@@ -36,10 +36,9 @@ Read `docs/design-direction.md` first. In short:
 
 ## Share cards
 
-A finish or a finished day shares as a ticket, stickers or a front page
+A finish, a finished day, one activity's total or a recap shares as a ticket, stickers or a front page
 (`challenges/activity-cards/`, see `docs/design/share/SharePoster.md`). Every
-other share uses the **activity deck poster** (`SharePosterCard`,
-`PlaceShareCard`, period comps): activity or streak fill, soft
+other share uses the **activity deck poster** (`PlaceShareCard`): activity or streak fill, soft
 radius, numeral, hairline brand. No mint band.
 
 At most one hero numeral, and only when the number is real. An invite can be

@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import type { ShareCorners } from '@/components/challenges/GymPhotoShareCard';
-import { SHARE_POSTER_RADIUS } from '@/components/challenges/SharePosterCard';
+import { SHARE_POSTER_RADIUS } from '@/components/challenges/share-poster-size';
 import { SharePosterText } from '@/components/challenges/SharePosterText';
 import { BeatsetWordmark } from '@/components/icons';
 import { displayFontFamily } from '@/lib/fonts';

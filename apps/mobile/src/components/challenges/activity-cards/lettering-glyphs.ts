@@ -209,5 +209,6 @@ export const LETTERING_GLYPHS: Readonly<Record<string, { advance: number; d: str
   ':': { advance: 333, d: 'M61 -328V-528H273V-328ZM61 0V-199H273V0Z' },
   ',': { advance: 333, d: 'M168 183H60L142 0H61V-199H273V-11Z' },
   '-': { advance: 333, d: 'M39 -196V-354H294V-196Z' },
+  '–': { advance: 500, d: 'M0 -196V-334H500V-196Z' },
   ' ': { advance: 333, d: '' },
 };

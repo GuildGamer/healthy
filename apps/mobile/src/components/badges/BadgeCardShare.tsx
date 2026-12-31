@@ -2,7 +2,7 @@ import { useId } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { ClipPath, Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import type { ShareCorners } from '@/components/challenges/GymPhotoShareCard';
-import { SHARE_POSTER_RADIUS } from '@/components/challenges/SharePosterCard';
+import { SHARE_POSTER_RADIUS } from '@/components/challenges/share-poster-size';
 import { SharePosterText } from '@/components/challenges/SharePosterText';
 import { BeatsetWordmark } from '@/components/icons';
 import { fontWeight } from '@product/brand';

@@ -4,7 +4,7 @@ import Svg, { Circle, G, Path, Polygon, Rect } from 'react-native-svg';
 import { displayFontFamily } from '@/lib/fonts';
 import { fitRouteToViewBox, type ShareRoutePoint } from '@/lib/share-route-path';
 import { ACTIVITY_CARD_COPY } from './card-copy';
-import { CARD_CREAM, CARD_INK, type CardColour } from './card-colors';
+import { CARD_CREAM, CARD_INK, CARD_SHADOW_OPACITY, type CardColour } from './card-colors';
 import type { ActivityCardContent } from './card-content';
 import {
   type ActivityCardSize,
@@ -14,17 +14,23 @@ import {
   CardWordmark,
   wordmarkWidth,
 } from './CardSurface';
+import { CardTags } from './CardTags';
 import { DayCards } from './DayCards';
 import { canLetter, FIGURE_HEIGHT, fitLettering } from './lettering-layout';
 import { Lettering } from './Lettering';
 
 const CENTRE = CARD_WIDTH / 2;
 const EDGE = { number: 26, label: 32 };
-/** Every number is centred here, so a small one still fills the same spot. */
-const NUMBER_MIDDLE = 176;
+/**
+ * Every number is centred on `middle`, so a small one still fills the same spot.
+ * A total's burst carries its dates, so there the number sits lower and smaller,
+ * out from under it.
+ */
+const FINISH = { size: 236, width: 312, middle: 176, burst: { x: 234, y: 10 } };
+const TOTAL = { size: 206, width: 274, middle: 184, burst: { x: 240, y: 4 } };
 const TRACKING = -0.04;
-const SHADOW_OPACITY = 0.26;
 const BURST = 116;
+const BURST_TEXT = 84;
 const MAP = { x: 196, y: 336, width: 144, height: 104 };
 const MAP_PADDING = 24;
 const ROUTE_RED = '#E4422F';
@@ -52,7 +58,8 @@ export function StickerCard({
   testID?: string;
 }) {
   const s = size.width / CARD_WIDTH;
-  const numberSize = fitLettering(content.value, 236, 312, TRACKING);
+  const place = content.tags ? TOTAL : FINISH;
+  const numberSize = fitLettering(content.value, place.size, place.width, TRACKING);
   const labelY = 284 + numberSize * 0.115;
   const labelSize = fitLettering(content.whatShort, 68, 292, TRACKING);
   const isLettered = !content.isWord && canLetter(content.whatShort);
@@ -71,7 +78,7 @@ export function StickerCard({
           size={numberSize}
           text={shownValue}
           tilt={-7}
-          y={NUMBER_MIDDLE + (numberSize * FIGURE_HEIGHT) / 2}
+          y={place.middle + (numberSize * FIGURE_HEIGHT) / 2}
         />
         {isLettered ? (
           <WordSticker
@@ -85,7 +92,7 @@ export function StickerCard({
         ) : null}
         <Shadowed
           shape={<Polygon fill={CARD_INK} points={BURST_POINTS} />}
-          transform={`translate(234 10) rotate(13 ${BURST / 2} ${BURST / 2})`}
+          transform={`translate(${place.burst.x} ${place.burst.y}) rotate(13 ${BURST / 2} ${BURST / 2})`}
         >
           <Polygon
             fill={colour.burst}
@@ -99,7 +106,7 @@ export function StickerCard({
               anchor="middle"
               fill={CARD_INK}
               key={line}
-              size={21}
+              size={fitLettering(line, 21, BURST_TEXT)}
               text={line}
               x={BURST / 2}
               y={55 + index * 22}
@@ -118,6 +125,7 @@ export function StickerCard({
             y={388}
           />
         ) : null}
+        {content.tags ? <CardTags tags={content.tags} /> : null}
         {content.oldBest ? <OldBest value={content.oldBest} /> : null}
         {routePoints && routePoints.length > 1 ? <RouteMap points={routePoints} /> : null}
       </Svg>
@@ -159,7 +167,7 @@ function Shadowed({
 }) {
   return (
     <>
-      <G opacity={SHADOW_OPACITY} transform={`translate(0 6) ${transform}`}>
+      <G opacity={CARD_SHADOW_OPACITY} transform={`translate(0 6) ${transform}`}>
         {shape}
       </G>
       <G transform={transform}>{children}</G>

@@ -6,7 +6,7 @@ import {
   SHARE_POSTER_PADDING,
   SHARE_POSTER_RADIUS,
   SHARE_POSTER_WIDTH,
-} from './SharePosterCard';
+} from './share-poster-size';
 
 const gymPoster = {
   kind: 'gym' as const,
@@ -21,14 +21,16 @@ function revealPreviewPhoto() {
 }
 
 function typeLayerStyle() {
-  const typeLayer = screen.getByTestId('gym-photo-share-card').children.find(
-    (child: unknown): child is { props: { style?: unknown; pointerEvents?: string } } =>
-      typeof child !== 'string' &&
-      child != null &&
-      typeof child === 'object' &&
-      'props' in child &&
-      (child as { props: { pointerEvents?: string } }).props.pointerEvents === 'none',
-  );
+  const typeLayer = screen
+    .getByTestId('gym-photo-share-card')
+    .children.find(
+      (child: unknown): child is { props: { style?: unknown; pointerEvents?: string } } =>
+        typeof child !== 'string' &&
+        child != null &&
+        typeof child === 'object' &&
+        'props' in child &&
+        (child as { props: { pointerEvents?: string } }).props.pointerEvents === 'none',
+    );
   return StyleSheet.flatten(typeLayer?.props.style);
 }
 
@@ -79,12 +81,7 @@ describe('GymPhotoShareCard', () => {
 
   it('scales type and padding with the slot but never the corner radius', () => {
     render(
-      <GymPhotoShareCard
-        height={450}
-        photoUri="file://gym.jpg"
-        poster={gymPoster}
-        width={360}
-      />,
+      <GymPhotoShareCard height={450} photoUri="file://gym.jpg" poster={gymPoster} width={360} />,
     );
     revealPreviewPhoto();
 
@@ -106,25 +103,21 @@ describe('GymPhotoShareCard', () => {
     expect(screen.queryByText('08:00')).toBeNull();
     fireEvent(image, 'load');
     expect(screen.queryByTestId('gym-photo-share-loading')).toBeNull();
-    expect(StyleSheet.flatten(screen.getByTestId('gym-photo-share-image').props.style).opacity).toBe(
-      1,
-    );
+    expect(
+      StyleSheet.flatten(screen.getByTestId('gym-photo-share-image').props.style).opacity,
+    ).toBe(1);
     expect(screen.getByText('08:00')).toBeOnTheScreen();
   });
 
   it('never shows the loader on the capture twin', () => {
-    render(
-      <GymPhotoShareCard corners="square" photoUri="file://gym.jpg" poster={gymPoster} />,
-    );
+    render(<GymPhotoShareCard corners="square" photoUri="file://gym.jpg" poster={gymPoster} />);
 
     expect(screen.queryByTestId('gym-photo-share-loading')).toBeNull();
     expect(screen.getByText('08:00')).toBeOnTheScreen();
   });
 
   it('paints the capture twin immediately so exports are not blank', () => {
-    render(
-      <GymPhotoShareCard corners="square" photoUri="file://gym.jpg" poster={gymPoster} />,
-    );
+    render(<GymPhotoShareCard corners="square" photoUri="file://gym.jpg" poster={gymPoster} />);
 
     expect(screen.getByText('08:00')).toBeOnTheScreen();
     expect(screen.queryByTestId('gym-photo-share-image')).toBeNull();
@@ -139,28 +132,24 @@ describe('GymPhotoShareCard', () => {
   });
 
   it('fades the capture twin immediately so exports match the preview', () => {
-    render(
-      <GymPhotoShareCard corners="square" photoUri="file://gym.jpg" poster={gymPoster} />,
-    );
+    render(<GymPhotoShareCard corners="square" photoUri="file://gym.jpg" poster={gymPoster} />);
 
     expect(screen.getByTestId('photo-fade')).toBeOnTheScreen();
   });
 
   it('uses square corners for the capture twin', () => {
-    render(
-      <GymPhotoShareCard corners="square" photoUri="file://gym.jpg" poster={gymPoster} />,
-    );
+    render(<GymPhotoShareCard corners="square" photoUri="file://gym.jpg" poster={gymPoster} />);
 
-    expect(StyleSheet.flatten(screen.getByTestId('gym-photo-share-card').props.style).borderRadius).toBe(
-      0,
-    );
+    expect(
+      StyleSheet.flatten(screen.getByTestId('gym-photo-share-card').props.style).borderRadius,
+    ).toBe(0);
   });
 
   it('keeps the soft radius on the preview', () => {
     render(<GymPhotoShareCard photoUri="file://gym.jpg" poster={gymPoster} />);
 
-    expect(StyleSheet.flatten(screen.getByTestId('gym-photo-share-card').props.style).borderRadius).toBe(
-      SHARE_POSTER_RADIUS,
-    );
+    expect(
+      StyleSheet.flatten(screen.getByTestId('gym-photo-share-card').props.style).borderRadius,
+    ).toBe(SHARE_POSTER_RADIUS);
   });
 });

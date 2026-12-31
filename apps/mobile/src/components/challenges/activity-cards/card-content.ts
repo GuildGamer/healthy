@@ -5,7 +5,11 @@ import type { SharePoster } from '../types/share-poster';
 import { ACTIVITY_CARD_COPY, FRONT_PAGE_LINES, type FrontPageBeat } from './card-copy';
 
 /** What kind of finish a card is about. It only decides the opening colours. */
-export type ActivityCardMoment = 'reps' | 'plank' | 'walk' | 'gym' | 'newBest' | 'day' | 'other';
+export type ActivityCardMoment =
+  'reps' | 'plank' | 'walk' | 'gym' | 'newBest' | 'day' | 'recap' | 'other';
+
+/** "Best day 80", or "1.2k push-ups" in that activity's colour. */
+export type ActivityCardTag = { text: string; kind?: DeckCardKind };
 
 /** Everything the three cards say, worked out once so they never disagree. */
 export type ActivityCardContent = {
@@ -27,18 +31,25 @@ export type ActivityCardContent = {
   burst: readonly [string, string];
   /** The activities of the cards behind a finished day, drawn as little cards. */
   dayCards?: readonly DeckCardKind[];
+  /**
+   * A total over a week, a month or longer: up to two small facts for the
+   * stickers. Set, even when empty, it also keeps the burst clear of the
+   * number, because there the burst says which days the total covers.
+   */
+  tags?: readonly ActivityCardTag[];
 };
 
 const COUNTED_SUFFIX = /, counted by camera$/u;
 const SECONDS_PER_MINUTE = 60;
 
-function holdTime(seconds: number): string {
+/** "1:20" for eighty seconds. */
+export function holdTime(seconds: number): string {
   const rest = String(seconds % SECONDS_PER_MINUTE).padStart(2, '0');
   return `${Math.floor(seconds / SECONDS_PER_MINUTE)}:${rest}`;
 }
 
 /** "22 push-ups" but "1 push-up", "1 minute walked". */
-function unitFor(value: string, unit: string): string {
+export function unitFor(value: string, unit: string): string {
   return value === '1' ? unit.replace(/s(?=$|\s)/u, '') : unit;
 }
 

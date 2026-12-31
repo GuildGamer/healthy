@@ -179,10 +179,9 @@ Share pictures are not one canvas. They follow the job:
 
 **A single finish has its own three cards** (ticket, stickers, front page), with
 their own colours. See `docs/design/share/SharePoster.md`; the numeral, brand
-row and run line below are not theirs. A finished day uses the same three.
-Group result, metric period totals, and week/month/year recaps read as the
-**deck card** you played (`SharePosterCard`, `PlaceShareCard`, and the Figma
-comps):
+row and run line below are not theirs. A finished day, one activity's total and
+a week, month or year recap use the same three. Group results read as the
+**deck card** you played (`PlaceShareCard` and the Figma comps):
 
 - Filled with the activity's deep colour from `deckCardPalettes` (group results use
   the contest tone). Plain posters follow the
@@ -202,7 +201,7 @@ comps):
 - **"N days running" is the activity's run**, ending on that finish — never the
   account-wide streak. Hidden until day two. Absent on group and practice sets
   (no single challenge to count) and on weekly finishes. Day cards show
-  the account streak. Metric cards keep "N days on" for
+  the account streak. Metric cards say the best day instead of "N days on" for
   that metric.
 - **A finished group** has a card for your place (`PlaceShareCard`: you on your
   block, whoever finished right around you beside it) and one for each accolade
@@ -406,7 +405,7 @@ send it. No orphan card preview without a way to send it.
 
 | Role | Control | When |
 |---|---|---|
-| Primary (poster + colour) | Colour carousel, then solid **Share** → sheet | Day, metric, period, history/set poster pages |
+| Primary (three cards) | Swipe or tap a name, pick a colour, then solid **Share** → sheet | Day, metric, period, history/set pages (`SetSharePager`) |
 | Primary (set with clip) | Colour on card page; solid **Share** opens the sheet for the page in front | Video ↔ card pager (finish and `/challenge/share`) |
 | Primary (gym selfie) | Background swatches (selfie first, then colours); solid **Share** | Single card, no pager (finish and `/challenge/share`) |
 | Group result | Share icon beside the main button, opens the sheet | Your step and the final board |
@@ -419,7 +418,7 @@ send it. No orphan card preview without a way to send it.
 
 Rules:
 
-- Poster share pages with a colour carousel use **Share → sheet**, not an
+- Share pages with a colour row use **Share → sheet**, not an
   inline destination row under the swatches.
 - Solid full-width Share on Home day-done / stats / report is the **entry** to
   the share page; on the share page itself it opens the destination sheet.
@@ -428,7 +427,7 @@ Rules:
 - Every destination sends the artifact on screen (`video`, `image`, or
   `link`). Colour swatches recolour a poster and belong to the card page. In-
   app previews are **rounded**; exported PNGs are **square** via
-  `ShareCapture`.
+  the capture twin in `SetSharePager`.
 - Any set share with a clip uses the video ↔ card pager (finish and history
   share). Finish adds optional board switch and X. No audience toggle, Save to
   Photos, Discard, Send clip, duplicate code, or Not now on that foot.

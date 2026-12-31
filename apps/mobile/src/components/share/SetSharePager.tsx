@@ -23,7 +23,7 @@ import {
 } from '@/components/challenges/activity-cards';
 import { SHARE_COPY } from '@/components/challenges/constants/doing-copy';
 import { GymPhotoShareCard } from '@/components/challenges/GymPhotoShareCard';
-import { SHARE_POSTER_HEIGHT, SHARE_POSTER_WIDTH } from '@/components/challenges/SharePosterCard';
+import { SHARE_POSTER_HEIGHT, SHARE_POSTER_WIDTH } from '@/components/challenges/share-poster-size';
 import { posterHeroNumber } from '@/components/challenges/success-poster-hero';
 import type { SharePoster } from '@/components/challenges/types/share-poster';
 import { DeckButton } from '@/components/deck';

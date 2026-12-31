@@ -15,7 +15,7 @@ import {
   type ReportPeriod,
 } from './period-report-route';
 import { ProgressFactRow } from './ProgressFactRow';
-import { periodReportFacts, periodReportPoster } from './period-posters';
+import { periodReportFacts } from './period-totals';
 
 const PERIODS: { id: ReportPeriod; label: string }[] = [
   { id: 'week', label: 'Week' },
@@ -38,7 +38,6 @@ export function PeriodReportScreen() {
   });
 
   const report = reportQuery.data;
-  const poster = report ? periodReportPoster(report) : null;
   const facts = report ? periodReportFacts(report) : [];
 
   return (
@@ -56,7 +55,7 @@ export function PeriodReportScreen() {
       />
       {reportQuery.isPending && !report ? (
         <ScreenLoader />
-      ) : report && poster ? (
+      ) : report ? (
         <>
           <View style={styles.hero}>
             <Text style={[styles.periodLabel, { color: colors.muted }]}>{report.periodLabel}</Text>
