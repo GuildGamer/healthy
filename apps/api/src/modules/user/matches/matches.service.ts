@@ -1909,7 +1909,7 @@ export class MatchesService {
       participants: this.standingParticipants(match),
       events,
       attempts: this.honorAttemptsFor(match),
-      history: await this.loadTargetHistory(match),
+      history: await this.loadTargetHistory(match, viewerId),
       acceptedAtByUser: this.acceptedAtByUser(match),
       viewerId,
       now: new Date(),
@@ -1917,10 +1917,7 @@ export class MatchesService {
   }
 
   /** Each week's top three, once the whole contest is over. */
-  private async weekPodiumsFor(
-    match: LoadedMatch,
-    events: StandingEvent[],
-  ): Promise<MatchWeekPodiums | null> {
+  private weekPodiumsFor(match: LoadedMatch, events: StandingEvent[]): MatchWeekPodiums | null {
     const rules = scoringRulesFor(match);
     if (match.status !== 'completed' || weekCountFor({ ...match, rules }) === null) {
       return null;
@@ -1933,22 +1930,23 @@ export class MatchesService {
       timeZone: this.contestTimeZone(match),
       participants: this.standingParticipants(match),
       events,
-      history: await this.loadTargetHistory(match),
     });
   }
 
   /**
-   * The contest's own activity in the weeks before it began, which is what a
-   * member's first number is worked out from. Only measured work, only this
-   * activity, and only people who accepted. The totals stay on the server: the
-   * group sees points, and each member sees their own number.
+   * The viewer's own activity in the weeks before the contest began, which is
+   * what their first number is worked out from. Only measured work and only
+   * this activity. Nobody else's history is read.
    */
-  private async loadTargetHistory(match: LoadedMatch): Promise<StandingEvent[]> {
+  private async loadTargetHistory(
+    match: LoadedMatch,
+    viewerId: string,
+  ): Promise<StandingEvent[]> {
     const since = new Date(match.startsAt.getTime() - (TARGET_HISTORY_DAYS + 1) * DAY_MS);
     const isWalk = match.metric === 'walk';
     const logs = await this.prisma.deviceActivityLog.findMany({
       where: {
-        userId: { in: this.acceptedUserIds(match) },
+        userId: viewerId,
         metric: DEVICE_METRIC_BY_MATCH_METRIC[match.metric],
         source: { in: isWalk ? TRACKED_WALK_SOURCES : ['in_app_pose'] },
         OR: [
@@ -2005,17 +2003,16 @@ export class MatchesService {
   private async buildBoard(match: LoadedMatch, viewerId: string): Promise<MatchBoard> {
     const scored = await this.scoreMatch(match);
     const todayKey = this.todayKeyFor(match);
-    const [reactions, cheersToYouToday, pinnedLevels, weekly, weekPodiums] = await Promise.all([
+    const [reactions, cheersToYouToday, pinnedLevels, weekly] = await Promise.all([
       this.matchReactions.sentBy(match.id, viewerId, todayKey),
       this.matchReactions.receivedBy(match.id, viewerId, todayKey),
       this.pinnedBadgeLevels(match),
       this.weeklyFor(match, viewerId, scored.events),
-      this.weekPodiumsFor(match, scored.events),
     ]);
     return {
       ...this.boardFrom(match, viewerId, scored, reactions, cheersToYouToday, pinnedLevels),
       weekly,
-      weekPodiums,
+      weekPodiums: this.weekPodiumsFor(match, scored.events),
     };
   }
 

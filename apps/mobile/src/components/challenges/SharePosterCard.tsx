@@ -1,6 +1,5 @@
 import { compactValue } from '@/lib/compact-count';
 import { fontSize, fontWeight, spacing } from '@product/brand';
-import { type ReactNode, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { ShareBrandLockup } from '@/components/share/ShareBrandLockup';
 import { useTheme } from '@/theme';
@@ -18,7 +17,7 @@ export const SHARE_POSTER_RADIUS = 26;
 export const SHARE_POSTER_PADDING = 34;
 
 /**
- * The card progress and whole-day shares send. A single finish has its own cards
+ * The card progress shares send. A finish and a finished day have their own cards
  * (`activity-cards`). Capture twins keep the design size.
  */
 export function SharePosterCard({
@@ -28,7 +27,6 @@ export function SharePosterCard({
   corners = 'round',
   width = SHARE_POSTER_WIDTH,
   height = SHARE_POSTER_HEIGHT,
-  scene,
   testID = 'share-poster-image',
 }: {
   poster: SharePoster;
@@ -40,11 +38,6 @@ export function SharePosterCard({
   corners?: ShareCorners;
   width?: number;
   height?: number;
-  /**
-   * A scene between the top row and the numeral (the day's fan of cards). It is
-   * given the measured space; the numeral drops to its compact size.
-   */
-  scene?: (size: { width: number; height: number }) => ReactNode;
   testID?: string;
 }) {
   const { deckCards } = useTheme();
@@ -56,7 +49,7 @@ export function SharePosterCard({
     : deckCards;
   const layoutScale = width / SHARE_POSTER_WIDTH;
   const value = compactValue(poster.value);
-  const baseValue = posterValueMetrics(value, Boolean(scene));
+  const baseValue = posterValueMetrics(value);
   const valueMetrics = {
     fontSize: baseValue.fontSize * layoutScale,
     letterSpacing: baseValue.letterSpacing * layoutScale,
@@ -71,7 +64,6 @@ export function SharePosterCard({
   const radius = corners === 'round' ? SHARE_POSTER_RADIUS : 0;
   const pad = SHARE_POSTER_PADDING * layoutScale;
   const brandHeight = Math.round(40 * layoutScale);
-  const [sceneSize, setSceneSize] = useState<{ width: number; height: number } | null>(null);
 
   return (
     <View
@@ -88,20 +80,7 @@ export function SharePosterCard({
           <SharePosterText style={labelStyle}>{poster.label}</SharePosterText>
           <SharePosterText style={labelStyle}>{corner}</SharePosterText>
         </View>
-        {scene ? (
-          <View
-            onLayout={(event) => {
-              const { width: w, height: h } = event.nativeEvent.layout;
-              setSceneSize({ width: w, height: h });
-            }}
-            style={[styles.scene, { marginTop: 10 * layoutScale, marginBottom: 6 * layoutScale }]}
-          >
-            {sceneSize ? scene(sceneSize) : null}
-          </View>
-        ) : null}
-        <SharePosterText
-          style={[styles.posterValue, { color: ink.text }, valueMetrics]}
-        >
+        <SharePosterText style={[styles.posterValue, { color: ink.text }, valueMetrics]}>
           {value}
         </SharePosterText>
         <SharePosterText
@@ -158,10 +137,6 @@ export function SharePosterCard({
 }
 
 const styles = StyleSheet.create({
-  scene: {
-    flex: 1,
-    minHeight: 0,
-  },
   /**
    * Outer shell keeps type outside a hard clip so emoji paint on iOS. Round
    * preview still gets a soft silhouette via fill radius + shell radius.

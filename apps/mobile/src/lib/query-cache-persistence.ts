@@ -1,6 +1,9 @@
 import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister';
 import { hashKey, type Query, type QueryKey } from '@tanstack/react-query';
-import type { PersistedClient, PersistQueryClientOptions } from '@tanstack/react-query-persist-client';
+import type {
+  PersistedClient,
+  PersistQueryClientOptions,
+} from '@tanstack/react-query-persist-client';
 import { File, Paths } from 'expo-file-system';
 import {
   HOME_BOOTSTRAP_QUERY_KEY,
@@ -9,7 +12,7 @@ import {
 } from '@/lib/home-bootstrap';
 
 /** Bump when a persisted query's shape changes so old blobs are dropped. */
-const QUERY_CACHE_VERSION = '1';
+const QUERY_CACHE_VERSION = '2';
 const QUERY_CACHE_STORAGE_KEY = 'beatset-query-cache';
 const QUERY_CACHE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 

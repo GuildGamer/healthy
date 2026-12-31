@@ -10,7 +10,7 @@ Every exported image is one idea said loudly: one or two flat colours, one hero 
 | **A finish: stickers** (`StickerCard`) | The number and the unit as die-cut stickers with a thick cream edge, a burst and the wordmark plate. A walk adds a small map; a new best adds the old number struck out. Two matched colours at a time. | the number, the unit, "Beat that" / "New best" |
 | **A finish: front page** (`FrontPageCard`) | Newsprint, the wordmark as masthead, one block of colour with the number in it. | the unit, then one dare: "Told you so.", "Floor is fine.", "31 is old news." |
 | **Progress** (`SharePosterCard`) | Metric and period reports: the numeral and its facts on a deck colour. | unit line and facts |
-| **Day done** (`DayShareCard`) | The four cards you played, fanned out in their tone colours with white edges, each with a done tick, and the goat in his **victory jump** in front of them: fists punched up, knees tucked. No shadow: nothing is below him but the air in front of the cards. | **"Cleared the deck."** · "4 of 4 played · 12 days running" |
+| **Day done** (`dayCardContent`) | The same ticket, stickers and front page as a finish, for the whole day. The streak is the number; before there is one, how many you finished. The day's cards sit on the ticket and the stickers as little cards in their activity colours, four at most, the front one ticked. Never points. | "weeks running" · "2 of 2 done, Thursday" · "Day cleared." |
 | **Your place** (`PlaceShareCard`) | The ending's own scene: **you in the middle on your block**, the person ahead taller on your left, the one behind lower on your right. A winner has second and third instead. Dark page, your block in the bright tone. | the ending's headline ("24 off the top.", "Won it by 12.") and your score. It names you and nobody else; others show as a photo or initials. |
 | **Accolade** (`AccoladeShareCard`) | The title in Archivo Black, and your block carrying the proof ("40 in 31 seconds"). Comeback King climbs from a small block to a big one. **No badge art.** The colours are turned over: bright page, dark block, so it never reads as the place card. A dark ring keeps your face apart from the page. | "Comeback King", "Set beast" |
 | **Your weeks** (`WeekPodiumShareCard`) | At the end of a contest played in weeks: every week in a row, a block where you made the podium (first is tallest), a dashed space where you did not, your face on the best one. The accolade card's colours. One card however many weeks. A long contest draws four weeks: your best, and their neighbours. | "Won week 2.", "3rd in week 4.", "Three podiums." |
@@ -19,7 +19,7 @@ Every exported image is one idea said loudly: one or two flat colours, one hero 
 | **Badge unlock** (`BadgeUnlockShare`) | Full-bleed group colour, 18 flat rays, four white sparkles, and the badge as a tilted die-cut sticker. Gold level turns the whole image gold. Tall 9:16 for Instagram and Status; chat 4:5 everywhere else. | badge name in Archivo Black, then the unlock or share line, then the wordmark |
 | **Badge card** (`BadgeCardShare`) | Night page, a tilted collectible card with a metal frame, the group's panel and bands, the sticker badge, and three stats at most. Same two sizes as the unlock. | the share line, then `Best` / `Won`, `Earned`, `Owner`, then **"Think you can beat that?"** |
 
-**Picking one after a set** (`SetSharePager`)
+**Picking one after a set, or a finished day** (`SetSharePager`)
 
 - Heading, one card in front with the next one showing at the side, the three names, six colours, Share, Not now. Nothing else.
 - The ticket always leads the cards. A clip or a gym selfie comes before it, because you just made it.
@@ -39,6 +39,6 @@ Every exported image is one idea said loudly: one or two flat colours, one hero 
 - **Stickers on a card carry words, not the goat** (New PB, 1st, a streak count), because the goat is already in the scene. The honor card is the exception: there the sticker *is* the scene, so its goat is the only one.
 - The goat stays whole inside the image (it is exported). He may bleed off the bottom edge on the invite only. Poses: flex (Proud), victory jump (Joy), thumbs-up (Cool), from Assets › Mascot. Never use a workout frame (jumping jacks) as a celebration: it reads as exercise.
 - Words follow the Voice: specific, a wink, no em dashes. "N days running" only from day two.
-- Code: `challenges/activity-cards/`, `SharePosterCard`, `DayShareCard`, `PlaceShareCard`, `AccoladeShareCard`, `GymPhotoShareCard` (to be rebuilt to this; see Decisions and follow-ups).
+- Code: `challenges/activity-cards/`, `SharePosterCard`, `PlaceShareCard`, `AccoladeShareCard`, `GymPhotoShareCard` (to be rebuilt to this; see Decisions and follow-ups).
 
 **Building previews:** prefix every class (`sp-…`). The design system page puts theme classes such as `day` on the page, so a bare `.day` rule matches everything.

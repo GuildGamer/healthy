@@ -20,7 +20,9 @@ const clip = { playUri: 'file:///clip.mp4', shareUri: 'file:///clip.mp4' };
 /** One card and the gap after it. */
 const STEP = Math.min((Dimensions.get('window').width * 276) / 390, 420) + 14;
 
-function renderPager(extras: Partial<Parameters<typeof SetSharePager>[0]> = {}) {
+type PagerProps = Extract<Parameters<typeof SetSharePager>[0], { poster: SharePoster }>;
+
+function renderPager(extras: Partial<PagerProps> = {}) {
   return render(
     <SetSharePager
       caption="caption"

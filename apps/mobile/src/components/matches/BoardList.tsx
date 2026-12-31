@@ -10,7 +10,7 @@ import { BoardFace, type BoardFaceHandlers, reactAccessibility } from './BoardFa
 import type { GroupRules } from './group-rule-copy';
 import { displayNameFor } from './group-today';
 import { BOARD_COPY, GROUPS_COPY } from './match-copy';
-import { formatScore } from './match-metric';
+import { formatBoardScore } from './match-metric';
 
 const FACE_SIZE = 38;
 
@@ -66,7 +66,9 @@ function todayLine(row: MatchStanding, isOpen: boolean): string | null {
 
 /** No score is a dash, not a zero. */
 function scoreText(rules: GroupRules, score: number): string {
-  return score > 0 ? formatScore(rules, score).value : GROUPS_COPY.noPlace;
+  return score > 0
+    ? formatBoardScore(rules.scoringMode, rules.metric, score).value
+    : GROUPS_COPY.noPlace;
 }
 
 function BoardListRow({

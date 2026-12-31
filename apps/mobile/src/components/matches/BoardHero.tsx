@@ -12,7 +12,7 @@ import { groupRuleTitle } from './group-rule-copy';
 import { groupToneFor } from './group-tone';
 import { groupBest, groupTitle } from './group-today';
 import { BOARD_COPY, WEEK_COPY } from './match-copy';
-import { formatScore } from './match-metric';
+import { formatBoardScore } from './match-metric';
 import { isWeekBoard } from './week-round';
 
 const STATUS_CORNER = { completed: 'Ended', cancelled: 'Cancelled' } as const;
@@ -34,7 +34,7 @@ function BoardScoreMeasure({ match, toneColor }: { match: MatchBoard; toneColor?
     );
   }
 
-  const formatted = formatScore(match, best.score);
+  const formatted = formatBoardScore(match.scoringMode, match.metric, best.score);
   const unit = match.dayStrip ? dayStripUnit(match.dayStrip) : formatted.unit;
 
   return (

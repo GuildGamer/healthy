@@ -5,8 +5,8 @@ import {
   afterSetLine,
   closedWeekBoard,
   dockLine,
-  homeLine,
   liveWeekBoard,
+  overallLine,
   weekListItem,
   type WeekBoard,
 } from './week-round';
@@ -28,19 +28,18 @@ const weekly = {
   weekCount: 4,
   endsAt: '2026-12-22T00:00:00.000Z',
   yourTarget: 30,
-  yourStretch: 38,
   yourToday: 22,
   standings: [
-    { userId: 'You', rank: 1, points: 3 },
-    { userId: 'Star', rank: 2, points: 2 },
-    { userId: 'Ada', rank: 3, points: 0 },
+    { userId: 'You', rank: 1, score: 96 },
+    { userId: 'Star', rank: 2, score: 88 },
+    { userId: 'Ada', rank: 3, score: 0 },
   ],
   lastWeek: {
     week: 2,
     standings: [
-      { userId: 'Ada', rank: 1, points: 11 },
-      { userId: 'You', rank: 2, points: 10 },
-      { userId: 'Star', rank: 3, points: 8 },
+      { userId: 'Ada', rank: 1, score: 214 },
+      { userId: 'You', rank: 2, score: 196 },
+      { userId: 'Star', rank: 3, score: 157 },
     ],
     honors: [
       {
@@ -80,11 +79,11 @@ const match: MatchBoard = {
 const closed = () => closedWeekBoard(match) as WeekBoard;
 
 describe('the live week', () => {
-  it('ranks by this week’s points and leaves the contest’s totals alone', () => {
+  it('ranks by what was done this week and leaves the contest’s totals alone', () => {
     const board = liveWeekBoard(match);
     expect(board?.standings.map((row) => [row.userId, row.score, row.rank])).toEqual([
-      ['You', 3, 1],
-      ['Star', 2, 2],
+      ['You', 96, 1],
+      ['Star', 88, 2],
       ['Ada', 0, 3],
     ]);
     expect(board?.endsAt).toBe(weekly.endsAt);
@@ -105,7 +104,25 @@ describe('the live week', () => {
       lastMove: null,
       roster: match.standings,
     };
-    expect(weekListItem(item).standings?.[0]).toMatchObject({ userId: 'You', score: 3 });
+    expect(weekListItem(item).standings?.[0]).toMatchObject({ userId: 'You', score: 96 });
+  });
+});
+
+describe('where a week leaves you overall', () => {
+  const item: MatchListItem = {
+    ...match,
+    title: 'x',
+    yourRank: 3,
+    lastMove: null,
+    roster: match.standings,
+  };
+
+  it('keeps the contest’s own place beside the week', () => {
+    expect(overallLine(item)).toBe('3rd overall · 900 push-ups');
+  });
+
+  it('has nothing to add without weeks', () => {
+    expect(overallLine({ ...item, weekly: null })).toBeNull();
   });
 });
 
@@ -113,40 +130,40 @@ describe('your number', () => {
   const at = (yourToday: number) => ({ ...weekly, yourToday });
 
   it('says what today still asks of you', () => {
-    expect(dockLine('pushups', at(22))).toBe('8 more push-ups for today’s point');
-    expect(homeLine('pushups', at(22))).toBe('8 push-ups from today’s point.');
-    expect(afterSetLine('pushups', at(22))).toBe('8 more for today’s point.');
-    expect(afterSetLine('pushups', at(31))).toBe('Point in. 7 more for two.');
-    expect(afterSetLine('pushups', at(400))).toBe('Both points in for today.');
+    expect(dockLine('pushups', at(22))).toBe('8 more push-ups to hit your number today');
+    expect(afterSetLine('pushups', at(22))).toBe('8 more to hit your number.');
+    expect(dockLine('pushups', at(400))).toBe('You hit your number today');
+    expect(afterSetLine('pushups', at(400))).toBe('You hit your number today.');
   });
 
   it('counts reps still waiting to sync', () => {
-    expect(dockLine('pushups', at(22), 9)).toBe('Point in. 7 more for two.');
+    expect(dockLine('pushups', at(22), 8)).toBe('You hit your number today');
   });
 
   it('reads holds as time and one rep as one', () => {
-    expect(dockLine('plank', at(10))).toBe('0:20 more for today’s point');
-    expect(dockLine('pushups', at(29))).toBe('1 more push-up for today’s point');
+    expect(dockLine('plank', at(10))).toBe('0:20 more to hit your number today');
+    expect(dockLine('pushups', at(29))).toBe('1 more push-up to hit your number today');
   });
 
-  it('asks a newcomer for a first set, then stops at one point', () => {
-    const fresh = { ...weekly, yourTarget: null, yourStretch: null };
-    expect(dockLine('pushups', { ...fresh, yourToday: 0 })).toBe(
-      'Your first set gets today’s point',
-    );
-    expect(afterSetLine('pushups', { ...fresh, yourToday: 5 })).toBe('Point in for today.');
+  it('says nothing before there is a number', () => {
+    const fresh = { ...weekly, yourTarget: null };
+    expect(dockLine('pushups', fresh)).toBeNull();
+    expect(afterSetLine('pushups', fresh)).toBeNull();
   });
 });
 
 describe('the week’s summary', () => {
   it('uses the ending’s words for a week', () => {
     expect(resultEyebrow(closed())).toBe('Office push-ups · Week 2 of 4');
-    expect(podiumHeadline(closed())).toEqual({ title: 'Ada took\nweek 2.', detail: 'By 1 point.' });
-    expect(placeHeadline(closed())).toEqual({
-      title: '1 point\noff.',
-      detail: '10 points this week',
+    expect(podiumHeadline(closed())).toEqual({
+      title: 'Ada took\nweek 2.',
+      detail: 'By 18 push-ups.',
     });
-    expect(podiumScore(closed(), 11)).toBe('11 points');
+    expect(placeHeadline(closed())).toEqual({
+      title: '18 off\nthe top.',
+      detail: '196 push-ups this week',
+    });
+    expect(podiumScore(closed(), 214)).toBe('214 push-ups');
     expect(closed().weekInfo.nextTarget).toBe('30');
   });
 
@@ -158,8 +175,8 @@ describe('the week’s summary', () => {
         lastWeek: {
           ...weekly.lastWeek,
           standings: [
-            { userId: 'You', rank: 1, points: 11 },
-            { userId: 'Ada', rank: 2, points: 10 },
+            { userId: 'You', rank: 1, score: 214 },
+            { userId: 'Ada', rank: 2, score: 196 },
           ],
         },
       },
@@ -167,7 +184,7 @@ describe('the week’s summary', () => {
     expect(podiumHeadline(won).title).toBe('You took\nweek 2.');
     expect(placeHeadline(won)).toEqual({
       title: 'You took\nweek 2.',
-      detail: '11 points out of 14',
+      detail: '214 push-ups in 7 days',
     });
     expect(resultShareCards(won, []).at(-1)?.caption).toBe(
       'I won week 2 of a 30-day push-up group on Beatset.',

@@ -75,6 +75,7 @@ const OPENS_ON: Record<ActivityCardMoment, Record<ActivityCardKind, number>> = {
   walk: { ticket: 2, stickers: 2, frontPage: 2 },
   newBest: { ticket: 5, stickers: 3, frontPage: 3 },
   gym: { ticket: 1, stickers: 4, frontPage: 4 },
+  day: { ticket: 4, stickers: 5, frontPage: 5 },
   other: { ticket: 4, stickers: 1, frontPage: 5 },
 };
 

@@ -1,7 +1,8 @@
-import type { MatchBoard } from '@product/client';
+import type { MatchBoard, MatchMetric } from '@product/client';
 import { ordinal } from '@/components/home/today-labels';
 import { topAccoladeByUser } from './accolades';
 import { WEEK_COPY } from './match-copy';
+import { amountText } from './match-metric';
 
 type WeekPodiums = NonNullable<MatchBoard['weekPodiums']>;
 export type WeekPlace = WeekPodiums['places'][number];
@@ -40,12 +41,15 @@ export function weekPlaceTitle({ rank, week }: Pick<WeekPlace, 'rank' | 'week'>)
   return rank === 1 ? WEEK_COPY.won(week) : WEEK_COPY.placeIn(ordinal(rank), week);
 }
 
-/** The line under a bar: the best week, then the next one or the points it took. */
-export function weekPodiumLine({ best, places }: WeekPodium): { title: string; proof: string } {
+/** The line under a bar: the best week, then the next one or what it took. */
+export function weekPodiumLine(
+  { best, places }: WeekPodium,
+  metric: MatchMetric,
+): { title: string; proof: string } {
   const [, next] = places;
   return {
     title: weekPlaceTitle(best),
-    proof: next ? weekPlaceTitle(next) : WEEK_COPY.points(best.points),
+    proof: next ? weekPlaceTitle(next) : amountText(metric, best.score),
   };
 }
 
@@ -54,7 +58,7 @@ export function finalLineByUser(
   board: Pick<MatchBoard, 'weekPodiums' | 'honors' | 'metric' | 'scoringMode'>,
 ): ReadonlyMap<string, { title: string; proof: string }> {
   const weeks = [...weekPodiumByUser(board)].map(
-    ([userId, podium]) => [userId, weekPodiumLine(podium)] as const,
+    ([userId, podium]) => [userId, weekPodiumLine(podium, board.metric)] as const,
   );
   return new Map([...topAccoladeByUser(board), ...weeks]);
 }

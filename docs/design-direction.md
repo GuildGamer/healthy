@@ -179,12 +179,13 @@ Share pictures are not one canvas. They follow the job:
 
 **A single finish has its own three cards** (ticket, stickers, front page), with
 their own colours. See `docs/design/share/SharePoster.md`; the numeral, brand
-row and run line below are not theirs. Day done, group result, metric period
-totals, and week/month/year recaps read as the **deck card** you played
-(`SharePosterCard`, `DayShareCard`, `PlaceShareCard`, and the Figma comps):
+row and run line below are not theirs. A finished day uses the same three.
+Group result, metric period totals, and week/month/year recaps read as the
+**deck card** you played (`SharePosterCard`, `PlaceShareCard`, and the Figma
+comps):
 
-- Filled with the activity's deep colour from `deckCardPalettes` (day done uses
-  streak; group results use the contest tone). Plain posters follow the
+- Filled with the activity's deep colour from `deckCardPalettes` (group results use
+  the contest tone). Plain posters follow the
   sender's mode.
 - **One shape, one size.** Every card is 4:5 (design size 300×375) with a 24pt
   side margin (`SHARE_PAGE_MARGIN`) on every share screen: clip finish, history
@@ -200,11 +201,9 @@ totals, and week/month/year recaps read as the **deck card** you played
   (Beatset lockup tinted to the card ink + a short meta line). No mint band.
 - **"N days running" is the activity's run**, ending on that finish — never the
   account-wide streak. Hidden until day two. Absent on group and practice sets
-  (no single challenge to count) and on weekly finishes. Day cards stay
-  general and may show the account streak. Metric cards keep "N days on" for
+  (no single challenge to count) and on weekly finishes. Day cards show
+  the account streak. Metric cards keep "N days on" for
   that metric.
-- `DayShareCard` is `SharePosterCard` filled with the streak colour, so day
-  shares cannot drift from the other posters.
 - **A finished group** has a card for your place (`PlaceShareCard`: you on your
   block, whoever finished right around you beside it) and one for each accolade
   you earned (`AccoladeShareCard`: the title in words, your block carrying the

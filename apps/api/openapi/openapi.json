@@ -8641,17 +8641,6 @@
                                     }
                                   ]
                                 },
-                                "yourStretch": {
-                                  "anyOf": [
-                                    {
-                                      "type": "integer",
-                                      "minimum": 0
-                                    },
-                                    {
-                                      "type": "null"
-                                    }
-                                  ]
-                                },
                                 "yourToday": {
                                   "type": "integer",
                                   "minimum": 0
@@ -8669,7 +8658,7 @@
                                         "type": "integer",
                                         "minimum": 0
                                       },
-                                      "points": {
+                                      "score": {
                                         "type": "integer",
                                         "minimum": 0
                                       }
@@ -8677,7 +8666,7 @@
                                     "required": [
                                       "userId",
                                       "rank",
-                                      "points"
+                                      "score"
                                     ]
                                   }
                                 },
@@ -8703,7 +8692,7 @@
                                                 "type": "integer",
                                                 "minimum": 0
                                               },
-                                              "points": {
+                                              "score": {
                                                 "type": "integer",
                                                 "minimum": 0
                                               }
@@ -8711,7 +8700,7 @@
                                             "required": [
                                               "userId",
                                               "rank",
-                                              "points"
+                                              "score"
                                             ]
                                           }
                                         },
@@ -8787,7 +8776,6 @@
                                 "weekCount",
                                 "endsAt",
                                 "yourTarget",
-                                "yourStretch",
                                 "yourToday",
                                 "standings",
                                 "lastWeek"
@@ -8820,7 +8808,7 @@
                                         "type": "integer",
                                         "minimum": 0
                                       },
-                                      "points": {
+                                      "score": {
                                         "type": "integer",
                                         "minimum": 0
                                       },
@@ -8832,7 +8820,7 @@
                                     "required": [
                                       "userId",
                                       "rank",
-                                      "points",
+                                      "score",
                                       "week"
                                     ]
                                   }
@@ -9218,17 +9206,6 @@
                                       }
                                     ]
                                   },
-                                  "yourStretch": {
-                                    "anyOf": [
-                                      {
-                                        "type": "integer",
-                                        "minimum": 0
-                                      },
-                                      {
-                                        "type": "null"
-                                      }
-                                    ]
-                                  },
                                   "yourToday": {
                                     "type": "integer",
                                     "minimum": 0
@@ -9246,7 +9223,7 @@
                                           "type": "integer",
                                           "minimum": 0
                                         },
-                                        "points": {
+                                        "score": {
                                           "type": "integer",
                                           "minimum": 0
                                         }
@@ -9254,7 +9231,7 @@
                                       "required": [
                                         "userId",
                                         "rank",
-                                        "points"
+                                        "score"
                                       ]
                                     }
                                   },
@@ -9280,7 +9257,7 @@
                                                   "type": "integer",
                                                   "minimum": 0
                                                 },
-                                                "points": {
+                                                "score": {
                                                   "type": "integer",
                                                   "minimum": 0
                                                 }
@@ -9288,7 +9265,7 @@
                                               "required": [
                                                 "userId",
                                                 "rank",
-                                                "points"
+                                                "score"
                                               ]
                                             }
                                           },
@@ -9364,7 +9341,6 @@
                                   "weekCount",
                                   "endsAt",
                                   "yourTarget",
-                                  "yourStretch",
                                   "yourToday",
                                   "standings",
                                   "lastWeek"
@@ -9784,17 +9760,6 @@
                                       }
                                     ]
                                   },
-                                  "yourStretch": {
-                                    "anyOf": [
-                                      {
-                                        "type": "integer",
-                                        "minimum": 0
-                                      },
-                                      {
-                                        "type": "null"
-                                      }
-                                    ]
-                                  },
                                   "yourToday": {
                                     "type": "integer",
                                     "minimum": 0
@@ -9812,7 +9777,7 @@
                                           "type": "integer",
                                           "minimum": 0
                                         },
-                                        "points": {
+                                        "score": {
                                           "type": "integer",
                                           "minimum": 0
                                         }
@@ -9820,7 +9785,7 @@
                                       "required": [
                                         "userId",
                                         "rank",
-                                        "points"
+                                        "score"
                                       ]
                                     }
                                   },
@@ -9846,7 +9811,7 @@
                                                   "type": "integer",
                                                   "minimum": 0
                                                 },
-                                                "points": {
+                                                "score": {
                                                   "type": "integer",
                                                   "minimum": 0
                                                 }
@@ -9854,7 +9819,7 @@
                                               "required": [
                                                 "userId",
                                                 "rank",
-                                                "points"
+                                                "score"
                                               ]
                                             }
                                           },
@@ -9930,7 +9895,6 @@
                                   "weekCount",
                                   "endsAt",
                                   "yourTarget",
-                                  "yourStretch",
                                   "yourToday",
                                   "standings",
                                   "lastWeek"
@@ -10373,17 +10337,6 @@
                                       }
                                     ]
                                   },
-                                  "yourStretch": {
-                                    "anyOf": [
-                                      {
-                                        "type": "integer",
-                                        "minimum": 0
-                                      },
-                                      {
-                                        "type": "null"
-                                      }
-                                    ]
-                                  },
                                   "yourToday": {
                                     "type": "integer",
                                     "minimum": 0
@@ -10401,7 +10354,7 @@
                                           "type": "integer",
                                           "minimum": 0
                                         },
-                                        "points": {
+                                        "score": {
                                           "type": "integer",
                                           "minimum": 0
                                         }
@@ -10409,7 +10362,7 @@
                                       "required": [
                                         "userId",
                                         "rank",
-                                        "points"
+                                        "score"
                                       ]
                                     }
                                   },
@@ -10435,7 +10388,7 @@
                                                   "type": "integer",
                                                   "minimum": 0
                                                 },
-                                                "points": {
+                                                "score": {
                                                   "type": "integer",
                                                   "minimum": 0
                                                 }
@@ -10443,7 +10396,7 @@
                                               "required": [
                                                 "userId",
                                                 "rank",
-                                                "points"
+                                                "score"
                                               ]
                                             }
                                           },
@@ -10519,7 +10472,6 @@
                                   "weekCount",
                                   "endsAt",
                                   "yourTarget",
-                                  "yourStretch",
                                   "yourToday",
                                   "standings",
                                   "lastWeek"
@@ -11364,17 +11316,6 @@
                                 }
                               ]
                             },
-                            "yourStretch": {
-                              "anyOf": [
-                                {
-                                  "type": "integer",
-                                  "minimum": 0
-                                },
-                                {
-                                  "type": "null"
-                                }
-                              ]
-                            },
                             "yourToday": {
                               "type": "integer",
                               "minimum": 0
@@ -11392,7 +11333,7 @@
                                     "type": "integer",
                                     "minimum": 0
                                   },
-                                  "points": {
+                                  "score": {
                                     "type": "integer",
                                     "minimum": 0
                                   }
@@ -11400,7 +11341,7 @@
                                 "required": [
                                   "userId",
                                   "rank",
-                                  "points"
+                                  "score"
                                 ]
                               }
                             },
@@ -11426,7 +11367,7 @@
                                             "type": "integer",
                                             "minimum": 0
                                           },
-                                          "points": {
+                                          "score": {
                                             "type": "integer",
                                             "minimum": 0
                                           }
@@ -11434,7 +11375,7 @@
                                         "required": [
                                           "userId",
                                           "rank",
-                                          "points"
+                                          "score"
                                         ]
                                       }
                                     },
@@ -11510,7 +11451,6 @@
                             "weekCount",
                             "endsAt",
                             "yourTarget",
-                            "yourStretch",
                             "yourToday",
                             "standings",
                             "lastWeek"
@@ -11543,7 +11483,7 @@
                                     "type": "integer",
                                     "minimum": 0
                                   },
-                                  "points": {
+                                  "score": {
                                     "type": "integer",
                                     "minimum": 0
                                   },
@@ -11555,7 +11495,7 @@
                                 "required": [
                                   "userId",
                                   "rank",
-                                  "points",
+                                  "score",
                                   "week"
                                 ]
                               }
@@ -11975,17 +11915,6 @@
                                 }
                               ]
                             },
-                            "yourStretch": {
-                              "anyOf": [
-                                {
-                                  "type": "integer",
-                                  "minimum": 0
-                                },
-                                {
-                                  "type": "null"
-                                }
-                              ]
-                            },
                             "yourToday": {
                               "type": "integer",
                               "minimum": 0
@@ -12003,7 +11932,7 @@
                                     "type": "integer",
                                     "minimum": 0
                                   },
-                                  "points": {
+                                  "score": {
                                     "type": "integer",
                                     "minimum": 0
                                   }
@@ -12011,7 +11940,7 @@
                                 "required": [
                                   "userId",
                                   "rank",
-                                  "points"
+                                  "score"
                                 ]
                               }
                             },
@@ -12037,7 +11966,7 @@
                                             "type": "integer",
                                             "minimum": 0
                                           },
-                                          "points": {
+                                          "score": {
                                             "type": "integer",
                                             "minimum": 0
                                           }
@@ -12045,7 +11974,7 @@
                                         "required": [
                                           "userId",
                                           "rank",
-                                          "points"
+                                          "score"
                                         ]
                                       }
                                     },
@@ -12121,7 +12050,6 @@
                             "weekCount",
                             "endsAt",
                             "yourTarget",
-                            "yourStretch",
                             "yourToday",
                             "standings",
                             "lastWeek"
@@ -12154,7 +12082,7 @@
                                     "type": "integer",
                                     "minimum": 0
                                   },
-                                  "points": {
+                                  "score": {
                                     "type": "integer",
                                     "minimum": 0
                                   },
@@ -12166,7 +12094,7 @@
                                 "required": [
                                   "userId",
                                   "rank",
-                                  "points",
+                                  "score",
                                   "week"
                                 ]
                               }
@@ -12625,17 +12553,6 @@
                                 }
                               ]
                             },
-                            "yourStretch": {
-                              "anyOf": [
-                                {
-                                  "type": "integer",
-                                  "minimum": 0
-                                },
-                                {
-                                  "type": "null"
-                                }
-                              ]
-                            },
                             "yourToday": {
                               "type": "integer",
                               "minimum": 0
@@ -12653,7 +12570,7 @@
                                     "type": "integer",
                                     "minimum": 0
                                   },
-                                  "points": {
+                                  "score": {
                                     "type": "integer",
                                     "minimum": 0
                                   }
@@ -12661,7 +12578,7 @@
                                 "required": [
                                   "userId",
                                   "rank",
-                                  "points"
+                                  "score"
                                 ]
                               }
                             },
@@ -12687,7 +12604,7 @@
                                             "type": "integer",
                                             "minimum": 0
                                           },
-                                          "points": {
+                                          "score": {
                                             "type": "integer",
                                             "minimum": 0
                                           }
@@ -12695,7 +12612,7 @@
                                         "required": [
                                           "userId",
                                           "rank",
-                                          "points"
+                                          "score"
                                         ]
                                       }
                                     },
@@ -12771,7 +12688,6 @@
                             "weekCount",
                             "endsAt",
                             "yourTarget",
-                            "yourStretch",
                             "yourToday",
                             "standings",
                             "lastWeek"
@@ -12804,7 +12720,7 @@
                                     "type": "integer",
                                     "minimum": 0
                                   },
-                                  "points": {
+                                  "score": {
                                     "type": "integer",
                                     "minimum": 0
                                   },
@@ -12816,7 +12732,7 @@
                                 "required": [
                                   "userId",
                                   "rank",
-                                  "points",
+                                  "score",
                                   "week"
                                 ]
                               }
@@ -13242,17 +13158,6 @@
                                 }
                               ]
                             },
-                            "yourStretch": {
-                              "anyOf": [
-                                {
-                                  "type": "integer",
-                                  "minimum": 0
-                                },
-                                {
-                                  "type": "null"
-                                }
-                              ]
-                            },
                             "yourToday": {
                               "type": "integer",
                               "minimum": 0
@@ -13270,7 +13175,7 @@
                                     "type": "integer",
                                     "minimum": 0
                                   },
-                                  "points": {
+                                  "score": {
                                     "type": "integer",
                                     "minimum": 0
                                   }
@@ -13278,7 +13183,7 @@
                                 "required": [
                                   "userId",
                                   "rank",
-                                  "points"
+                                  "score"
                                 ]
                               }
                             },
@@ -13304,7 +13209,7 @@
                                             "type": "integer",
                                             "minimum": 0
                                           },
-                                          "points": {
+                                          "score": {
                                             "type": "integer",
                                             "minimum": 0
                                           }
@@ -13312,7 +13217,7 @@
                                         "required": [
                                           "userId",
                                           "rank",
-                                          "points"
+                                          "score"
                                         ]
                                       }
                                     },
@@ -13388,7 +13293,6 @@
                             "weekCount",
                             "endsAt",
                             "yourTarget",
-                            "yourStretch",
                             "yourToday",
                             "standings",
                             "lastWeek"
@@ -13421,7 +13325,7 @@
                                     "type": "integer",
                                     "minimum": 0
                                   },
-                                  "points": {
+                                  "score": {
                                     "type": "integer",
                                     "minimum": 0
                                   },
@@ -13433,7 +13337,7 @@
                                 "required": [
                                   "userId",
                                   "rank",
-                                  "points",
+                                  "score",
                                   "week"
                                 ]
                               }
@@ -13872,17 +13776,6 @@
                                 }
                               ]
                             },
-                            "yourStretch": {
-                              "anyOf": [
-                                {
-                                  "type": "integer",
-                                  "minimum": 0
-                                },
-                                {
-                                  "type": "null"
-                                }
-                              ]
-                            },
                             "yourToday": {
                               "type": "integer",
                               "minimum": 0
@@ -13900,7 +13793,7 @@
                                     "type": "integer",
                                     "minimum": 0
                                   },
-                                  "points": {
+                                  "score": {
                                     "type": "integer",
                                     "minimum": 0
                                   }
@@ -13908,7 +13801,7 @@
                                 "required": [
                                   "userId",
                                   "rank",
-                                  "points"
+                                  "score"
                                 ]
                               }
                             },
@@ -13934,7 +13827,7 @@
                                             "type": "integer",
                                             "minimum": 0
                                           },
-                                          "points": {
+                                          "score": {
                                             "type": "integer",
                                             "minimum": 0
                                           }
@@ -13942,7 +13835,7 @@
                                         "required": [
                                           "userId",
                                           "rank",
-                                          "points"
+                                          "score"
                                         ]
                                       }
                                     },
@@ -14018,7 +13911,6 @@
                             "weekCount",
                             "endsAt",
                             "yourTarget",
-                            "yourStretch",
                             "yourToday",
                             "standings",
                             "lastWeek"
@@ -14051,7 +13943,7 @@
                                     "type": "integer",
                                     "minimum": 0
                                   },
-                                  "points": {
+                                  "score": {
                                     "type": "integer",
                                     "minimum": 0
                                   },
@@ -14063,7 +13955,7 @@
                                 "required": [
                                   "userId",
                                   "rank",
-                                  "points",
+                                  "score",
                                   "week"
                                 ]
                               }
@@ -14447,17 +14339,6 @@
                                       }
                                     ]
                                   },
-                                  "yourStretch": {
-                                    "anyOf": [
-                                      {
-                                        "type": "integer",
-                                        "minimum": 0
-                                      },
-                                      {
-                                        "type": "null"
-                                      }
-                                    ]
-                                  },
                                   "yourToday": {
                                     "type": "integer",
                                     "minimum": 0
@@ -14475,7 +14356,7 @@
                                           "type": "integer",
                                           "minimum": 0
                                         },
-                                        "points": {
+                                        "score": {
                                           "type": "integer",
                                           "minimum": 0
                                         }
@@ -14483,7 +14364,7 @@
                                       "required": [
                                         "userId",
                                         "rank",
-                                        "points"
+                                        "score"
                                       ]
                                     }
                                   },
@@ -14509,7 +14390,7 @@
                                                   "type": "integer",
                                                   "minimum": 0
                                                 },
-                                                "points": {
+                                                "score": {
                                                   "type": "integer",
                                                   "minimum": 0
                                                 }
@@ -14517,7 +14398,7 @@
                                               "required": [
                                                 "userId",
                                                 "rank",
-                                                "points"
+                                                "score"
                                               ]
                                             }
                                           },
@@ -14593,7 +14474,6 @@
                                   "weekCount",
                                   "endsAt",
                                   "yourTarget",
-                                  "yourStretch",
                                   "yourToday",
                                   "standings",
                                   "lastWeek"
@@ -15013,17 +14893,6 @@
                                       }
                                     ]
                                   },
-                                  "yourStretch": {
-                                    "anyOf": [
-                                      {
-                                        "type": "integer",
-                                        "minimum": 0
-                                      },
-                                      {
-                                        "type": "null"
-                                      }
-                                    ]
-                                  },
                                   "yourToday": {
                                     "type": "integer",
                                     "minimum": 0
@@ -15041,7 +14910,7 @@
                                           "type": "integer",
                                           "minimum": 0
                                         },
-                                        "points": {
+                                        "score": {
                                           "type": "integer",
                                           "minimum": 0
                                         }
@@ -15049,7 +14918,7 @@
                                       "required": [
                                         "userId",
                                         "rank",
-                                        "points"
+                                        "score"
                                       ]
                                     }
                                   },
@@ -15075,7 +14944,7 @@
                                                   "type": "integer",
                                                   "minimum": 0
                                                 },
-                                                "points": {
+                                                "score": {
                                                   "type": "integer",
                                                   "minimum": 0
                                                 }
@@ -15083,7 +14952,7 @@
                                               "required": [
                                                 "userId",
                                                 "rank",
-                                                "points"
+                                                "score"
                                               ]
                                             }
                                           },
@@ -15159,7 +15028,6 @@
                                   "weekCount",
                                   "endsAt",
                                   "yourTarget",
-                                  "yourStretch",
                                   "yourToday",
                                   "standings",
                                   "lastWeek"
@@ -17583,17 +17451,6 @@
                                       }
                                     ]
                                   },
-                                  "yourStretch": {
-                                    "anyOf": [
-                                      {
-                                        "type": "integer",
-                                        "minimum": 0
-                                      },
-                                      {
-                                        "type": "null"
-                                      }
-                                    ]
-                                  },
                                   "yourToday": {
                                     "type": "integer",
                                     "minimum": 0
@@ -17611,7 +17468,7 @@
                                           "type": "integer",
                                           "minimum": 0
                                         },
-                                        "points": {
+                                        "score": {
                                           "type": "integer",
                                           "minimum": 0
                                         }
@@ -17619,7 +17476,7 @@
                                       "required": [
                                         "userId",
                                         "rank",
-                                        "points"
+                                        "score"
                                       ]
                                     }
                                   },
@@ -17645,7 +17502,7 @@
                                                   "type": "integer",
                                                   "minimum": 0
                                                 },
-                                                "points": {
+                                                "score": {
                                                   "type": "integer",
                                                   "minimum": 0
                                                 }
@@ -17653,7 +17510,7 @@
                                               "required": [
                                                 "userId",
                                                 "rank",
-                                                "points"
+                                                "score"
                                               ]
                                             }
                                           },
@@ -17729,7 +17586,6 @@
                                   "weekCount",
                                   "endsAt",
                                   "yourTarget",
-                                  "yourStretch",
                                   "yourToday",
                                   "standings",
                                   "lastWeek"

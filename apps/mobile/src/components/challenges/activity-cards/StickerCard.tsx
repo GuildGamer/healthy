@@ -14,6 +14,7 @@ import {
   CardWordmark,
   wordmarkWidth,
 } from './CardSurface';
+import { DayCards } from './DayCards';
 import { canLetter, FIGURE_HEIGHT, fitLettering } from './lettering-layout';
 import { Lettering } from './Lettering';
 
@@ -55,11 +56,6 @@ export function StickerCard({
   const labelY = 284 + numberSize * 0.115;
   const labelSize = fitLettering(content.whatShort, 68, 292, TRACKING);
   const isLettered = !content.isWord && canLetter(content.whatShort);
-  const burst = content.oldBest
-    ? ACTIVITY_CARD_COPY.best
-    : content.isWord
-      ? ACTIVITY_CARD_COPY.nice
-      : ACTIVITY_CARD_COPY.beatThat;
 
   return (
     <CardSurface
@@ -98,7 +94,7 @@ export function StickerCard({
             strokeLinejoin="round"
             strokeWidth={5}
           />
-          {burst.map((line, index) => (
+          {content.burst.map((line, index) => (
             <Lettering
               anchor="middle"
               fill={CARD_INK}
@@ -113,6 +109,15 @@ export function StickerCard({
         <Plate height={46} tilt={-4} width={wordmarkWidth(22) + 34} x={24} y={374}>
           <CardWordmark color={CARD_INK} height={22} x={17} y={12} />
         </Plate>
+        {content.dayCards ? (
+          <DayCards
+            edge={4}
+            kinds={content.dayCards}
+            width={content.dayCards.length > 3 ? 46 : 54}
+            x={268}
+            y={388}
+          />
+        ) : null}
         {content.oldBest ? <OldBest value={content.oldBest} /> : null}
         {routePoints && routePoints.length > 1 ? <RouteMap points={routePoints} /> : null}
       </Svg>

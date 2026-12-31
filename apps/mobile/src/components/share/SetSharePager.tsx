@@ -54,20 +54,27 @@ export type { SetShareClipMedia } from './types/set-share-clip-media';
 /** Neighbours step back so one card is plainly in front. */
 const SIDE_OPACITY = 0.55;
 
-type SetSharePagerProps = {
-  clip: SetShareClipMedia | null;
+/** One set with whatever came with it, or cards already worded for something bigger. */
+type ShareSubject =
+  | {
+      poster: SharePoster;
+      /** The best before this set, when this set beat it. */
+      previousBest?: number | null;
+      content?: undefined;
+    }
+  | { content: ActivityCardContent; poster?: undefined; previousBest?: undefined };
+
+type SetSharePagerProps = ShareSubject & {
+  clip?: SetShareClipMedia | null;
   isClipLoading?: boolean;
   /** Override the default video player (e.g. ProofClipHero on finish). */
   renderVideo?: (clip: SetShareClipMedia) => ReactNode;
-  poster: SharePoster;
-  /** The best before this set, when this set beat it. */
-  previousBest?: number | null;
   /** Gym selfie from this finish. Ignored when a clip exists. */
   photoUri?: string | null;
   /** The whole walk. Its ends are taken off before anything is drawn. */
   routePoints?: readonly ShareRoutePoint[];
   /** "4 days running", for the selfie. */
-  runLine: string | null;
+  runLine?: string | null;
   /** Just finished: the number counts up on the ticket. */
   isFresh?: boolean;
   caption: string;
@@ -85,7 +92,7 @@ type SetSharePagerProps = {
 };
 
 /**
- * Pick what goes out for any set: swipe, or tap a name, then pick a colour.
+ * Pick what goes out for a set, or for a whole day: swipe, or tap a name, then pick a colour.
  * One Share button opens the destination sheet for the page in front. Each
  * card keeps its own colour. A clip or a gym selfie comes first when there is
  * one; the ticket always leads the cards.
@@ -94,14 +101,15 @@ type SetSharePagerProps = {
  * that gets captured sits outside the row at design size for sharp exports.
  */
 export function SetSharePager({
-  clip,
+  clip = null,
   isClipLoading = false,
   renderVideo,
   poster,
   previousBest = null,
+  content: worded,
   photoUri,
   routePoints,
-  runLine,
+  runLine = null,
   isFresh = false,
   caption,
   inviteUrl = null,
@@ -121,13 +129,13 @@ export function SetSharePager({
   const [scrollOffset] = useState(() => new Animated.Value(0));
   /** The page a tap is on its way to, so names do not flicker past the ones between. */
   const headingTo = useRef<number | null>(null);
-  const offeredPhotoUri = clip || isClipLoading ? null : (photoUri ?? null);
+  const offeredPhotoUri = clip || isClipLoading || !poster ? null : (photoUri ?? null);
   const pages = sharePages({ hasClip: clip !== null, hasPhoto: offeredPhotoUri !== null });
   const [index, setIndex] = useState(0);
   const page: SetSharePage = pages[index] ?? 'ticket';
   const [roomHeight, setRoomHeight] = useState(0);
   const [sheetPayload, setSheetPayload] = useState<SharePayload | null>(null);
-  const content = activityCardContent(poster, previousBest);
+  const content = worded ?? activityCardContent(poster, previousBest);
   const [picked, setPicked] = useState<Partial<Record<ActivityCardKind, number>>>({});
   const colours = { ...openingColours(content.moment), ...picked };
   const [route] = useState(() => shareableRoute(routePoints ?? []));
@@ -285,7 +293,7 @@ export function SetSharePager({
           </>
         )}
       </View>
-      {offeredPhotoUri ? (
+      {poster && offeredPhotoUri ? (
         <CaptureTwin shotRef={photoShotRef} testID="gym-photo-share-capture-host">
           <GymPhotoShareCard
             corners="square"
@@ -366,10 +374,14 @@ function CaptureTwin({
 }
 
 /** The number on its way up right after a set. The picture that is sent never moves. */
-function useShownValue(poster: SharePoster, content: ActivityCardContent, isCounting: boolean) {
-  const target = isCounting ? posterHeroNumber(poster) : null;
+function useShownValue(
+  poster: SharePoster | undefined,
+  content: ActivityCardContent,
+  isCounting: boolean,
+) {
+  const target = isCounting && poster ? posterHeroNumber(poster) : null;
   const counted = useCountUp({ to: target ?? 0, active: target !== null, withHaptics: true });
-  return target === null || counted === target
+  return !poster || target === null || counted === target
     ? content.value
     : activityCardContent({ ...poster, value: String(counted) }).value;
 }

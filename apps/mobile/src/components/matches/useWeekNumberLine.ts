@@ -9,7 +9,7 @@ import { afterSetLine } from './week-round';
  * until the board has answered since this screen opened, so it can never
  * read out yesterday's total.
  */
-export function useWeekPointLine(matchId: string | undefined): string | null {
+export function useWeekNumberLine(matchId: string | undefined): string | null {
   const waiting = usePendingSync().pendingCountByMatchId.get(matchId ?? '') ?? 0;
   const query = useQuery({
     queryKey: ['matches', 'detail', matchId],

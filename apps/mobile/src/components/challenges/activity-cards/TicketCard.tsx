@@ -6,6 +6,7 @@ import { ACTIVITY_CARD_COPY } from './card-copy';
 import { CARD_INK, type CardColour } from './card-colors';
 import type { ActivityCardContent } from './card-content';
 import { type ActivityCardSize, CARD_WIDTH, CardSurface, CardWordmark } from './CardSurface';
+import { DayCards } from './DayCards';
 import { fitLettering } from './lettering-layout';
 import { Lettering } from './Lettering';
 
@@ -16,6 +17,8 @@ const PAPER = '#FFFDF6';
 /** A new best is printed on gold. */
 const GOLD = '#FFD23F';
 const SHADOW_ROOM = 20;
+/** Where a day's little cards end, across from the wordmark. */
+const DAY_CARDS_RIGHT = 265;
 const BARS = 22;
 const GOLD_BARS = 30;
 
@@ -84,6 +87,15 @@ export function TicketCard({
           <Path d={TICKET_PATH} fill={CARD_INK} fillOpacity={0.16} transform="translate(0 8)" />
           <Path d={TICKET_PATH} fill={paper} />
           <CardWordmark color={CARD_INK} height={22} x={PAD} y={24} />
+          {content.dayCards ? (
+            <DayCards
+              edge={2.5}
+              kinds={content.dayCards}
+              width={28}
+              x={DAY_CARDS_RIGHT - content.dayCards.length * 8.5}
+              y={36}
+            />
+          ) : null}
           <Lettering
             fill={CARD_INK}
             size={valueSize}
@@ -152,9 +164,7 @@ export function TicketCard({
             { left: PAD * s, top: 302 * s, width: inner * s, fontSize: 17 * s, lineHeight: 22 * s },
           ]}
         >
-          {content.oldBest
-            ? ACTIVITY_CARD_COPY.newBest(content.oldBest)
-            : ACTIVITY_CARD_COPY.admits}
+          {content.foot}
         </Text>
       </View>
     </CardSurface>
