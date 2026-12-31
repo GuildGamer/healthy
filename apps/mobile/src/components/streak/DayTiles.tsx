@@ -1,17 +1,30 @@
-import { fontSize, fontWeight, spacing } from '@product/brand';
+import { fontSize, fontWeight } from '@product/brand';
 import { StyleSheet, Text, View } from 'react-native';
 import { Glyph } from '@/components/icons';
 import { type Theme, useTheme, useThemedStyles, withAlpha } from '@/theme';
+import {
+  DAY_TILE_GLYPH_SIZE,
+  DAY_TILE_LABEL_LINE_HEIGHT,
+  DAY_TILE_METRICS,
+  type DayTilesDensity,
+} from './day-tile-metrics';
 import { streakColor } from './streak-color';
 
 export type DayTile = { label: string; kind: 'done' | 'gap' | 'recovered' };
 
 /** The days of a week as tiles: moved, waiting on a recovery, or recovered. */
-export function DayTiles({ tiles, height = 84 }: { tiles: readonly DayTile[]; height?: number }) {
+export function DayTiles({
+  tiles,
+  density = 'regular',
+}: {
+  tiles: readonly DayTile[];
+  density?: DayTilesDensity;
+}) {
   const theme = useTheme();
   const { colors } = theme;
   const amber = streakColor(theme);
   const styles = useThemedStyles(createStyles);
+  const { tileHeight, tileRadius, labelGap } = DAY_TILE_METRICS[density];
 
   return (
     <View style={styles.row}>
@@ -35,11 +48,21 @@ export function DayTiles({ tiles, height = 84 }: { tiles: readonly DayTile[]; he
               : amber;
 
         return (
-          <View key={index} style={styles.column}>
-            <View style={[styles.tile, { height }, fill]}>
-              <Glyph color={ink} name={tile.kind === 'done' ? 'check' : 'recover'} size={25} />
+          <View key={index} style={[styles.column, { gap: labelGap }]}>
+            <View style={[styles.tile, { height: tileHeight, borderRadius: tileRadius }, fill]}>
+              <Glyph
+                color={ink}
+                name={tile.kind === 'done' ? 'check' : 'recover'}
+                size={DAY_TILE_GLYPH_SIZE}
+              />
             </View>
-            <Text style={[styles.label, tile.kind !== 'done' && { color: amber }]}>
+            <Text
+              style={[
+                styles.label,
+                density === 'compact' && styles.compactLabel,
+                tile.kind !== 'done' && { color: amber },
+              ]}
+            >
               {tile.label}
             </Text>
           </View>
@@ -52,12 +75,12 @@ export function DayTiles({ tiles, height = 84 }: { tiles: readonly DayTile[]; he
 const createStyles = (theme: Theme) =>
   StyleSheet.create({
     row: { flexDirection: 'row', gap: 10 },
-    column: { flex: 1, alignItems: 'center', gap: spacing.sm },
+    column: { flex: 1, alignItems: 'center' },
     tile: {
       alignSelf: 'stretch',
-      borderRadius: 20,
       alignItems: 'center',
       justifyContent: 'center',
     },
     label: { color: theme.colors.muted, fontSize: fontSize.meta, fontWeight: fontWeight.medium },
+    compactLabel: { lineHeight: DAY_TILE_LABEL_LINE_HEIGHT },
   });
