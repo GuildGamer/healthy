@@ -312,8 +312,9 @@ noise.
 3. **The final board**, then Run it back.
 
 Two people get two steps, because the podium already showed everyone. No score,
-no step of your own. Nobody scored is one quiet page. Only live badges appear:
-the old contest honors are not shown. The podium-to-you move is two beats
+no step of your own. Nobody scored is one quiet page. Badge art is
+only for real badges. Accolades (Comeback King, Fastest set) are words, never
+drawn as a badge. The podium-to-you move is two beats
 (three when it scrolls); with Reduce Motion the steps fade.
 
 ### Confetti is earned, not ambient
