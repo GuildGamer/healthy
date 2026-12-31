@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { StandingEvent, StandingParticipant } from './match-standings.js';
-import { targetsByDay, weekCountFor, weeklyRoundsFor, weeksFor } from './weekly-rounds.js';
+import {
+  targetsByDay,
+  weekCountFor,
+  weeklyRoundsFor,
+  weekPodiumsFor,
+  weeksFor,
+} from './weekly-rounds.js';
 
 const RULES = { scoringMode: 'cumulative_total', metric: 'pushups' } as const;
 const START = new Date('2026-12-01T09:00:00.000Z');
@@ -160,5 +166,39 @@ describe('weekly rounds', () => {
 
   it('is absent for a one-week contest', () => {
     expect(rounds({ events: [], day: 0, days: 7 })).toBeNull();
+  });
+});
+
+describe('week podiums at the end', () => {
+  const podiums = (users: StandingParticipant[], events: StandingEvent[], days = 30) =>
+    weekPodiumsFor({ ...contest(days), participants: users, events, history: [] })?.places.map(
+      (place) => `${place.week}:${place.rank}:${place.userId}:${place.points}`,
+    );
+  const four = ['ada', 'bola', 'cy', 'dee'].map((name) => member(name));
+
+  it('lists the first three of each week, in week order', () => {
+    const events = [
+      ...[0, 1, 2].map((day) => set('ada', day, 10)),
+      ...[0, 1].map((day) => set('bola', day, 10)),
+      set('cy', 0, 10),
+      set('dee', 8, 10),
+    ];
+    expect(podiums(four, events)).toEqual(['1:1:ada:3', '1:2:bola:2', '1:3:cy:1', '2:1:dee:1']);
+  });
+
+  it('never calls last place a podium', () => {
+    const pair = four.slice(0, 2);
+    const events = [set('ada', 0, 10), set('ada', 1, 10), set('bola', 0, 10)];
+    expect(podiums(pair, events)).toEqual(['1:1:ada:2']);
+    expect(podiums([...pair, member('eve', true)], events)).toEqual(['1:1:ada:2']);
+  });
+
+  it('shares a place between people level on points', () => {
+    const events = ['ada', 'bola'].map((name) => set(name, 0, 10));
+    expect(podiums(four, events)).toEqual(['1:1:ada:1', '1:1:bola:1']);
+  });
+
+  it('is absent for a contest too short for weeks', () => {
+    expect(podiums(four, [], 7)).toBeUndefined();
   });
 });

@@ -3,13 +3,16 @@ import type { BadgePendingEvent } from '@product/contract';
 import { ordinal } from '@/components/home/today-labels';
 import { type Accolade, boardAccolades } from '../accolades';
 import { resultShareLine } from '../group-history';
-import { RESULT_COPY } from '../match-copy';
+import { RESULT_COPY, WEEK_COPY } from '../match-copy';
 import { finishers } from '../result/result-plan';
+import { type WeekPodium, weekPlaceTitle, weekPodiumByUser } from '../week-podiums';
+import { cardLabel } from './card-label';
 
 /** `name` is what a screen reader calls the card; `caption` goes out with it. */
 export type ResultShareCard = { key: string; name: string; caption: string } & (
   | { kind: 'badge'; event: BadgePendingEvent }
   | { kind: 'accolade'; accolade: Accolade }
+  | { kind: 'weeks'; podium: WeekPodium }
   | { kind: 'place' }
 );
 
@@ -22,6 +25,8 @@ export function resultShareCards(
   if (!you) {
     return [];
   }
+
+  const podium = weekPodiumByUser(board).get(you.userId);
 
   return [
     ...badges.map((event): ResultShareCard => ({
@@ -40,6 +45,7 @@ export function resultShareCards(
         caption: accolade.shareText,
         accolade,
       })),
+    ...(podium ? [weekPodiumCard(board, podium)] : []),
     {
       kind: 'place',
       key: 'place',
@@ -47,4 +53,17 @@ export function resultShareCards(
       caption: resultShareLine(board),
     },
   ];
+}
+
+/** Your weeks on the podium go out as one card, however many there were. */
+function weekPodiumCard(board: MatchBoard, podium: WeekPodium): ResultShareCard {
+  const { best, places } = podium;
+  const group = cardLabel(board);
+  const caption =
+    places.length > 1
+      ? WEEK_COPY.sharePodiums(places.length, group)
+      : best.rank === 1
+        ? WEEK_COPY.shareWon(best.week, group)
+        : WEEK_COPY.shareLine(ordinal(best.rank), best.week, group);
+  return { kind: 'weeks', key: 'weeks', name: weekPlaceTitle(best), caption, podium };
 }

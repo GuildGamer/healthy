@@ -15,6 +15,12 @@ export type FittedShareRoute = {
 
 const DEFAULT_MAX_POINTS = 100;
 
+/** Cut from each end of a shared route, so it never shows a front door. */
+const HIDDEN_END_METERS = 150;
+/** Less than this left over is a dot, not a walk. */
+const MIN_SHOWN_METERS = 100;
+const METERS_PER_DEGREE = 111_320;
+
 /**
  * Evenly keeps at most `maxPoints` samples so a long GPS stream still fits an
  * in-memory handoff and a sharp SVG export.
@@ -47,6 +53,54 @@ export function downsampleRoutePoints(
   }
 
   return selected;
+}
+
+/** Short distances only, where the earth is flat enough. */
+function metersBetween(from: ShareRoutePoint, to: ShareRoutePoint): number {
+  const north = (to.latitude - from.latitude) * METERS_PER_DEGREE;
+  const east =
+    (to.longitude - from.longitude) * METERS_PER_DEGREE * Math.cos((from.latitude * Math.PI) / 180);
+  return Math.hypot(north, east);
+}
+
+/**
+ * The part of a walk that is safe to show other people. Anything within reach
+ * of where it began or ended is dropped, however often the walk came back past
+ * it. Empty when too little is left to be worth drawing.
+ */
+export function shareableRoute(points: readonly ShareRoutePoint[]): ShareRoutePoint[] {
+  const first = points[0];
+  const last = points[points.length - 1];
+  if (!first || !last) {
+    return [];
+  }
+
+  const isPrivate = (point: ShareRoutePoint) =>
+    metersBetween(first, point) < HIDDEN_END_METERS ||
+    metersBetween(last, point) < HIDDEN_END_METERS;
+
+  // The longest unbroken stretch, so a gap is never drawn as a straight line past home.
+  let best: ShareRoutePoint[] = [];
+  let bestMeters = 0;
+  let run: ShareRoutePoint[] = [];
+  let runMeters = 0;
+  for (const point of points) {
+    if (isPrivate(point)) {
+      run = [];
+      runMeters = 0;
+      continue;
+    }
+
+    const previous = run[run.length - 1];
+    runMeters += previous ? metersBetween(previous, point) : 0;
+    run.push(point);
+    if (runMeters > bestMeters) {
+      best = [...run];
+      bestMeters = runMeters;
+    }
+  }
+
+  return bestMeters >= MIN_SHOWN_METERS ? best : [];
 }
 
 /**

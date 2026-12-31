@@ -8798,6 +8798,56 @@
                             }
                           ]
                         },
+                        "weekPodiums": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "weekCount": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                "places": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "userId": {
+                                        "type": "string",
+                                        "minLength": 1
+                                      },
+                                      "rank": {
+                                        "type": "integer",
+                                        "minimum": 0
+                                      },
+                                      "points": {
+                                        "type": "integer",
+                                        "minimum": 0
+                                      },
+                                      "week": {
+                                        "type": "integer",
+                                        "minimum": 0
+                                      }
+                                    },
+                                    "required": [
+                                      "userId",
+                                      "rank",
+                                      "points",
+                                      "week"
+                                    ]
+                                  }
+                                }
+                              },
+                              "required": [
+                                "weekCount",
+                                "places"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "honors": {
                           "type": "array",
                           "items": {
@@ -10852,6 +10902,56 @@
                         }
                       ]
                     },
+                    "weekPodiums": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "weekCount": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "places": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "userId": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "rank": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "points": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "week": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  }
+                                },
+                                "required": [
+                                  "userId",
+                                  "rank",
+                                  "points",
+                                  "week"
+                                ]
+                              }
+                            }
+                          },
+                          "required": [
+                            "weekCount",
+                            "places"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "honors": {
                       "type": "array",
                       "items": {
@@ -11406,6 +11506,56 @@
                             "yourToday",
                             "standings",
                             "lastWeek"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "weekPodiums": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "weekCount": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "places": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "userId": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "rank": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "points": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "week": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  }
+                                },
+                                "required": [
+                                  "userId",
+                                  "rank",
+                                  "points",
+                                  "week"
+                                ]
+                              }
+                            }
+                          },
+                          "required": [
+                            "weekCount",
+                            "places"
                           ]
                         },
                         {
@@ -12013,6 +12163,56 @@
                         }
                       ]
                     },
+                    "weekPodiums": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "weekCount": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "places": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "userId": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "rank": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "points": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "week": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  }
+                                },
+                                "required": [
+                                  "userId",
+                                  "rank",
+                                  "points",
+                                  "week"
+                                ]
+                              }
+                            }
+                          },
+                          "required": [
+                            "weekCount",
+                            "places"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "honors": {
                       "type": "array",
                       "items": {
@@ -12573,6 +12773,56 @@
                             "yourToday",
                             "standings",
                             "lastWeek"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "weekPodiums": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "weekCount": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "places": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "userId": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "rank": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "points": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "week": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  }
+                                },
+                                "required": [
+                                  "userId",
+                                  "rank",
+                                  "points",
+                                  "week"
+                                ]
+                              }
+                            }
+                          },
+                          "required": [
+                            "weekCount",
+                            "places"
                           ]
                         },
                         {
@@ -13153,6 +13403,56 @@
                             "yourToday",
                             "standings",
                             "lastWeek"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "weekPodiums": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "weekCount": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "places": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "userId": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "rank": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "points": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "week": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  }
+                                },
+                                "required": [
+                                  "userId",
+                                  "rank",
+                                  "points",
+                                  "week"
+                                ]
+                              }
+                            }
+                          },
+                          "required": [
+                            "weekCount",
+                            "places"
                           ]
                         },
                         {

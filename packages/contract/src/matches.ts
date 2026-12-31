@@ -238,6 +238,12 @@ export const matchWeeklySchema = z.object({
     .nullable(),
 });
 
+/** Who stood on each week's podium, for the end of a contest played in weeks. */
+export const matchWeekPodiumsSchema = z.object({
+  weekCount: z.number().int().positive(),
+  places: z.array(matchWeekStandingSchema.extend({ week: z.number().int().positive() })),
+});
+
 export const matchBoardSchema = z.object({
   id: z.string().min(1),
   token: z.string().min(1),
@@ -288,6 +294,11 @@ export const matchBoardSchema = z.object({
    * every other contest. Optional for older API builds.
    */
   weekly: matchWeeklySchema.nullable().optional(),
+  /**
+   * Each week's top three, once a contest played in weeks has finished. Null
+   * for every other contest. Optional for older API builds.
+   */
+  weekPodiums: matchWeekPodiumsSchema.nullable().optional(),
   /**
    * Finished-group honors for the share carousel. Present when the contest is
    * completed; omitted or empty for live/cancelled boards and older APIs.
@@ -569,6 +580,7 @@ export type MatchWindow = z.infer<typeof matchWindowSchema>;
 export type MatchDurationDays = z.infer<typeof matchDurationDaysSchema>;
 export type MatchStanding = z.infer<typeof matchStandingSchema>;
 export type MatchWeekly = z.infer<typeof matchWeeklySchema>;
+export type MatchWeekPodiums = z.infer<typeof matchWeekPodiumsSchema>;
 export type MatchHonorKind = z.infer<typeof matchHonorKindSchema>;
 export type MatchHonor = z.infer<typeof matchHonorSchema>;
 export type MatchBoard = z.infer<typeof matchBoardSchema>;

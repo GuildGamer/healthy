@@ -1,42 +1,45 @@
 import { spacing } from '@product/brand';
 import {
-  SHARE_POSTER_HEIGHT,
-  SHARE_POSTER_WIDTH,
-} from '@/components/challenges/SharePosterCard';
+  ACTIVITY_CARD_KINDS,
+  type ActivityCardKind,
+} from '@/components/challenges/activity-cards/card-colors';
+import { SHARE_POSTER_HEIGHT, SHARE_POSTER_WIDTH } from '@/components/challenges/SharePosterCard';
 
-/** The clip and the card. A gym selfie is a background of the card, not a page. */
-export type SetSharePage = 'video' | 'poster';
-
-const VIDEO_ASPECT = 9 / 16;
+/** What you can send from a set: your own clip or selfie if there is one, then the cards. */
+export type SetSharePage = 'video' | 'photo' | ActivityCardKind;
 
 /** 4:5 — the one card shape every share uses, colour or selfie. */
 export const SHARE_CARD_ASPECT = SHARE_POSTER_WIDTH / SHARE_POSTER_HEIGHT;
 
-/** Space kept either side of every page so cards and clips never touch the screen edge. */
+/** Space kept either side of a card so it never touches the screen edge. */
 export const SHARE_PAGE_MARGIN = spacing.lg;
 
-/**
- * Height reserved under the cards for the colour row (label, gap, 44pt swatches,
- * and the gap above). The row is always laid out here, so the card never resizes
- * when it fades in. A video page ignores it and keeps the full height.
- */
-export const SHARE_SWATCH_BAND_HEIGHT = 92;
+const VIDEO_ASPECT = 9 / 16;
+/** How much of the screen the card in front takes; the rest shows its neighbours. */
+const CARD_SHARE_OF_WIDTH = 276 / 390;
+const MAX_CARD_WIDTH = 420;
 
-/** The colour row is invisible until the card is this far into view, then fades in. */
+export const SHARE_CARD_GAP = 14;
+export const SHARE_NAMES_GAP = 13;
+export const SHARE_NAMES_HEIGHT = 44;
+export const SHARE_COLOURS_GAP = 16;
+export const SHARE_COLOURS_HEIGHT = 48;
+const BANDS_HEIGHT =
+  SHARE_NAMES_GAP + SHARE_NAMES_HEIGHT + SHARE_COLOURS_GAP + SHARE_COLOURS_HEIGHT;
+
+/** The colour row is invisible until a card is this far into view, then fades in. */
 const SWATCH_FADE_START = 0.5;
 
-export function aspectForSharePage(page: SetSharePage): number {
-  return page === 'poster' ? SHARE_CARD_ASPECT : VIDEO_ASPECT;
+/** Your own footage first, since you just made it. The ticket always leads the cards. */
+export function sharePages(input: { hasClip: boolean; hasPhoto: boolean }): SetSharePage[] {
+  if (input.hasClip) {
+    return ['video', ...ACTIVITY_CARD_KINDS];
+  }
+  return input.hasPhoto ? ['photo', ...ACTIVITY_CARD_KINDS] : [...ACTIVITY_CARD_KINDS];
 }
 
-export function designSizeForSharePage(page: SetSharePage): {
-  width: number;
-  height: number;
-} {
-  if (page === 'poster') {
-    return { width: SHARE_POSTER_WIDTH, height: SHARE_POSTER_HEIGHT };
-  }
-  return { width: 0, height: 0 };
+export function isCardPage(page: SetSharePage): page is ActivityCardKind {
+  return page !== 'video' && page !== 'photo';
 }
 
 /** Largest box of the given aspect that fits inside the measured media slot. */
@@ -63,35 +66,35 @@ export function fitShareCard(
   return fitPortraitMedia(slotWidth, slotHeight, SHARE_CARD_ASPECT);
 }
 
-/**
- * Height a page may use. Cards leave the colour band free; a video keeps the
- * whole slot so it stays as large as it can.
- */
-export function stageHeightForSharePage(page: SetSharePage, slotHeight: number): number {
-  if (page === 'video') {
-    return Math.max(slotHeight, 0);
-  }
-  return Math.max(slotHeight - SHARE_SWATCH_BAND_HEIGHT, 0);
-}
+export type SharePagerLayout = {
+  card: { width: number; height: number };
+  video: { width: number; height: number };
+  /** Height of the row the pages stand in. */
+  stageHeight: number;
+};
 
-/** Fit each page to the slot using that page's own aspect — never the active page's. */
-export function sizeForSharePage(
-  page: SetSharePage,
-  pageWidth: number,
-  slotHeight: number,
-): { width: number; height: number } {
-  return fitPortraitMedia(
-    pageWidth - SHARE_PAGE_MARGIN * 2,
-    stageHeightForSharePage(page, slotHeight),
-    aspectForSharePage(page),
-  );
+/**
+ * Sizes for the whole pager. Until the room is measured the card takes its
+ * full width, so it is never missing.
+ */
+export function sharePagerLayout(input: {
+  windowWidth: number;
+  roomHeight: number;
+  hasClip: boolean;
+}): SharePagerLayout {
+  const widest = Math.min(input.windowWidth * CARD_SHARE_OF_WIDTH, MAX_CARD_WIDTH);
+  const tallest =
+    input.roomHeight > 0 ? Math.max(input.roomHeight - BANDS_HEIGHT, 0) : widest / VIDEO_ASPECT;
+  const card = fitShareCard(widest, tallest);
+  const video = fitPortraitMedia(widest, tallest, VIDEO_ASPECT);
+  return { card, video, stageHeight: input.hasClip ? video.height : card.height };
 }
 
 /**
  * Scroll offsets between which the colour row fades from 0 to 1: from halfway
- * through the swipe towards the card, to the card settling in place.
+ * through the swipe towards the first card, to that card settling in place.
  */
-export function swatchFadeRange(posterIndex: number, pageWidth: number): [number, number] {
-  const previousPageOffset = (posterIndex - 1) * pageWidth;
-  return [previousPageOffset + pageWidth * SWATCH_FADE_START, posterIndex * pageWidth];
+export function swatchFadeRange(firstCardIndex: number, step: number): [number, number] {
+  const previousPageOffset = (firstCardIndex - 1) * step;
+  return [previousPageOffset + step * SWATCH_FADE_START, firstCardIndex * step];
 }

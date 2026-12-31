@@ -1,7 +1,6 @@
-import { darkDeckCards } from '@product/brand';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { StyleSheet } from 'react-native';
+import { Dimensions, StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import type { Metrics } from 'react-native-safe-area-context';
 import { apiClient } from '@/lib/api';
@@ -130,6 +129,14 @@ function renderShare(
   };
 }
 
+/** Swipes to the page after the first one. */
+function swipeToNextPage() {
+  const step = Math.min((Dimensions.get('window').width * 276) / 390, 420) + 14;
+  fireEvent.scroll(screen.getByTestId('share-pager-list'), {
+    nativeEvent: { contentOffset: { x: step, y: 0 } },
+  });
+}
+
 beforeEach(() => {
   jest.clearAllMocks();
 });
@@ -153,17 +160,15 @@ jest.mock('@/lib/proof-clip-store', () => ({
 }));
 
 describe('ChallengeShareScreen with a clip', () => {
-  it('pages video then poster; colours only on the poster; Share sheet matches the page', async () => {
-    const { openShareDestination } = jest.requireMock(
-      '@/components/matches/share-destination',
-    ) as { openShareDestination: jest.Mock };
-    const { Dimensions } = require('react-native') as typeof import('react-native');
-    const pageWidth = Dimensions.get('window').width - 32;
+  it('pages video then cards; colours only on a card; the share sheet matches the page', async () => {
+    const { openShareDestination } = jest.requireMock('@/components/matches/share-destination') as {
+      openShareDestination: jest.Mock;
+    };
 
     renderShare(pushups, { ...pushupFriend, isEligible: false }, { clipId: 'clip-1' });
 
-    expect(await screen.findByTestId('clip-finish-pager')).toBeOnTheScreen();
-    expect(screen.queryByTestId('share-fill-carousel')).toBeNull();
+    expect(await screen.findByTestId('share-pager-list')).toBeOnTheScreen();
+    expect(screen.queryByTestId('share-card-swatches')).toBeNull();
     fireEvent.press(screen.getByTestId('set-share-open'));
     fireEvent.press(await screen.findByTestId('share-dest-overflow'));
 
@@ -179,12 +184,10 @@ describe('ChallengeShareScreen with a clip', () => {
       );
     });
 
-    fireEvent(screen.getByTestId('clip-finish-list'), 'momentumScrollEnd', {
-      nativeEvent: { contentOffset: { x: pageWidth, y: 0 } },
-    });
+    swipeToNextPage();
 
-    expect(await screen.findByTestId('share-fill-carousel')).toBeOnTheScreen();
-    expect(screen.getByTestId('clip-finish-poster')).toBeOnTheScreen();
+    expect(await screen.findByTestId('share-card-swatches')).toBeOnTheScreen();
+    expect(screen.getByTestId('share-card-ticket')).toBeOnTheScreen();
     openShareDestination.mockClear();
     fireEvent.press(screen.getByTestId('set-share-open'));
     fireEvent.press(await screen.findByTestId('share-dest-overflow'));
@@ -199,16 +202,16 @@ describe('ChallengeShareScreen with a clip', () => {
     });
   });
 
-  it('stays poster-only when no clipId is passed', async () => {
+  it('is just the cards when no clipId is passed', async () => {
     renderShare(pushups, { ...pushupFriend, isEligible: false });
 
-    expect(await screen.findByTestId('share-poster')).toBeOnTheScreen();
-    expect(screen.getByTestId('share-fill-carousel')).toBeOnTheScreen();
+    expect(await screen.findByTestId('share-card-ticket')).toBeOnTheScreen();
+    expect(screen.getByTestId('share-card-swatches')).toBeOnTheScreen();
     expect(screen.getByTestId('set-share-open')).toBeOnTheScreen();
-    expect(screen.queryByTestId('clip-finish-pager')).toBeNull();
+    expect(screen.queryByTestId('share-page-name-video')).toBeNull();
   });
 
-  it('puts the gym selfie on the card instead of paging to it', async () => {
+  it('opens on the gym selfie, with the cards after it', async () => {
     const gym: SharePoster = {
       kind: 'gym',
       label: 'Gym session',
@@ -222,17 +225,19 @@ describe('ChallengeShareScreen with a clip', () => {
       { photoUri: 'file://gym.jpg' },
     );
 
-    expect(await screen.findByTestId('clip-finish-pager')).toBeOnTheScreen();
+    expect(await screen.findByTestId('share-pager-list')).toBeOnTheScreen();
     expect(screen.getByTestId('gym-photo-share-image')).toHaveProp('source', {
       uri: 'file://gym.jpg',
     });
-    expect(screen.getByTestId('clip-finish-poster')).toBeOnTheScreen();
-    expect(screen.getByTestId('share-fill-photo')).toBeOnTheScreen();
+    expect(screen.getByTestId('share-page-name-photo').props.accessibilityState).toEqual({
+      selected: true,
+    });
+    expect(screen.getByTestId('share-card-ticket')).toBeOnTheScreen();
   });
 });
 
 describe('ChallengeShareScreen route poster', () => {
-  it('shows the walk path silhouette when route points are handed in', async () => {
+  it('draws the walk on the stickers when route points are handed in', async () => {
     const walk: SharePoster = {
       kind: 'walk',
       label: 'Morning walk',
@@ -240,31 +245,34 @@ describe('ChallengeShareScreen route poster', () => {
       unit: 'minutes walked',
       when: '2026-10-23T08:00:00.000Z',
     };
-    renderShare(walk, { source: { kind: 'day' }, userChallengeId: 'uc-walk', isEligible: false }, {
-      routePoints: [
-        { latitude: 51.5, longitude: -0.13 },
-        { latitude: 51.51, longitude: -0.12 },
-      ],
-    });
+    renderShare(
+      walk,
+      { source: { kind: 'day' }, userChallengeId: 'uc-walk', isEligible: false },
+      {
+        routePoints: [
+          { latitude: 51.5, longitude: -0.13 },
+          { latitude: 51.504, longitude: -0.13 },
+          { latitude: 51.508, longitude: -0.13 },
+          { latitude: 51.512, longitude: -0.13 },
+        ],
+      },
+    );
 
-    expect(await screen.findByTestId('share-poster-route')).toBeOnTheScreen();
+    expect(await screen.findByTestId('share-card-route')).toBeOnTheScreen();
   });
 
-  it('lets you recolour the poster before share', async () => {
+  it('lets you recolour a card before sharing it', async () => {
     renderShare(pushups, { ...pushupFriend, isEligible: false });
 
-    expect(await screen.findByTestId('share-fill-carousel')).toBeOnTheScreen();
-    expect(screen.getByTestId('share-fill-strength').props.accessibilityState).toEqual(
-      expect.objectContaining({ selected: true }),
-    );
+    expect((await screen.findByLabelText('Mint')).props.accessibilityState).toEqual({
+      selected: true,
+    });
 
-    fireEvent.press(screen.getByTestId('share-fill-walk'));
-    const root = screen.getByTestId('share-poster-image');
-    const fillChild = root.children.find(
-      (child: unknown): child is { props: { style?: unknown } } =>
-        typeof child !== 'string' && child != null && typeof child === 'object',
+    fireEvent.press(screen.getByLabelText('Teal'));
+    const { backgroundColor } = StyleSheet.flatten(
+      screen.getByTestId('share-card-ticket').props.style,
     );
-    expect(StyleSheet.flatten(fillChild?.props.style)?.backgroundColor).toBe(darkDeckCards.walk);
+    expect(backgroundColor).toBe('#4EC3D0');
   });
 });
 
@@ -277,7 +285,7 @@ describe('ChallengeShareScreen friend invite', () => {
     });
     const view = renderShare(pushups, pushupFriend);
 
-    expect(await screen.findByTestId('share-poster')).toBeOnTheScreen();
+    expect(await screen.findByTestId('share-card-ticket')).toBeOnTheScreen();
     fireEvent.press(await screen.findByTestId('set-share-open'));
     fireEvent.press(await screen.findByTestId('share-dest-challenge'));
 
@@ -319,7 +327,7 @@ describe('ChallengeShareScreen friend invite', () => {
     mockedApi.getExperimentAssignment.mockResolvedValue(assignment('control'));
     const view = renderShare(pushups, pushupFriend);
 
-    expect(await screen.findByTestId('share-poster')).toBeOnTheScreen();
+    expect(await screen.findByTestId('share-card-ticket')).toBeOnTheScreen();
     fireEvent.press(await screen.findByTestId('set-share-open'));
     expect(await screen.findByTestId('share-dest-challenge')).toBeOnTheScreen();
     await view.settle();

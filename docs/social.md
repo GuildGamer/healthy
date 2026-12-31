@@ -174,6 +174,10 @@ won on points. The contest itself still goes to the highest total.**
 - Everyone starts a week level. Leftover days belong to the last week, whose
   ending is the contest's own. Nothing is stored: weeks are worked out on read
   like everything else (`weekly-rounds.ts`), and `computeStandings` ranks them.
+- When the whole contest ends, the final board says who made the top three of
+  each week ("Won week 3 · 2nd in week 2"), above any side title, and anyone who
+  did gets a share card for it. Level points share a place. Last place is never
+  a podium, so between two people only a won week counts (`weekPodiumsFor`).
 - The first open after a week closes plays the ending's own three steps for that
   week, without the win confetti, which belongs to the contest.
 

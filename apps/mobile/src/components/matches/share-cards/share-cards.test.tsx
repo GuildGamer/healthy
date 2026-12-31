@@ -12,6 +12,7 @@ import { cardLabel } from './card-label';
 import { placeLayout } from './place-layout';
 import { PlaceShareCard } from './PlaceShareCard';
 import { resultShareCards } from './result-share-cards';
+import { ResultCard } from './ResultCard';
 
 const NAMES = ['Ada', 'Kemi', 'Tunde', 'Femi', 'Bola'];
 
@@ -91,6 +92,25 @@ describe('result share cards', () => {
     const cards = resultShareCards(board(2, 5, { honors: [other, comeback] }), [champion]);
     expect(cards.map((card) => card.name)).toEqual(['Champion', 'Comeback King', 'You came 2nd']);
     expect(cards[1]?.caption).toBe('Comeback King in our group on Beatset.');
+  });
+
+  it('adds one card for your weeks on the podium', () => {
+    const place = (week: number, rank: number) => ({ week, rank, userId: 'me', points: 9 });
+    const mine = board(2, 5, {
+      weekPodiums: { weekCount: 4, places: [place(1, 3), place(2, 2), place(3, 1)] },
+    });
+    const card = resultShareCards(mine, []).find((item) => item.kind === 'weeks')!;
+    expect(card.name).toBe('Won week 3');
+    expect(card.caption).toBe('I was on the podium in 3 weeks of Push-ups on Beatset.');
+
+    render(
+      <ThemeProvider>
+        <ResultCard board={mine} card={card} height={375} width={300} />
+      </ThemeProvider>,
+    );
+    expect(screen.getByText('podiums.')).toBeOnTheScreen();
+    expect(screen.getByText('Week 4')).toBeOnTheScreen();
+    expect(screen.queryByText(/Ada|Kemi/)).toBeNull();
   });
 
   it('has nothing for someone who did not score', () => {

@@ -181,6 +181,17 @@ export const ACCOLADE_COPY = {
   sameScoreLine: 'Same score. Second by a moment.',
 } as const;
 
+const PODIUM_COUNT_WORDS: Readonly<Record<number, string>> = {
+  2: 'Two',
+  3: 'Three',
+  4: 'Four',
+  5: 'Five',
+  6: 'Six',
+  7: 'Seven',
+  8: 'Eight',
+  9: 'Nine',
+};
+
 /** A week inside a longer contest: the race for points, and your own number. */
 export const WEEK_COPY = {
   weekOf: (week: number, count: number) => `Week ${week} of ${count}`,
@@ -204,6 +215,14 @@ export const WEEK_COPY = {
   startWeek: (week: number) => `Start week ${week}`,
   shareLine: (place: string, week: number, group: string) =>
     `I came ${place} in week ${week} of ${group} on Beatset.`,
+  won: (week: number) => `Won week ${week}`,
+  placeIn: (place: string, week: number) => `${place} in week ${week}`,
+  points: (count: number) => (count === 1 ? '1 point' : `${count} points`),
+  cardWon: (week: number) => `Won\nweek ${week}.`,
+  cardPlace: (place: string, week: number) => `${place} in\nweek ${week}.`,
+  cardMany: (count: number) => `${PODIUM_COUNT_WORDS[count] ?? count}\npodiums.`,
+  sharePodiums: (count: number, group: string) =>
+    `I was on the podium in ${count} weeks of ${group} on Beatset.`,
   shareWon: (week: number, group: string) => `I won week ${week} of ${group} on Beatset.`,
 } as const;
 

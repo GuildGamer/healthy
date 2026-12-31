@@ -2,6 +2,7 @@ import {
   MATCH_WEEKLY_MIN_DAYS,
   type MatchHonor,
   type MatchWeekly,
+  type MatchWeekPodiums,
   type MatchWeekStanding,
 } from '@product/contract';
 import { dayKeyFor, instantOnLocalDay, shiftDayKey } from '../../../shared/utils/day-key.js';
@@ -11,6 +12,7 @@ import {
   TARGET_MAX_WEEKLY_DROP,
   TARGET_MIN_ACTIVE_DAYS,
   TARGET_SHARE_OF_USUAL,
+  WEEK_PODIUM_PLACES,
 } from './constants/weekly-rounds.js';
 import { computeMatchHonors, type HonorAttempt } from './match-honors.js';
 import {
@@ -35,13 +37,16 @@ export type WeeklyContest = {
   timeZone: string;
 };
 
-export type WeeklyRoundsInput = WeeklyContest & {
+export type WeekPodiumsInput = WeeklyContest & {
   participants: StandingParticipant[];
   /** The contest's own scoring events. */
   events: StandingEvent[];
-  attempts: HonorAttempt[];
   /** The same activity from before the contest began, to work out a first number. */
   history: StandingEvent[];
+};
+
+export type WeeklyRoundsInput = WeekPodiumsInput & {
+  attempts: HonorAttempt[];
   acceptedAtByUser: ReadonlyMap<string, Date>;
   viewerId: string;
   now: Date;
@@ -70,9 +75,7 @@ export function weekCountFor(
 /** Midnight opening `dayKey` in the contest's zone. */
 function startOfLocalDay(timeZone: string, dayKey: string): Date {
   const dayBefore = instantOnLocalDay(shiftDayKey(dayKey, -1), timeZone);
-  return dayBefore
-    ? startOfNextLocalDay(timeZone, dayBefore)
-    : new Date(`${dayKey}T00:00:00.000Z`);
+  return dayBefore ? startOfNextLocalDay(timeZone, dayBefore) : new Date(`${dayKey}T00:00:00.000Z`);
 }
 
 export function weeksFor(contest: WeeklyContest): Week[] {
@@ -305,5 +308,37 @@ export function weeklyRoundsFor(input: WeeklyRoundsInput): MatchWeekly | null {
             honors: weekHonors(input, previous, inWeek(points, previous)),
           }
         : null,
+  };
+}
+
+/**
+ * Everyone who stood in the top three of a week, level points sharing a place.
+ * Coming last is not a podium, so between two people only a win is listed.
+ */
+export function weekPodiumsFor(input: WeekPodiumsInput): MatchWeekPodiums | null {
+  const weeks = weeksFor(input);
+  if (weeks.length === 0) {
+    return null;
+  }
+
+  const totalsByUser = dayTotalsByUser([...input.history, ...input.events]);
+  const points = pointEvents(input.events, weeks, totalsByUser);
+  const rules = { ...input.rules, ...POINT_RULES };
+  const playing = input.participants.filter((person) => !person.isPending);
+
+  return {
+    weekCount: weeks.length,
+    places: weeks.flatMap((week) => {
+      const standings = weekStandings(computeStandings(playing, inWeek(points, week), rules));
+      const fewest = Math.min(...standings.map((row) => row.points));
+      return standings
+        .filter(
+          (row) =>
+            row.points > 0 &&
+            row.rank <= WEEK_PODIUM_PLACES &&
+            (row.rank === 1 || row.points > fewest),
+        )
+        .map((row) => ({ ...row, week: week.number }));
+    }),
   };
 }

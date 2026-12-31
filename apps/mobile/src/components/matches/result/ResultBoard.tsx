@@ -6,9 +6,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Glyph } from '@/components/icons';
 import { ProfilePhotoPreviewModal } from '@/components/profile/ProfilePhotoPreviewModal';
 import { type Theme, useTheme, useThemedStyles } from '@/theme';
-import { topAccoladeByUser } from '../accolades';
 import { GroupStandings } from '../GroupStandings';
 import { RESULT_COPY, WEEK_COPY } from '../match-copy';
+import { finalLineByUser } from '../week-podiums';
 import { isWeekBoard } from '../week-round';
 import { DOCK_BUTTON_SIZE, NAV_HEIGHT, RESULT_GUTTER } from './constants';
 import { resultEyebrow } from './result-lines';
@@ -47,7 +47,7 @@ export function ResultBoard({ board, isCrewSaved, onSaveCrew }: ResultBoardProps
         </Text>
         <View style={styles.list}>
           <GroupStandings
-            accolades={topAccoladeByUser(board)}
+            accolades={finalLineByUser(board)}
             hasTitle={false}
             matchId={board.id}
             onPreviewPhoto={setPreviewUri}

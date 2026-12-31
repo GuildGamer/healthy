@@ -7,30 +7,20 @@ import { trackEvent } from '@/lib/analytics';
 import { goBackOrHome } from '@/lib/go-back';
 import { clearPendingShareRoute } from '@/lib/share-card-session';
 import type { ShareRoutePoint } from '@/lib/share-route-path';
-import type { SharePayload } from '@/components/matches/share-destination';
-import {
-  SHARE_PAGE_MARGIN,
-  SetSharePager,
-  ShareCapture,
-  ShareDestinationSheet,
-  useShareDestinations,
-} from '@/components/share';
+import { SetSharePager, SHARE_PAGE_MARGIN } from '@/components/share';
 import { type Theme, useThemedStyles } from '@/theme';
 import { FRIEND_CHALLENGE_COPY } from './constants/friend-challenge';
 import { friendChallengeSpec } from './friend-challenge';
 import { useFriendChallenge } from './useFriendChallenge';
 import { SHARE_COPY } from './constants/doing-copy';
-import { defaultShareFillId, type ShareFillId } from './share-fill';
 import { posterShareText } from './share-poster';
-import { ShareFillCarousel } from './ShareFillCarousel';
-import { SharePosterCard } from './SharePosterCard';
 import type { ShareFriend } from './types/friend-challenge';
 import type { SharePoster } from './types/share-poster';
 import { useActivityRunLine } from './useActivityRunLine';
 import { useGymSharePhoto } from './useGymSharePhoto';
 import { useShareClipMedia } from './useShareClipMedia';
 
-/** Share surface: media (and colour on the card), then one Share button → sheet. */
+/** Share a finish from history: the same cards as right after the set. */
 export function ChallengeShareScreen({
   poster,
   friend = null,
@@ -58,7 +48,6 @@ export function ChallengeShareScreen({
 }) {
   const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
-  const [fillId, setFillId] = useState<ShareFillId>(() => defaultShareFillId(poster.kind));
   // Hold the route for this screen; the session is cleared on leave so a later
   // history share for another finish never paints this path.
   const [heldRoutePoints] = useState(() => routePoints);
@@ -82,18 +71,16 @@ export function ChallengeShareScreen({
   });
   const activityRunLine = useActivityRunLine(userChallengeId ?? friend?.userChallengeId);
   const resolvedRunLine = runLine ?? activityRunLine;
-  const showPager = Boolean(clipId) || Boolean(photoUri) || gymPhoto.isLoading;
 
   return (
     <View
       style={[
         styles.screen,
         { paddingTop: insets.top + spacing.sm, paddingBottom: insets.bottom + spacing.md },
-        showPager ? styles.screenPager : null,
       ]}
       testID="challenge-share-screen"
     >
-      <View style={[styles.nav, showPager ? styles.navInset : null]}>
+      <View style={styles.nav}>
         <DeckNavButton
           accessibilityLabel={SHARE_COPY.close}
           glyph="close"
@@ -103,46 +90,28 @@ export function ChallengeShareScreen({
         <Text style={styles.navTitle}>{SHARE_COPY.title}</Text>
         <View style={styles.navSpacer} />
       </View>
-      {showPager ? (
-        gymPhoto.isLoading && !photoUri && !clipId ? (
-          <View style={styles.loading}>
-            <ActivityIndicator />
-          </View>
-        ) : (
-          <SetSharePager
-            actionsInset={spacing.lg}
-            caption={posterShareText(poster)}
-            clip={clipMedia.clip}
-            destinationsDisabled={invite.isCreating}
-            fillId={fillId}
-            isClipLoading={clipMedia.isLoading}
-            messages={
-              invite.didFail ? <DeckSheetMessage message={FRIEND_CHALLENGE_COPY.failed} /> : null
-            }
-            onChallenge={invite.challengeFriend}
-            onSelectFill={setFillId}
-            onShared={(id) => {
-              trackEvent('share_completed', {
-                surface: 'challenge_poster',
-                completed: true,
-                destination: id,
-              });
-            }}
-            photoUri={photoUri}
-            poster={poster}
-            routePoints={heldRoutePoints}
-            runLine={resolvedRunLine}
-            showChallenge={invite.isOffered}
-            showCopy={false}
-          />
-        )
+      {gymPhoto.isLoading && !photoUri && !clipId ? (
+        <View style={styles.loading}>
+          <ActivityIndicator />
+        </View>
       ) : (
-        <PosterOnlyShare
+        <SetSharePager
+          caption={posterShareText(poster)}
+          clip={clipMedia.clip}
           destinationsDisabled={invite.isCreating}
-          fillId={fillId}
-          inviteFailed={invite.didFail}
+          isClipLoading={clipMedia.isLoading}
+          messages={
+            invite.didFail ? <DeckSheetMessage message={FRIEND_CHALLENGE_COPY.failed} /> : null
+          }
           onChallenge={invite.challengeFriend}
-          onSelectFill={setFillId}
+          onShared={(id) => {
+            trackEvent('share_completed', {
+              surface: 'challenge_poster',
+              completed: true,
+              destination: id,
+            });
+          }}
+          photoUri={photoUri}
           poster={poster}
           routePoints={heldRoutePoints}
           runLine={resolvedRunLine}
@@ -153,113 +122,17 @@ export function ChallengeShareScreen({
   );
 }
 
-function PosterOnlyShare({
-  poster,
-  routePoints,
-  runLine,
-  fillId,
-  onSelectFill,
-  showChallenge,
-  destinationsDisabled,
-  inviteFailed,
-  onChallenge,
-}: {
-  poster: SharePoster;
-  routePoints?: ShareRoutePoint[];
-  runLine: string | null;
-  fillId: ShareFillId;
-  onSelectFill: (id: ShareFillId) => void;
-  showChallenge: boolean;
-  destinationsDisabled: boolean;
-  inviteFailed: boolean;
-  onChallenge: () => void;
-}) {
-  const styles = useThemedStyles(createStyles);
-  const [sheetPayload, setSheetPayload] = useState<SharePayload | null>(null);
-  const destinations = useShareDestinations({
-    buildPayload: () => ({
-      caption: posterShareText(poster),
-      artifact: { kind: 'image' },
-    }),
-    onChallenge,
-  });
-
-  async function onSharePress() {
-    if (destinationsDisabled || destinations.isBusy) {
-      return;
-    }
-    const payload = await destinations.preparePayload();
-    if (!payload) {
-      return;
-    }
-    setSheetPayload(payload);
-  }
-
-  return (
-    <View style={styles.posterOnly}>
-      <ShareCapture fitToSlot shotRef={destinations.shotRef}>
-        {(corners, size) => (
-          <View testID={corners === 'round' ? 'share-poster' : undefined}>
-            <SharePosterCard
-              corners={corners}
-              fillId={fillId}
-              height={size.height}
-              poster={poster}
-              routePoints={routePoints}
-              runLine={runLine}
-              testID={corners === 'round' ? 'share-poster-image' : 'share-poster-image-capture'}
-              width={size.width}
-            />
-          </View>
-        )}
-      </ShareCapture>
-      {inviteFailed ? <DeckSheetMessage message={FRIEND_CHALLENGE_COPY.failed} /> : null}
-      <View style={styles.actions}>
-        <ShareFillCarousel onSelect={onSelectFill} selected={fillId} />
-        <DeckButton
-          disabled={destinationsDisabled || destinations.isBusy}
-          label={SHARE_COPY.share}
-          onPress={() => void onSharePress()}
-          testID="set-share-open"
-        />
-      </View>
-      {sheetPayload ? (
-        <ShareDestinationSheet
-          onChallenge={onChallenge}
-          onClose={() => setSheetPayload(null)}
-          onShared={(id) => {
-            trackEvent('share_completed', {
-              surface: 'challenge_poster',
-              completed: true,
-              destination: id,
-            });
-          }}
-          payload={sheetPayload}
-          showChallenge={showChallenge}
-          showCopy={false}
-          visible
-        />
-      ) : null}
-    </View>
-  );
-}
-
 const createStyles = (theme: Theme) =>
   StyleSheet.create({
     screen: {
       flex: 1,
       backgroundColor: theme.colors.background,
-      paddingHorizontal: SHARE_PAGE_MARGIN,
-    },
-    screenPager: {
-      paddingHorizontal: 0,
     },
     nav: {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
-    },
-    navInset: {
+      marginBottom: spacing.lg,
       paddingHorizontal: SHARE_PAGE_MARGIN,
     },
     navTitle: {
@@ -274,14 +147,5 @@ const createStyles = (theme: Theme) =>
       flex: 1,
       alignItems: 'center',
       justifyContent: 'center',
-    },
-    posterOnly: {
-      flex: 1,
-      minHeight: 0,
-    },
-    actions: {
-      marginTop: spacing.md,
-      gap: spacing.sm,
-      paddingBottom: spacing.sm,
     },
   });

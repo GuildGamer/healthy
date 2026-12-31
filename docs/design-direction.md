@@ -177,8 +177,10 @@ Share pictures are not one canvas. They follow the job:
 
 ### 1. Activity deck poster (every share)
 
-Finish, day done, group result, history, metric period totals, and
-week/month/year recaps all read as the **deck card** you played
+**A single finish has its own three cards** (ticket, stickers, front page), with
+their own colours. See `docs/design/share/SharePoster.md`; the numeral, brand
+row and run line below are not theirs. Day done, group result, metric period
+totals, and week/month/year recaps read as the **deck card** you played
 (`SharePosterCard`, `DayShareCard`, `PlaceShareCard`, and the Figma comps):
 
 - Filled with the activity's deep colour from `deckCardPalettes` (day done uses
@@ -209,11 +211,9 @@ week/month/year recaps all read as the **deck card** you played
   proof, no badge art). Both take the activity's night colours in either mode;
   accolades turn them over, bright page and dark block. Share opens a picker
   (`ResultSharePicker`) with any badge first, then accolades, then your place.
-- Optional walk GPS path on a finish poster.
-- **A gym selfie is a background of the card, not a page.** It is the first
-  round thumbnail in the swatch row (labelled **Background**, your photo ahead
-  of the colours) and is selected by default. Pick a colour to swap it out and
-  the photo thumbnail to bring it back. The selfie card (`GymPhotoShareCard`)
+- A walk's path is on its sticker card, with 150 m around both ends left off.
+- **A gym selfie is the first page of the picker** when there is one, and the
+  ticket, stickers and front page follow it. It has no colours of its own. The selfie card (`GymPhotoShareCard`)
   is the same 4:5, 26-radius card: full-bleed photo, a soft bottom fade, and
   only a small bottom block (time 26, unit 14, hairline, lockup, run line 12;
   card padding 34) so faces stay clear. No top row, no name or weekday over

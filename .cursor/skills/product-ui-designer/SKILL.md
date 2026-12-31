@@ -36,7 +36,9 @@ Read `docs/design-direction.md` first. In short:
 
 ## Share cards
 
-Every share uses the **activity deck poster** (`SharePosterCard`,
+A single finish shares as a ticket, stickers or a front page
+(`challenges/activity-cards/`, see `docs/design/share/SharePoster.md`). Every
+other share uses the **activity deck poster** (`SharePosterCard`,
 `DayShareCard`, `PlaceShareCard`, period comps): activity or streak fill, soft
 radius, numeral, hairline brand. No mint band.
 

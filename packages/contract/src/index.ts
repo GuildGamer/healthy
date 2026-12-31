@@ -1351,6 +1351,7 @@ export type {
   MatchWindow,
   PublicMatchInvitePreview,
   MatchWeekly,
+  MatchWeekPodiums,
   MatchWeekStanding,
   ReactToMatchMemberInput,
   ResolvedCreateMatchInput,

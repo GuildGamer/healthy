@@ -21,6 +21,7 @@ import {
   type MatchReactionSent,
   type MatchScoringMode,
   type MatchWeekly,
+  type MatchWeekPodiums,
   type ReactToMatchMemberInput,
   type SubmitMatchAttemptInput,
 } from '@product/contract';
@@ -82,7 +83,7 @@ import { doneTodayUserIds } from './match-today.js';
 import { createInviteToken } from './match-token.js';
 import { matchLengthBounds } from './match-window.js';
 import { TARGET_HISTORY_DAYS } from './constants/weekly-rounds.js';
-import { weekCountFor, weeklyRoundsFor } from './weekly-rounds.js';
+import { weekCountFor, weeklyRoundsFor, weekPodiumsFor } from './weekly-rounds.js';
 import type { LoadedMatch } from './types/loaded-match.js';
 import type { ReminderContest } from './types/reminder-contest.js';
 import type { ScoredMatch } from './types/scored-match.js';
@@ -1824,6 +1825,27 @@ export class MatchesService {
     });
   }
 
+  /** Each week's top three, once the whole contest is over. */
+  private async weekPodiumsFor(
+    match: LoadedMatch,
+    events: StandingEvent[],
+  ): Promise<MatchWeekPodiums | null> {
+    const rules = scoringRulesFor(match);
+    if (match.status !== 'completed' || weekCountFor({ ...match, rules }) === null) {
+      return null;
+    }
+
+    return weekPodiumsFor({
+      rules,
+      startsAt: match.startsAt,
+      endsAt: match.endsAt,
+      timeZone: this.contestTimeZone(match),
+      participants: this.standingParticipants(match),
+      events,
+      history: await this.loadTargetHistory(match),
+    });
+  }
+
   /**
    * The contest's own activity in the weeks before it began, which is what a
    * member's first number is worked out from. Only measured work, only this
@@ -1892,15 +1914,17 @@ export class MatchesService {
   private async buildBoard(match: LoadedMatch, viewerId: string): Promise<MatchBoard> {
     const scored = await this.scoreMatch(match);
     const todayKey = this.todayKeyFor(match);
-    const [reactions, cheersToYouToday, pinnedLevels, weekly] = await Promise.all([
+    const [reactions, cheersToYouToday, pinnedLevels, weekly, weekPodiums] = await Promise.all([
       this.matchReactions.sentBy(match.id, viewerId, todayKey),
       this.matchReactions.receivedBy(match.id, viewerId, todayKey),
       this.pinnedBadgeLevels(match),
       this.weeklyFor(match, viewerId, scored.events),
+      this.weekPodiumsFor(match, scored.events),
     ]);
     return {
       ...this.boardFrom(match, viewerId, scored, reactions, cheersToYouToday, pinnedLevels),
       weekly,
+      weekPodiums,
     };
   }
 
