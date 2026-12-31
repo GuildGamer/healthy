@@ -1,13 +1,4 @@
-import { BEAT_MS, HALF_BEAT_MS } from '@product/brand';
-
-/** Podium entrances: third, second, then the winner after a held beat. */
-export const RISE_DELAY_MS: Readonly<Record<1 | 2 | 3, number>> = {
-  3: HALF_BEAT_MS,
-  2: BEAT_MS * 1.5,
-  1: BEAT_MS * 3,
-};
-/** The winner has landed: the headline, the sound and the confetti. */
-export const WINNER_LANDED_MS = BEAT_MS * 4;
+import { BEAT_MS } from '@product/brand';
 
 /** From the podium to your own block. */
 export const ZOOM_MS = Math.round(BEAT_MS * 2);

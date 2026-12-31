@@ -159,6 +159,28 @@ export const JOIN_COPY = {
   goToday: 'Go to Today',
 } as const;
 
+/** Titles people earn in a contest. Words, never drawn as a badge. */
+export const ACCOLADE_COPY = {
+  titles: {
+    comeback: 'Comeback King',
+    photo_finish: 'Photo finish',
+    fastest_set: 'Fastest set',
+    best_set: 'Set beast',
+    biggest_day: 'Day crusher',
+    first_score: 'First blood',
+  },
+  climbed: (from: string, to: string) => `${from} to ${to}`,
+  inOneGo: 'in one go',
+  inOneDay: 'in one day',
+  fast: (count: string, seconds: string) => `${count} in ${seconds}s`,
+  inSeconds: (seconds: string) => `in ${seconds} seconds`,
+  openedTheBoard: 'opened the board',
+  first: 'First',
+  onTheBoard: 'on the board',
+  sameScore: 'same score, second by a moment',
+  sameScoreLine: 'Same score. Second by a moment.',
+} as const;
+
 export const RESULT_COPY = {
   youTook: 'You took it.',
   theyTook: (name: string) => `${name} took it.`,
@@ -196,6 +218,12 @@ export const RESULT_COPY = {
   saveCrewForNext: 'Save this crew for next time',
   crewSaved: 'Crew saved',
   shareResult: 'Share your result',
+  shareTitle: 'Share',
+  shareCard: 'Share this card',
+  swipeCards: 'Swipe to pick a card',
+  cardOf: (card: string, index: number, total: number) => `${card}, card ${index} of ${total}`,
+  yourPlaceCard: (place: string) => `You came ${place}`,
+  justUsTwo: (activity: string) => `${activity}, just us two`,
   shareBadge: 'Share your badge',
   close: 'Close',
   sameAgain: 'Same again?',
@@ -204,12 +232,6 @@ export const RESULT_COPY = {
   runItBackFailed: 'Couldn’t start it again. Try again.',
   crewSaveFailed: 'Couldn’t save that crew. Try again.',
   shareFailed: 'Couldn’t make that image. Try again.',
-  recapFinished: 'Group finished.',
-  recapPlace: (place: string) => `You came ${place}.`,
-  youWon: 'You won.',
-  recapOfGroup: (people: number) => `of ${people} in the group`,
-  recapScore: 'Your score',
-  recapLength: 'Length',
 } as const;
 
 /**

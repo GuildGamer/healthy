@@ -1,10 +1,8 @@
 import type { MatchBoard } from '@product/client';
 import type { BadgePendingEvent } from '@product/contract';
-import { type Href, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Confetti } from '@/components/celebration';
 import { DeckButton, DeckSheetMessage } from '@/components/deck';
 import { apiClient } from '@/lib/api';
 import { playMilestoneHaptic } from '@/lib/haptics';
@@ -15,13 +13,14 @@ import { groupToneFor } from '../group-tone';
 import { RESULT_COPY } from '../match-copy';
 import { RunItBackSheet } from '../RunItBackSheet';
 import { useRunItBack } from '../useRunItBack';
-import { WINNER_LANDED_MS, ZOOM_MS } from './constants';
+import { resultShareCards } from '../share-cards/result-share-cards';
+import { ResultSharePicker } from '../share-cards/ResultSharePicker';
+import { BADGE_LANDS_MS, podiumTimes } from './landing-motion';
 import { NobodyScored } from './NobodyScored';
 import { finishers, type ResultStep, resultSteps } from './result-plan';
 import { ResultBoard } from './ResultBoard';
 import { ResultDock, ResultIconButton } from './ResultDock';
 import { ResultNav } from './ResultNav';
-import { useResultShare } from './ResultShare';
 import { ResultStage } from './ResultStage';
 import { stageColorsFor } from './stage-colors';
 import { useContestBadges } from './useContestBadges';
@@ -34,19 +33,17 @@ const NEXT_LABEL: Partial<Record<ResultStep, string>> = {
 
 /** The ending, one tap at a time: who took it, how you did, where everyone finished. */
 export function ResultFlow({ board, onClose }: { board: MatchBoard; onClose: () => void }) {
-  const router = useRouter();
   const theme = useTheme();
   const { colors } = theme;
   const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
-  const { width, height } = useWindowDimensions();
   const isStill = useReduceMotion();
   const rerun = useRunItBack(board);
-  const share = useResultShare(board);
   const [index, setIndex] = useState(0);
   const freshBadges = useContestBadges(board.id, index === 0);
   const [heldBadges, setHeldBadges] = useState<readonly BadgePendingEvent[]>([]);
   const [isRerunOpen, setIsRerunOpen] = useState(false);
+  const [isSharing, setIsSharing] = useState(false);
 
   // What you are handed is settled by the first tap; a late answer changes nothing on screen.
   const badges = index === 0 ? freshBadges : heldBadges;
@@ -57,38 +54,22 @@ export function ResultFlow({ board, onClose }: { board: MatchBoard; onClose: () 
   const stage = stageColorsFor(theme, group);
   const isOnTone = step === 'place' || step === 'badge';
   const quietFill = isOnTone ? stage.button : colors.surfaceRaised;
-  const winBurst = useWinMoment(finishers(board.standings)[0]?.isYou ?? false, isStill);
+  const scored = finishers(board.standings);
+  const cards = resultShareCards(board, badges);
+  useWinMoment(scored[0]?.isYou ?? false, podiumTimes(scored.length).hit, isStill);
 
   function advance() {
     if (index === 0) {
       setHeldBadges(freshBadges);
     }
     if (next === 'badge') {
-      setTimeout(() => void playMilestoneHaptic(), isStill ? 0 : ZOOM_MS);
+      setTimeout(() => void playMilestoneHaptic(), isStill ? 0 : BADGE_LANDS_MS);
       // Seen here, so it is not handed over a second time on the way out.
       void apiClient.badges
         .markSeen({ eventIds: badges.map((event) => event.id) })
         .catch(() => undefined);
     }
     setIndex(index + 1);
-  }
-
-  function openShare() {
-    const [badge] = badges;
-    if (step !== 'badge' || !badge) {
-      share.open();
-      return;
-    }
-
-    router.push({
-      pathname: '/badges/share',
-      params: {
-        badgeId: badge.badgeId,
-        level: String(badge.level),
-        moment: 'unlock',
-        contestMetric: board.metric,
-      },
-    } as unknown as Href);
   }
 
   return (
@@ -111,12 +92,6 @@ export function ResultFlow({ board, onClose }: { board: MatchBoard; onClose: () 
           view={step}
         />
       )}
-      <Confetti
-        burstKey={winBurst}
-        colors={[colors.accent, group.tone]}
-        origin={{ x: width / 2, y: height * 0.45 }}
-        testID="match-result-confetti"
-      />
       <View style={[styles.nav, { top: insets.top + 8 }]}>
         <ResultNav
           activeColor={colors.text}
@@ -128,11 +103,7 @@ export function ResultFlow({ board, onClose }: { board: MatchBoard; onClose: () 
       </View>
       <ResultDock
         notice={
-          rerun.hasCrewSaveFailed ? (
-            <DeckSheetMessage message={RESULT_COPY.crewSaveFailed} />
-          ) : share.hasFailed ? (
-            <DeckSheetMessage message={RESULT_COPY.shareFailed} />
-          ) : null
+          rerun.hasCrewSaveFailed ? <DeckSheetMessage message={RESULT_COPY.crewSaveFailed} /> : null
         }
       >
         {next ? (
@@ -162,14 +133,13 @@ export function ResultFlow({ board, onClose }: { board: MatchBoard; onClose: () 
             testID="match-save-crew"
           />
         ) : null}
-        {step === 'nobody' || (step === 'podium' && next) ? null : (
+        {cards.length === 0 || (step === 'podium' && next) ? null : (
           <ResultIconButton
-            disabled={share.isBusy}
             fill={quietFill}
             glyph="share"
             ink={colors.text}
             label={step === 'badge' ? RESULT_COPY.shareBadge : RESULT_COPY.shareResult}
-            onPress={openShare}
+            onPress={() => setIsSharing(true)}
             testID="match-result-share"
           />
         )}
@@ -183,14 +153,15 @@ export function ResultFlow({ board, onClose }: { board: MatchBoard; onClose: () 
         onStart={rerun.start}
         visible={isRerunOpen}
       />
-      {share.node}
+      {isSharing ? (
+        <ResultSharePicker board={board} cards={cards} onClose={() => setIsSharing(false)} />
+      ) : null}
     </View>
   );
 }
 
-/** Your win is felt once, as your block lands. */
-function useWinMoment(youWon: boolean, isStill: boolean): number {
-  const [burst, setBurst] = useState(0);
+/** Your win is felt once, as your block lands. The confetti is on the stage. */
+function useWinMoment(youWon: boolean, landsAt: number, isStill: boolean): void {
   const hasPlayed = useRef(false);
 
   useEffect(() => {
@@ -203,16 +174,11 @@ function useWinMoment(youWon: boolean, isStill: boolean): number {
         hasPlayed.current = true;
         void playMilestoneHaptic();
         void playSound('win');
-        if (!isStill) {
-          setBurst(1);
-        }
       },
-      isStill ? 0 : WINNER_LANDED_MS,
+      isStill ? 0 : landsAt,
     );
     return () => clearTimeout(timer);
-  }, [isStill, youWon]);
-
-  return burst;
+  }, [isStill, landsAt, youWon]);
 }
 
 const createStyles = (theme: Theme) =>

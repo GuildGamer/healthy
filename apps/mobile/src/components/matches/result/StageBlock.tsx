@@ -1,29 +1,31 @@
-import { fontSize, fontWeight, lineHeight, popSpring, radii } from '@product/brand';
-import { useEffect } from 'react';
+import { fontSize, fontWeight, lineHeight, radii } from '@product/brand';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, {
   interpolate,
   interpolateColor,
   type SharedValue,
   useAnimatedStyle,
-  useSharedValue,
-  withDelay,
-  withSpring,
-  withTiming,
 } from 'react-native-reanimated';
 import { ordinal } from '@/components/home/today-labels';
 import { displayFontFamily } from '@/lib/fonts';
 import { type Theme, useThemedStyles } from '@/theme';
 import { GroupFace } from '../GroupFace';
 import { displayNameFor } from '../group-today';
-import { MAX_TEXT_SCALE, RISE_DELAY_MS } from './constants';
-import { FACE_BASE, NUMERAL_BASE, type StagePerson } from './stage-poses';
+import { MAX_TEXT_SCALE } from './constants';
+import {
+  blockOffset,
+  joltOffset,
+  leapPose,
+  type PodiumTimes,
+  riseMs,
+  tossPose,
+} from './landing-motion';
+import { FACE_BASE, LABEL_HEIGHT, NUMERAL_BASE, type StagePerson } from './stage-poses';
 import { StageFade } from './StageFade';
 
-const RISE = 420;
+/** Room for the face and label above a block that starts below the screen. */
+const OUT_OF_SIGHT = 200;
 const SEAM = 2;
-/** Name and score, between the face and the lid. */
-const LABEL_HEIGHT = 58;
 const YOU_LABEL_HEIGHT = 42;
 const LABEL_WIDTH = 132;
 
@@ -31,8 +33,14 @@ interface StageBlockProps {
   person: StagePerson;
   /** 0 on the podium, 1 once your own block has the middle. */
   move: SharedValue<number>;
+  /** Milliseconds since the podium began, and since the tap that moved it. */
+  entrance: SharedValue<number>;
+  sinceTap: SharedValue<number>;
+  times: PodiumTimes;
+  moveMs: number;
   floor: number;
   stageWidth: number;
+  stageHeight: number;
   /** The page's colour on the podium, and on your own step. */
   pageColors: readonly [string, string];
   subtextColors: readonly [string, string];
@@ -49,8 +57,13 @@ interface StageBlockProps {
 export function StageBlock({
   person,
   move,
+  entrance,
+  sinceTap,
+  times,
+  moveMs,
   floor,
   stageWidth,
+  stageHeight,
   pageColors,
   subtextColors,
   scoreLabel,
@@ -62,15 +75,50 @@ export function StageBlock({
   const styles = useThemedStyles(createStyles);
   const { standing, podium: a, place: b, podiumPlace, role } = person;
   const isYou = role === 'you';
-  const rise = useRise(podiumPlace, isStill, hasArrived);
+  const isWinner = podiumPlace === 1;
+  const start = podiumPlace ? times.start[podiumPlace] : 0;
+  const { hit } = times;
+  const drop = stageHeight - a.top + OUT_OF_SIGHT;
   const labelEnd = isYou ? YOU_LABEL_HEIGHT : LABEL_HEIGHT;
 
   const column = useAnimatedStyle(() => ({
     left: interpolate(move.value, [0, 1], [a.x, b.x]),
     top: interpolate(move.value, [0, 1], [a.top, b.top]),
     width: interpolate(move.value, [0, 1], [a.width, b.width]),
-    transform: [{ translateY: rise.value }],
+    transform: [
+      {
+        translateY:
+          podiumPlace && !isStill
+            ? blockOffset(entrance.value - start, podiumPlace, drop) +
+              (isWinner ? 0 : joltOffset(entrance.value - hit))
+            : 0,
+      },
+    ],
   }));
+  // Thrown as the block stops; knocked again by the winner; your own hop on the way to your step.
+  const thrown = useAnimatedStyle(() => {
+    if (isStill) {
+      return {};
+    }
+
+    const now = entrance.value;
+    const pose = hasArrived
+      ? leapPose(sinceTap.value, isYou ? moveMs : 0)
+      : isWinner
+        ? tossPose(now - hit, isYou ? 96 : 74, times.land - hit, 720)
+        : podiumPlace && now < hit
+          ? tossPose(now - start - riseMs(podiumPlace), 30, 374)
+          : tossPose(now - hit - 40, 20, 343);
+    return {
+      transform: [
+        { perspective: 900 },
+        { translateY: pose.y / a.face },
+        { scaleX: pose.scaleX },
+        { scaleY: pose.scaleY },
+        { rotateY: `${pose.spin}deg` },
+      ],
+    };
+  });
   const lid = useAnimatedStyle(() => ({
     borderBottomWidth: interpolate(move.value, [0, 1], [a.lid, b.lid]),
     borderLeftWidth: interpolate(move.value, [0, 1], [a.slantLeft, b.slantLeft]),
@@ -88,7 +136,8 @@ export function StageBlock({
     const scale = interpolate(move.value, [0, 1], [a.face, b.face]);
     const label = interpolate(move.value, [0, 1], [LABEL_HEIGHT, labelEnd]);
     return {
-      opacity: isMakingRoom ? interpolate(move.value, [0, 0.12], [1, 0], 'clamp') : 1,
+      // The coin in BadgeReveal takes over from this face at the first frame.
+      opacity: isMakingRoom ? 0 : 1,
       // Scaled from its centre, so the shrunken half is given back below.
       transform: [{ translateY: -label - 8 + (FACE_BASE * (1 - scale)) / 2 }, { scale }],
     };
@@ -114,13 +163,15 @@ export function StageBlock({
       testID={`match-result-block-${standing.userId}`}
     >
       <Animated.View style={[styles.face, face]}>
-        <GroupFace
-          image={standing.image}
-          look="lit"
-          name={standing.displayName}
-          size={FACE_BASE}
-          userId={standing.userId}
-        />
+        <Animated.View style={[styles.feet, thrown]}>
+          <GroupFace
+            image={standing.image}
+            look="lit"
+            name={standing.displayName}
+            size={FACE_BASE}
+            userId={standing.userId}
+          />
+        </Animated.View>
       </Animated.View>
       <Animated.View style={[styles.label, label]}>
         <View style={isYou ? styles.chip : null}>
@@ -204,24 +255,6 @@ function Numeral({
   );
 }
 
-/** Third, second, then the winner. Anyone lower waits at the side, already standing. */
-function useRise(place: StagePerson['podiumPlace'], isStill: boolean, hasArrived: boolean) {
-  const rise = useSharedValue(place && !isStill ? RISE : 0);
-
-  useEffect(() => {
-    if (!place || isStill) {
-      rise.value = 0;
-      return;
-    }
-
-    rise.value = hasArrived
-      ? withTiming(0, { duration: 180 })
-      : withDelay(RISE_DELAY_MS[place], withSpring(0, popSpring));
-  }, [hasArrived, isStill, place, rise]);
-
-  return rise;
-}
-
 const NUMERAL_ROOM = 260;
 
 const numeralStyles = StyleSheet.create({
@@ -256,6 +289,10 @@ const createStyles = (theme: Theme) =>
       width: FACE_BASE,
       height: FACE_BASE,
       marginLeft: -FACE_BASE / 2,
+    },
+    /** Squashes against the block, not around its middle. */
+    feet: {
+      transformOrigin: 'bottom',
     },
     label: {
       position: 'absolute',

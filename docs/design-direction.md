@@ -179,7 +179,7 @@ Share pictures are not one canvas. They follow the job:
 
 Finish, day done, group result, history, metric period totals, and
 week/month/year recaps all read as the **deck card** you played
-(`SharePosterCard`, `DayShareCard`, `GroupRecapCard`, and the Figma comps):
+(`SharePosterCard`, `DayShareCard`, `PlaceShareCard`, and the Figma comps):
 
 - Filled with the activity's deep colour from `deckCardPalettes` (day done uses
   streak; group results use the contest tone). Plain posters follow the
@@ -203,9 +203,12 @@ week/month/year recaps all read as the **deck card** you played
   that metric.
 - `DayShareCard` is `SharePosterCard` filled with the streak colour, so day
   shares cannot drift from the other posters.
-- **The group result card** (`GroupRecapCard`) is the same 4:5 family,
-  exported at design size, square, 1080 wide. A badge earned in the contest is
-  shared through the badge share screen instead.
+- **A finished group** has a card for your place (`PlaceShareCard`: you on your
+  block, whoever finished right around you beside it) and one for each accolade
+  you earned (`AccoladeShareCard`: the title in words, your block carrying the
+  proof, no badge art). Both take the activity's night colours in either mode;
+  accolades turn them over, bright page and dark block. Share opens a picker
+  (`ResultSharePicker`) with any badge first, then accolades, then your place.
 - Optional walk GPS path on a finish poster.
 - **A gym selfie is a background of the card, not a page.** It is the first
   round thumbnail in the swatch row (labelled **Background**, your photo ahead
@@ -311,10 +314,17 @@ noise.
    All in), your block fills the page and the badge lands on it instead.
 3. **The final board**, then Run it back.
 
+Everything lands on the beat. Each block shoots up and stops short, and the
+person on it is thrown up and lands back down. The winner is held back a beat
+and hits last: the stage jolts, the others bounce, the headline slams in. Their
+face lands one beat later. For a badge, your face flips up off the block and
+comes round as the badge. One clock drives it all (`landing-motion.ts`).
+
 Two people get two steps, because the podium already showed everyone. No score,
 no step of your own. Nobody scored is one quiet page. Badge art is
 only for real badges. Accolades (Comeback King, Fastest set) are words, never
-drawn as a badge. The podium-to-you move is two beats
+drawn as a badge: yours sits under your score, and everyone's best one sits under
+their bar on the final board. The podium-to-you move is two beats
 (three when it scrolls); with Reduce Motion the steps fade.
 
 ### Confetti is earned, not ambient
@@ -327,12 +337,12 @@ every Done. It fills the screen in one place only: winning a challenge.
   to beat, personal best).
 - **Six-piece burst:** a cheer sent or received, from that person's face.
   Light enough to send every day.
-- **Win burst:** winning a challenge, and nothing else. It should look like
+- **Win burst** (`WinBurst`): winning a challenge. It should look like
   real confetti: about 75 pieces from behind your block, then 20 from each
   side a beat later. They tumble, drift and fall off the bottom in about four
   seconds, in eight colours (mint, gold, pink, blue, coral, violet, teal and
   white). It never blocks a tap. Full rules in [motion](design/motion.md).
-  Designed; the code still uses the full burst.
+  A badge the challenge earned you lands with a smaller one.
 - Bursts from the **source** of the moment (the day card, the HUD count, the
   face), never from a corner of the page. The win burst's side shots are the
   one exception.

@@ -28,7 +28,11 @@ interface GroupStandingsProps {
   /** Leave the podium's three out of a finished board's list. */
   skipTop?: number;
   hasTitle?: boolean;
+  /** A finished board's accolades, in words under each bar. */
+  accolades?: ReadonlyMap<string, StandingAccolade>;
 }
+
+type StandingAccolade = { title: string; proof: string };
 
 /** Standings as a divider list, each bar measured against the leader. */
 export function GroupStandings({
@@ -38,6 +42,7 @@ export function GroupStandings({
   onPreviewPhoto,
   skipTop = 0,
   hasTitle = true,
+  accolades,
 }: GroupStandingsProps) {
   const sync = usePendingSync();
   const pendingBonus = matchId ? (sync.pendingCountByMatchId.get(matchId) ?? 0) : 0;
@@ -52,6 +57,7 @@ export function GroupStandings({
       {hasTitle ? <DeckSectionTitle label={BOARD_COPY.standings} /> : null}
       {rows.map((row, index) => (
         <StandingLane
+          accolade={accolades?.get(row.userId)}
           isFirst={index === 0}
           key={row.userId}
           leadScore={leadScore}
@@ -85,6 +91,7 @@ function laneScoreText(row: MatchStanding, rules: GroupRules, displayScore: numb
 }
 
 function StandingLane({
+  accolade,
   row,
   rules,
   leadScore,
@@ -93,6 +100,7 @@ function StandingLane({
   onPreviewPhoto,
   pendingBonus,
 }: {
+  accolade?: StandingAccolade;
   row: MatchStanding;
   rules: GroupRules;
   leadScore: number;
@@ -177,6 +185,12 @@ function StandingLane({
             withHaptics={false}
           />
         </View>
+        {accolade ? (
+          <Text style={styles.accolade} testID={`match-standing-accolade-${row.userId}`}>
+            <Text style={styles.accoladeTitle}>{accolade.title}</Text>
+            {` · ${accolade.proof}`}
+          </Text>
+        ) : null}
       </View>
     </Pressable>
   );
@@ -249,6 +263,16 @@ const createStyles = (theme: Theme) =>
       color: theme.colors.text,
       fontSize: fontSize.row,
       fontWeight: fontWeight.medium,
+    },
+    accolade: {
+      color: theme.colors.muted,
+      fontSize: fontSize.meta,
+      lineHeight: 18,
+      marginTop: 6,
+    },
+    accoladeTitle: {
+      color: theme.colors.text,
+      fontWeight: fontWeight.semibold,
     },
     track: {
       height: 6,

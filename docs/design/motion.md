@@ -101,11 +101,11 @@ As a bar fills, the hit gets stronger: Tick under half, Light to 80%, Medium nea
 - **Full burst** (18 pieces): Milestones, and camera chime moments.
 - **Six-piece burst:** a cheer sent or received, from that person's face.
 - **The win burst: winning a challenge, and nothing else.** This one is meant to look like real confetti (decided 31 Dec 2026).
-  - About 75 pieces fire up from behind your block as it lands. One beat later, as your face lands, 20 more fire in from each side. The Champion badge gets its own smaller burst of 36.
+  - About 75 pieces fire up from behind your block as it lands. One beat later, as your face lands, 20 more fire in from each side. A badge the challenge earned you (Champion, All in) lands with its own smaller burst of 36.
   - Pieces are strips, squares, dots and streamers in mixed sizes. They launch fast, slow in the air, tumble, sway and fall off the bottom. Most fall behind the blocks and faces, about one in five in front. They never freeze or fade out in mid-air.
   - It clears in about four seconds. It never blocks a tap, and moving to the next step ends it.
   - Colours, picked at random per piece: mint `#3DDC97`, gold `#F5BC42`, pink `#E47DB3`, blue `#4E8FE0`, coral `#E0765C`, violet `#998CEA`, teal `#4EC3D0`, white `#F4F7FB`. They are the same whatever the activity. Keep them as the burst's own list, so they stay if an activity colour is retired.
-  - Designed on the canvas "Beatset · challenge finish"; code to follow.
+  - Code: `WinBurst` and `win-burst.ts` in `components/celebration`; drawn by `ResultStage`.
 - Every burst comes from the **source** of the moment, never a corner; the win burst's two side shots are the one exception. The full and six-piece bursts stay under one second, in `accent` plus the activity tone (`tone-streak` on a streak milestone), with no other colours. Built with Reanimated, no confetti library.
 
 ## Reduce Motion is still the product

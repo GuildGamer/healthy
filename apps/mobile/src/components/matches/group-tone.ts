@@ -18,7 +18,7 @@ export type GroupTone = {
  * A streak group counts showing up rather than an activity, so it takes
  * the streak colour; every other group takes its activity's deck colour.
  */
-export function groupToneFor(theme: Theme, rules: GroupRules): GroupTone {
+export function groupToneFor(theme: Pick<Theme, 'deckCards'>, rules: GroupRules): GroupTone {
   const { deckCards } = theme;
 
   if (rules.scoringMode === 'days_completed') {

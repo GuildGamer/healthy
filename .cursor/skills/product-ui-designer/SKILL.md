@@ -37,7 +37,7 @@ Read `docs/design-direction.md` first. In short:
 ## Share cards
 
 Every share uses the **activity deck poster** (`SharePosterCard`,
-`DayShareCard`, `GroupRecapCard`, period comps): activity or streak fill, soft
+`DayShareCard`, `PlaceShareCard`, period comps): activity or streak fill, soft
 radius, numeral, hairline brand. No mint band.
 
 At most one hero numeral, and only when the number is real. An invite can be

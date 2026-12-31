@@ -17,6 +17,30 @@ function rayPath(index: number): string {
 
 const RAYS = Array.from({ length: RAY_COUNT }, (_, index) => rayPath(index)).join('');
 
+/** The rays alone, fading out at `radius`. Whoever draws them places and moves them. */
+export function RayBurst({
+  color,
+  radius,
+  opacity = 1,
+}: {
+  color: string;
+  radius: number;
+  opacity?: number;
+}) {
+  const id = `rays${useId().replace(/:/g, '')}`;
+  return (
+    <Svg height={radius * 2} viewBox={`0 0 ${RADIUS * 2} ${RADIUS * 2}`} width={radius * 2}>
+      <Defs>
+        <RadialGradient cx={RADIUS} cy={RADIUS} gradientUnits="userSpaceOnUse" id={id} r={RADIUS}>
+          <Stop offset="0.3" stopColor={color} stopOpacity={opacity} />
+          <Stop offset="1" stopColor={color} stopOpacity="0" />
+        </RadialGradient>
+      </Defs>
+      <Path d={RAYS} fill={`url(#${id})`} />
+    </Svg>
+  );
+}
+
 /** Quiet rays behind the podium, gone before they reach the nav or the list. */
 export function PodiumRays({
   centerY,
@@ -30,24 +54,15 @@ export function PodiumRays({
   gutter?: number;
 }) {
   const { colors } = useTheme();
-  const ink = color ?? colors.border;
-  const opacity = color ? 1 : 0.6;
-  const id = `rays${useId().replace(/:/g, '')}`;
 
   return (
     <View
       pointerEvents="none"
       style={[styles.window, { top: centerY - RADIUS, left: -gutter, right: -gutter }]}
     >
-      <Svg height={RADIUS * 2} style={styles.rays} width={RADIUS * 2}>
-        <Defs>
-          <RadialGradient cx={RADIUS} cy={RADIUS} gradientUnits="userSpaceOnUse" id={id} r={RADIUS}>
-            <Stop offset="0.3" stopColor={ink} stopOpacity={opacity} />
-            <Stop offset="1" stopColor={ink} stopOpacity="0" />
-          </RadialGradient>
-        </Defs>
-        <Path d={RAYS} fill={`url(#${id})`} />
-      </Svg>
+      <View style={styles.rays}>
+        <RayBurst color={color ?? colors.border} opacity={color ? 1 : 0.6} radius={RADIUS} />
+      </View>
     </View>
   );
 }

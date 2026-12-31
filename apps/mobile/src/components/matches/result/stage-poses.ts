@@ -13,6 +13,8 @@ const FRONT_SCALE = 226 / 199;
 
 export const FACE_BASE = 112;
 export const NUMERAL_BASE = 82;
+/** Name and score, between the face and the lid. */
+export const LABEL_HEIGHT = 58;
 
 export type StageFrame = {
   width: number;

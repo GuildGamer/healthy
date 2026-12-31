@@ -1,3 +1,4 @@
+import type { MatchHonor } from '@product/client';
 import { badgeDefinitionById } from '@product/contract';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import * as Sharing from 'expo-sharing';
@@ -91,6 +92,10 @@ function championEvent(sourceId = 'm1') {
   };
 }
 
+function honor(kind: MatchHonor['kind'], userId: string, displayName: string, proof: string) {
+  return { kind, userId, displayName, title: 'x', proof, shareText: 'x', palette: kind };
+}
+
 const hidden = { includeHiddenElements: true };
 
 async function tapNext(label: string) {
@@ -136,36 +141,54 @@ describe('MatchResultScreen', () => {
     expect(mockedApi.badges.markSeen).toHaveBeenCalledWith({ eventIds: ['event-1'] });
 
     fireEvent.press(screen.getByTestId('match-result-share'));
-    expect(mockPush).toHaveBeenCalledWith(
-      expect.objectContaining({
-        pathname: '/badges/share',
-        params: expect.objectContaining({ badgeId: 'champion' }),
-      }),
-    );
+    fireEvent(screen.getByTestId('match-result-share-room'), 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 520 } },
+    });
+    expect(screen.getByLabelText('Champion, card 1 of 2')).toBeOnTheScreen();
+    expect(screen.getByLabelText('You came 1st, card 2 of 2')).toBeOnTheScreen();
     await view.cleanup();
   });
 
-  it('leaves badges from other contests, and retired awards, out of it', async () => {
-    const honor = {
-      kind: 'comeback' as const,
-      userId: 'me',
-      displayName: 'Nurul',
-      title: 'Comeback King!',
-      proof: '4th → 1st',
-      shareText: 'x',
-      palette: 'comeback',
-    };
-    mockedApi.getMatch.mockResolvedValue({ ...wonBoard(), honors: [honor] });
+  it('says your accolade in words, and never as a badge', async () => {
+    const honors = [
+      honor('comeback', 'me', 'Nurul', '4th → 2nd'),
+      honor('best_set', 'me', 'Nurul', '40 in one go'),
+      honor('biggest_day', 'kemi', 'Kemi', '52 in one day'),
+    ];
+    mockedApi.getMatch.mockResolvedValue({ ...lostBoard(), honors });
     mockedApi.badges.pending.mockResolvedValue({
       events: [championEvent('another'), { ...championEvent(), badgeId: 'comeback' }],
     });
     const view = renderWithClient(<MatchResultScreen matchId="m1" />);
 
     await tapNext('See how you did');
-    expect(screen.getByLabelText('Won it by 9.')).toBeOnTheScreen();
-    expect(screen.queryByText(/Comeback/, hidden)).toBeNull();
+    expect(screen.getByText('Comeback King · 4th to 2nd')).toBeOnTheScreen();
+    expect(screen.queryByText('You earned a badge')).toBeNull();
+    expect(screen.queryByTestId(/match-result-badge/, hidden)).toBeNull();
     expect(mockedApi.badges.markSeen).not.toHaveBeenCalled();
+
+    await tapNext('See everyone');
+    expect(screen.getByTestId('match-standing-accolade-me')).toHaveTextContent(
+      'Comeback King · 4th to 2nd',
+    );
+    expect(screen.getByTestId('match-standing-accolade-kemi')).toHaveTextContent(
+      'Day crusher · 52 minutes in one day',
+    );
+    expect(screen.queryByTestId('match-standing-accolade-tunde')).toBeNull();
     await view.cleanup();
+  });
+
+  it('throws confetti only when you won', async () => {
+    mockedApi.getMatch.mockResolvedValue(wonBoard());
+    const won = renderWithClient(<MatchResultScreen matchId="m1" />);
+    expect(await screen.findByTestId('match-result-confetti', hidden)).toBeOnTheScreen();
+    await won.cleanup();
+
+    mockedApi.getMatch.mockResolvedValue(lostBoard());
+    const lost = renderWithClient(<MatchResultScreen matchId="m1" />);
+    await screen.findByTestId('match-result-headline');
+    expect(screen.queryByTestId('match-result-confetti', hidden)).toBeNull();
+    await lost.cleanup();
   });
 
   it('still plays when badges cannot be read', async () => {
@@ -198,11 +221,12 @@ describe('MatchResultScreen', () => {
     const view = renderWithClient(<MatchResultScreen matchId="m1" />);
 
     await tapNext('See how you did');
-    const card = screen.getByTestId('match-recap-card', hidden);
-    expect(within(card).getByText('1st', hidden)).toBeOnTheScreen();
-    expect(within(card).queryByText(/Ada|Kemi|Tunde/, hidden)).toBeNull();
-
     fireEvent.press(screen.getByTestId('match-result-share'));
+    const picker = screen.getByTestId('match-result-share-picker');
+    expect(within(picker).getAllByText('1st', hidden)).not.toHaveLength(0);
+    expect(within(picker).queryByText(/Ada|Kemi|Tunde/, hidden)).toBeNull();
+
+    fireEvent.press(screen.getByTestId('match-result-share-send'));
     fireEvent.press(await screen.findByTestId('share-dest-overflow'));
     await waitFor(() =>
       expect(Sharing.shareAsync).toHaveBeenCalledWith(
@@ -221,6 +245,7 @@ describe('MatchResultScreen', () => {
 
     await tapNext('See how you did');
     fireEvent.press(screen.getByTestId('match-result-share'));
+    fireEvent.press(screen.getByTestId('match-result-share-send'));
 
     expect(await screen.findByText('Couldn’t make that image. Try again.')).toBeOnTheScreen();
     expect(share).not.toHaveBeenCalled();

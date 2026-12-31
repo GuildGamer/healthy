@@ -17,7 +17,7 @@ export type ConfettiPiece = {
   height: number;
 };
 
-function seeded(seed: number): () => number {
+export function seeded(seed: number): () => number {
   let state = seed % 2147483647;
   if (state <= 0) {
     state += 2147483646;
