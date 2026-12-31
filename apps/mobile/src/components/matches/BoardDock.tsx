@@ -16,6 +16,8 @@ const SESSION_GLYPH: Record<MatchSessionRoute, GlyphName> = {
 
 interface BoardDockProps {
   match: MatchBoard;
+  /** What the page is showing: this week, or the whole contest. */
+  race: MatchBoard;
   isWaiting: boolean;
   /** Reps done but not synced, which already count towards your number. */
   waitingReps?: number;
@@ -30,6 +32,7 @@ interface BoardDockProps {
  */
 export function BoardDock({
   match,
+  race,
   isWaiting,
   waitingReps = 0,
   onAct,
@@ -61,9 +64,9 @@ export function BoardDock({
   );
 
   if (!isWaiting) {
-    const leadLine = match.weekly
-      ? dockLine(match.metric, match.weekly, waitingReps)
-      : boardLeadLine(match);
+    const leadLine =
+      (match.weekly ? dockLine(match.metric, match.weekly, waitingReps) : null) ??
+      boardLeadLine(race);
     return (
       <>
         {leadLine ? (

@@ -1,33 +1,33 @@
+import type { ActivityCardContent } from '@/components/challenges/activity-cards';
+import { DAY_CARD_COPY } from './constants/today-copy';
 import type { DayShareContent } from './types/day-share';
 
-type DayShareHero = { value: string; unit: string };
+/** More would stop reading as "the day's cards". */
+const MAX_DAY_CARDS = 4;
 
-type DayShareFact = { label: string; value: string };
-
-/** A run is the shareable fact; on its first day the day's count stands in. */
-export function dayShareHero(content: DayShareContent): DayShareHero {
-  if (content.streakWeeks > 1) {
-    return { value: String(content.streakWeeks), unit: 'weeks running' };
-  }
+/**
+ * What the ticket, stickers and front page say about a finished day. A run is
+ * the brag; before there is one, the day's own count stands in. Counts only: no
+ * challenge name, condition or reading ever leaves the phone.
+ */
+export function dayCardContent(content: DayShareContent): ActivityCardContent {
+  const { completedCount, totalCount, streakWeeks, weekday, kinds = [] } = content;
+  const hasRun = streakWeeks > 1;
+  const what = hasRun ? DAY_CARD_COPY.weeksRunning : DAY_CARD_COPY.doneToday;
+  const dare = totalCount > 2 ? DAY_CARD_COPY.nothingLeft : DAY_CARD_COPY.dayCleared;
 
   return {
-    value: String(content.completedCount),
-    unit: content.completedCount === 1 ? 'challenge done' : 'challenges done',
+    moment: 'day',
+    value: String(hasRun ? streakWeeks : completedCount),
+    what,
+    whatShort: what,
+    isWord: false,
+    oldBest: null,
+    headline: [`${what}.`, hasRun ? dare : DAY_CARD_COPY.thatsTheDay],
+    foot: hasRun
+      ? DAY_CARD_COPY.tally(completedCount, totalCount, weekday)
+      : DAY_CARD_COPY.thatsTheDay,
+    burst: DAY_CARD_COPY.burst,
+    ...(kinds.length > 0 ? { dayCards: kinds.slice(0, MAX_DAY_CARDS) } : {}),
   };
-}
-
-/** Counts only: no challenge name, condition or reading ever leaves the phone. */
-export function dayShareFacts(content: DayShareContent): DayShareFact[] {
-  const points = { label: 'Points', value: `+${content.pointsToday}` };
-  if (content.streakWeeks > 1) {
-    return [
-      { label: 'Finished', value: `${content.completedCount} of ${content.totalCount}` },
-      points,
-    ];
-  }
-
-  return [
-    points,
-    { label: 'Streak', value: content.streakWeeks === 1 ? 'Week one' : 'Fresh start' },
-  ];
 }

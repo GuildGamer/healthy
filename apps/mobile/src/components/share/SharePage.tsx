@@ -13,7 +13,7 @@ type SharePageProps = {
   layout: SharePagerLayout;
   clip: SetShareClipMedia | null;
   renderVideo?: (clip: SetShareClipMedia) => ReactNode;
-  poster: SharePoster;
+  poster?: SharePoster;
   photoUri: string | null;
   content: ActivityCardContent;
   shownValue?: string;
@@ -54,7 +54,7 @@ export function SharePage({
   }
 
   if (page === 'photo') {
-    return photoUri ? (
+    return poster && photoUri ? (
       <GymPhotoShareCard
         {...layout.card}
         corners="round"

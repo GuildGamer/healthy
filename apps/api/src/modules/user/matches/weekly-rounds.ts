@@ -7,7 +7,6 @@ import {
 } from '@product/contract';
 import { dayKeyFor, instantOnLocalDay, shiftDayKey } from '../../../shared/utils/day-key.js';
 import {
-  STRETCH_SHARE_OF_TARGET,
   TARGET_HISTORY_DAYS,
   TARGET_MAX_WEEKLY_DROP,
   TARGET_MIN_ACTIVE_DAYS,
@@ -27,9 +26,6 @@ import { startOfNextLocalDay } from './match-window.js';
 const DAY_MS = 24 * 60 * 60 * 1000;
 const DAYS_PER_WEEK = 7;
 
-/** Points fold like any other running total, so ranking is written once. */
-const POINT_RULES = { scoringMode: 'cumulative_total' } as const;
-
 export type WeeklyContest = {
   rules: MatchScoringRules;
   startsAt: Date;
@@ -41,18 +37,16 @@ export type WeekPodiumsInput = WeeklyContest & {
   participants: StandingParticipant[];
   /** The contest's own scoring events. */
   events: StandingEvent[];
-  /** The same activity from before the contest began, to work out a first number. */
-  history: StandingEvent[];
 };
 
 export type WeeklyRoundsInput = WeekPodiumsInput & {
+  /** The viewer's same activity from before the contest began, for a first number. */
+  history: StandingEvent[];
   attempts: HonorAttempt[];
   acceptedAtByUser: ReadonlyMap<string, Date>;
   viewerId: string;
   now: Date;
 };
-
-export type DayTarget = { target: number; stretch: number };
 
 type DayTotals = ReadonlyMap<string, number>;
 type Week = { number: number; startsAt: Date; endsAt: Date; dayKeys: string[] };
@@ -150,23 +144,16 @@ function usualTarget(totals: DayTotals, beforeKey: string): number | null {
   return Math.max(1, Math.round(usual * TARGET_SHARE_OF_USUAL));
 }
 
-function withStretch(target: number): DayTarget {
-  return {
-    target,
-    stretch: Math.max(target + 1, Math.ceil(target * STRETCH_SHARE_OF_TARGET)),
-  };
-}
-
 /**
  * One member's number for each contest day. It holds still for a week once
  * there are enough active days behind it; until then it learns daily. Null
- * means no active day yet, when showing up is the point.
+ * means no active day yet, so there is nothing to work one out from.
  */
 export function targetsByDay(
   totals: DayTotals,
   weeks: readonly Pick<Week, 'dayKeys'>[],
-): Map<string, DayTarget | null> {
-  const targets = new Map<string, DayTarget | null>();
+): Map<string, number | null> {
+  const targets = new Map<string, number | null>();
   let previous: number | null = null;
 
   for (const week of weeks) {
@@ -184,47 +171,13 @@ export function targetsByDay(
     for (const dayKey of week.dayKeys) {
       const usual = usualTarget(totals, isSettled ? openKey : dayKey);
       latest = usual === null ? null : Math.max(usual, floor);
-      targets.set(dayKey, latest === null ? null : withStretch(latest));
+      targets.set(dayKey, latest);
     }
 
     previous = latest;
   }
 
   return targets;
-}
-
-/** One event per point, timed to the set that earned it, so ties keep their order. */
-function pointEvents(
-  events: readonly StandingEvent[],
-  weeks: readonly Week[],
-  totalsByUser: ReadonlyMap<string, DayTotals>,
-): StandingEvent[] {
-  const targetsByUser = new Map(
-    [...totalsByUser].map(([userId, totals]) => [userId, targetsByDay(totals, weeks)]),
-  );
-  const ordered = [...events].sort(
-    (left, right) => left.occurredAt.getTime() - right.occurredAt.getTime(),
-  );
-  const running = new Map<string, number>();
-
-  return ordered.flatMap((event) => {
-    const key = `${event.userId}:${event.dayKey}`;
-    const before = running.get(key) ?? 0;
-    const after = before + event.count;
-    running.set(key, after);
-
-    const day = targetsByUser.get(event.userId)?.get(event.dayKey);
-    // A day outside the contest has no entry at all, which is not the same as
-    // a day whose number is still unknown.
-    if (day === undefined) {
-      return [];
-    }
-
-    const marks = day === null ? [1] : [day.target, day.stretch];
-    return marks
-      .filter((mark) => before < mark && after >= mark)
-      .map(() => ({ ...event, count: 1 }));
-  });
 }
 
 function inWeek<T extends StandingEvent>(events: readonly T[], week: Week): T[] {
@@ -236,38 +189,23 @@ function weekStandings(result: StandingsResult): MatchWeekStanding[] {
   return result.standings.map((row) => ({
     userId: row.userId,
     rank: row.rank,
-    points: row.score,
+    score: row.score,
   }));
 }
 
-/**
- * Side titles for a week. A comeback is read off the points race; the sets and
- * days behind the rest are the real ones. The crown and the full week belong
- * to the end of the contest.
- */
-function weekHonors(input: WeeklyRoundsInput, week: Week, points: StandingEvent[]): MatchHonor[] {
-  const shared = {
+/** Side titles for a week. The crown and the full week belong to the end of the contest. */
+function weekHonors(input: WeeklyRoundsInput, week: Week): MatchHonor[] {
+  return computeMatchHonors({
     participants: input.participants,
     startsAt: week.startsAt,
     endsAt: week.endsAt,
     acceptedAtByUser: input.acceptedAtByUser,
-  };
-  const fromSets = computeMatchHonors({
-    ...shared,
     events: inWeek(input.events, week),
     attempts: inWeek(input.attempts, week),
     rules: input.rules,
   }).filter((honor) =>
-    ['best_set', 'fastest_set', 'biggest_day', 'first_score'].includes(honor.kind),
+    ['comeback', 'best_set', 'fastest_set', 'biggest_day', 'first_score'].includes(honor.kind),
   );
-  const fromPoints = computeMatchHonors({
-    ...shared,
-    events: points,
-    attempts: [],
-    rules: { ...input.rules, ...POINT_RULES },
-  }).filter((honor) => honor.kind === 'comeback');
-
-  return [...fromPoints, ...fromSets];
 }
 
 /** The live week and the one before it, or null when the contest has no weeks. */
@@ -280,14 +218,11 @@ export function weeklyRoundsFor(input: WeeklyRoundsInput): MatchWeekly | null {
   }
 
   const totalsByUser = dayTotalsByUser([...input.history, ...input.events]);
-  const points = pointEvents(input.events, weeks, totalsByUser);
-  const rules = { ...input.rules, ...POINT_RULES };
   const standingsFor = (week: Week) =>
-    computeStandings(input.participants, inWeek(points, week), rules);
+    computeStandings(input.participants, inWeek(input.events, week), input.rules);
 
   const todayKey = dayKeyFor(input.timeZone, input.now);
   const yourTotals: DayTotals = totalsByUser.get(input.viewerId) ?? new Map<string, number>();
-  const yourDay = targetsByDay(yourTotals, weeks).get(todayKey) ?? null;
 
   const previous = weeks[current.number - 2];
   const previousResult = previous ? standingsFor(previous) : null;
@@ -296,8 +231,7 @@ export function weeklyRoundsFor(input: WeeklyRoundsInput): MatchWeekly | null {
     week: current.number,
     weekCount: weeks.length,
     endsAt: current.endsAt.toISOString(),
-    yourTarget: yourDay?.target ?? null,
-    yourStretch: yourDay?.stretch ?? null,
+    yourTarget: targetsByDay(yourTotals, weeks).get(todayKey) ?? null,
     yourToday: yourTotals.get(todayKey) ?? 0,
     standings: weekStandings(standingsFor(current)),
     lastWeek:
@@ -305,14 +239,14 @@ export function weeklyRoundsFor(input: WeeklyRoundsInput): MatchWeekly | null {
         ? {
             week: previous.number,
             standings: weekStandings(previousResult),
-            honors: weekHonors(input, previous, inWeek(points, previous)),
+            honors: weekHonors(input, previous),
           }
         : null,
   };
 }
 
 /**
- * Everyone who stood in the top three of a week, level points sharing a place.
+ * Everyone who stood in the top three of a week, level scores sharing a place.
  * Coming last is not a podium, so between two people only a win is listed.
  */
 export function weekPodiumsFor(input: WeekPodiumsInput): MatchWeekPodiums | null {
@@ -321,22 +255,21 @@ export function weekPodiumsFor(input: WeekPodiumsInput): MatchWeekPodiums | null
     return null;
   }
 
-  const totalsByUser = dayTotalsByUser([...input.history, ...input.events]);
-  const points = pointEvents(input.events, weeks, totalsByUser);
-  const rules = { ...input.rules, ...POINT_RULES };
   const playing = input.participants.filter((person) => !person.isPending);
 
   return {
     weekCount: weeks.length,
     places: weeks.flatMap((week) => {
-      const standings = weekStandings(computeStandings(playing, inWeek(points, week), rules));
-      const fewest = Math.min(...standings.map((row) => row.points));
+      const standings = weekStandings(
+        computeStandings(playing, inWeek(input.events, week), input.rules),
+      );
+      const fewest = Math.min(...standings.map((row) => row.score));
       return standings
         .filter(
           (row) =>
-            row.points > 0 &&
+            row.score > 0 &&
             row.rank <= WEEK_PODIUM_PLACES &&
-            (row.rank === 1 || row.points > fewest),
+            (row.rank === 1 || row.score > fewest),
         )
         .map((row) => ({ ...row, week: week.number }));
     }),

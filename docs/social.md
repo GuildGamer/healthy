@@ -165,25 +165,29 @@ boundary.
 
 ### Weekly rounds
 
-A total contest of two weeks or more is also played one week at a time, because
-one person far ahead ends the race for everybody else on day three. **Weeks are
-won on points. The contest itself still goes to the highest total.**
+A total contest of two weeks or more is also raced one week at a time, because
+one person far ahead ends the race for everybody else on day three. **A week is
+won on what was done in it, in the contest's own unit. The contest itself still
+goes to the highest total.** Nothing in a week is a point.
 
-- **Your number** is a bit under what you usually do on an active day (90% of
-  the median over the last 28 days of that activity). Reach it in a day for one
-  point, go 25% past it for a second, and nothing beyond that counts extra.
-- It holds still for a week and eases off by a tenth at most. A strong week can
-  raise it on its own, so holding back before a contest stops paying after a
-  week. With fewer than three active days behind it, it learns daily; with none,
-  a first set is the point.
-- Each member sees only their own number. The group sees points, never the
-  history the number came from.
+- The live board has two tabs. **This week** opens first; **Overall** is the
+  contest. The Home card shows the week, with your overall place under it. A
+  contest shorter than two weeks has one race, so it has no tabs.
+- **Your number** is a private goal for the day: a bit under what you usually do
+  on an active day (90% of the median over the last 28 days of that activity).
+  It is a nudge over the button and after a set. It earns nothing and ranks
+  nobody.
+- It holds still for a week and eases off by a tenth at most. With fewer than
+  three active days behind it, it learns daily; with none, there is no number
+  and the board says what it takes to lead instead.
+- Each member sees only their own number, and only their own history is read to
+  work it out.
 - Everyone starts a week level. Leftover days belong to the last week, whose
   ending is the contest's own. Nothing is stored: weeks are worked out on read
   like everything else (`weekly-rounds.ts`), and `computeStandings` ranks them.
 - When the whole contest ends, the final board says who made the top three of
   each week ("Won week 3 · 2nd in week 2"), above any side title, and anyone who
-  did gets a share card for it. Level points share a place. Last place is never
+  did gets a share card for it. Level scores share a place. Last place is never
   a podium, so between two people only a won week counts (`weekPodiumsFor`).
 - The first open after a week closes plays the ending's own three steps for that
   week, without the win confetti, which belongs to the contest.

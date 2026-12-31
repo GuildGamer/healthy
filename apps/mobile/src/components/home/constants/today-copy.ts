@@ -62,3 +62,14 @@ export const GROUP_MOVE_ACTIVITY: Record<MatchMetric | 'days_completed', string>
   mountain_climbers: 'did a set',
   lunges: 'did a set',
 };
+
+/** The cards a finished day goes out as. */
+export const DAY_CARD_COPY = {
+  weeksRunning: 'weeks running',
+  doneToday: 'done today',
+  thatsTheDay: TODAY_COPY.dayDoneTitle,
+  dayCleared: 'Day cleared.',
+  nothingLeft: 'Nothing left.',
+  tally: (done: number, total: number, weekday: string) => `${done} of ${total} done, ${weekday}`,
+  burst: ['Day', 'done'],
+} as const;

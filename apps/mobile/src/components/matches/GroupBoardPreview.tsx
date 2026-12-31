@@ -6,17 +6,13 @@ import { goBackOrHome } from '@/lib/go-back';
 import { type Theme, useThemedStyles } from '@/theme';
 import { GroupPage } from './GroupPage';
 import { displayNameFor, groupTitle } from './group-today';
-import { formatScore } from './match-metric';
+import { formatBoardScore } from './match-metric';
 import { GROUPS_COPY } from './match-copy';
 
 const BACK_HREF = '/(tabs)/challenges';
 
-/** A group on the live list. In a contest played in weeks, its scores are this week's points. */
-type PreviewItem = MatchListItem & { countsPoints?: boolean };
-
 /** Name and standings from the live list, while the full board is still loading. */
-export function GroupBoardPreview({ item }: { item: PreviewItem }) {
-  const styles = useThemedStyles(createStyles);
+export function GroupBoardPreview({ item }: { item: MatchListItem }) {
   const standings = item.standings ?? item.roster;
 
   return (
@@ -39,13 +35,13 @@ function PreviewStanding({
   isFirst,
 }: {
   row: MatchStanding;
-  rules: PreviewItem;
+  rules: MatchListItem;
   isFirst: boolean;
 }) {
   const styles = useThemedStyles(createStyles);
   const score =
     row.score > 0
-      ? formatScore(rules, row.score).value
+      ? formatBoardScore(rules.scoringMode, rules.metric, row.score).value
       : GROUPS_COPY.noPlace;
 
   return (

@@ -1319,7 +1319,6 @@ export {
   matchLengthDays,
   matchNudgePush,
   matchScoreUnit,
-  MATCH_DAY_POINTS_MAX,
   MATCH_WEEKLY_MIN_DAYS,
   matchTimeLeft,
   matchWindowLength,

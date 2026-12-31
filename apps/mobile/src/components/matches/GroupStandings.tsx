@@ -13,7 +13,7 @@ import { type GroupRules } from './group-rule-copy';
 import { groupToneFor } from './group-tone';
 import { displayNameFor } from './group-today';
 import { BOARD_COPY, GROUPS_COPY } from './match-copy';
-import { formatScore } from './match-metric';
+import { formatBoardScore } from './match-metric';
 import { standingProgress } from './standing-progress';
 
 const LANE_FACE_SIZE = 36;
@@ -45,9 +45,7 @@ export function GroupStandings({
   accolades,
 }: GroupStandingsProps) {
   const sync = usePendingSync();
-  // Waiting reps are not points, so they never go on top of a week's score.
-  const pendingBonus =
-    matchId && !rules.countsPoints ? (sync.pendingCountByMatchId.get(matchId) ?? 0) : 0;
+  const pendingBonus = matchId ? (sync.pendingCountByMatchId.get(matchId) ?? 0) : 0;
   const leadScore = Math.max(
     0,
     ...standings.map((row) => row.score + (row.isYou ? pendingBonus : 0)),
@@ -84,7 +82,7 @@ function laneScoreText(row: MatchStanding, rules: GroupRules, displayScore: numb
     return GROUPS_COPY.noPlace;
   }
 
-  const formatted = formatScore(rules, displayScore);
+  const formatted = formatBoardScore(rules.scoringMode, rules.metric, displayScore);
   if (!formatted.unit) {
     return formatted.value;
   }

@@ -27,7 +27,6 @@ import { activityProofClipSchema } from './proof-clips.js';
 export {
   MATCH_ATTEMPT_MAX_BY_METRIC,
   MATCH_ATTEMPT_SOURCE_BY_METRIC,
-  MATCH_DAY_POINTS_MAX,
   MATCH_DAY_STRIP_MAX_DAYS,
   MATCH_LENGTH_MAX_DAYS,
   MATCH_LENGTH_MIN_DAYS,
@@ -207,9 +206,9 @@ export const matchHonorSchema = z.object({
 });
 
 /**
- * The week inside a longer total contest. Weeks are won on points, so one
- * person's volume cannot settle the month early; the contest itself still goes
- * to the highest total, which stays in `standings`.
+ * The week inside a longer total contest. Everyone restarts level each week and
+ * is ranked on that week's count; the contest itself still goes to the highest
+ * total, which stays in `standings`.
  */
 export const matchWeeklySchema = z.object({
   /** The week being played, counted from 1. */
@@ -218,13 +217,11 @@ export const matchWeeklySchema = z.object({
   /** When this week closes, at midnight in the contest's zone. */
   endsAt: z.string().datetime(),
   /**
-   * What the viewer has to reach today for a point, in the metric's own unit.
-   * Null until they have an active day to work it out from. Only ever the
-   * viewer's own: nobody sees another member's number.
+   * A personal goal for today, in the metric's own unit. It earns nothing and
+   * ranks nobody. Null until they have an active day to work it out from. Only
+   * ever the viewer's own: nobody sees another member's number.
    */
   yourTarget: z.number().int().positive().nullable(),
-  /** What earns the second point. Null whenever `yourTarget` is. */
-  yourStretch: z.number().int().positive().nullable(),
   /** What the viewer has done today, in the metric's own unit. */
   yourToday: z.number().int().nonnegative(),
   standings: z.array(matchWeekStandingSchema),

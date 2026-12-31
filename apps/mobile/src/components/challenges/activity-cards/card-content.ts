@@ -1,10 +1,11 @@
+import type { DeckCardKind } from '@/components/deck';
 import { compactValue } from '@/lib/compact-count';
 import { posterWhen } from '../share-poster';
 import type { SharePoster } from '../types/share-poster';
 import { ACTIVITY_CARD_COPY, FRONT_PAGE_LINES, type FrontPageBeat } from './card-copy';
 
 /** What kind of finish a card is about. It only decides the opening colours. */
-export type ActivityCardMoment = 'reps' | 'plank' | 'walk' | 'gym' | 'newBest' | 'other';
+export type ActivityCardMoment = 'reps' | 'plank' | 'walk' | 'gym' | 'newBest' | 'day' | 'other';
 
 /** Everything the three cards say, worked out once so they never disagree. */
 export type ActivityCardContent = {
@@ -20,6 +21,12 @@ export type ActivityCardContent = {
   /** "31", when this set beat it. */
   oldBest: string | null;
   headline: readonly [string, string];
+  /** The line above the barcode. */
+  foot: string;
+  /** Two short words in the burst. */
+  burst: readonly [string, string];
+  /** The activities of the cards behind a finished day, drawn as little cards. */
+  dayCards?: readonly DeckCardKind[];
 };
 
 const COUNTED_SUFFIX = /, counted by camera$/u;
@@ -47,7 +54,13 @@ export function activityCardContent(
   previousBest: number | null = null,
 ): ActivityCardContent {
   const unit = poster.unit.replace(COUNTED_SUFFIX, '');
-  const plain = { whatShort: unit, isWord: false, oldBest: null };
+  const plain = {
+    whatShort: unit,
+    isWord: false,
+    oldBest: null,
+    foot: ACTIVITY_CARD_COPY.admits,
+    burst: ACTIVITY_CARD_COPY.beatThat,
+  };
 
   if (!/\d/u.test(poster.value)) {
     return {
@@ -57,6 +70,7 @@ export function activityCardContent(
       what: poster.label,
       whatShort: poster.label,
       isWord: true,
+      burst: ACTIVITY_CARD_COPY.nice,
       headline: [poster.label, ''],
     };
   }
@@ -100,11 +114,14 @@ export function activityCardContent(
 
   const oldBest = previousBest === null ? null : compactValue(String(previousBest));
   return {
+    ...plain,
+    ...(oldBest
+      ? { foot: ACTIVITY_CARD_COPY.newBest(oldBest), burst: ACTIVITY_CARD_COPY.best }
+      : {}),
     moment: oldBest ? 'newBest' : 'reps',
     value,
     what,
     whatShort: what,
-    isWord: false,
     oldBest,
     headline: [
       ACTIVITY_CARD_COPY.sentence(what),

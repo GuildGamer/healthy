@@ -2,7 +2,7 @@ import { fontSize, fontWeight, spacing } from '@product/brand';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { DeckButton, DeckNavButton, DeckSheetMessage } from '@/components/deck';
+import { DeckNavButton, DeckSheetMessage } from '@/components/deck';
 import { trackEvent } from '@/lib/analytics';
 import { goBackOrHome } from '@/lib/go-back';
 import { clearPendingShareRoute } from '@/lib/share-card-session';

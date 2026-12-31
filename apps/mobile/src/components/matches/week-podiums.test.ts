@@ -1,10 +1,10 @@
 import { cardWeeks, finalLineByUser, weekPodiumByUser, type WeekPlace } from './week-podiums';
 
-const place = (week: number, rank: number, userId = 'you', points = 9): WeekPlace => ({
+const place = (week: number, rank: number, userId = 'you', score = 9): WeekPlace => ({
   week,
   rank,
   userId,
-  points,
+  score,
 });
 const podiumFor = (places: WeekPlace[], weekCount = 4) =>
   weekPodiumByUser({ weekPodiums: { weekCount, places } }).get('you')!;
@@ -32,7 +32,7 @@ describe('week podiums', () => {
       weekPodiums: { weekCount: 4, places: [place(2, 2), place(3, 1), place(1, 1, 'tunde', 1)] },
     });
     expect(lines.get('you')).toEqual({ title: 'Won week 3', proof: '2nd in week 2' });
-    expect(lines.get('tunde')).toEqual({ title: 'Won week 1', proof: '1 point' });
+    expect(lines.get('tunde')).toEqual({ title: 'Won week 1', proof: '1 push-up' });
   });
 
   it('leaves side titles alone for a contest without weeks', () => {

@@ -12,7 +12,7 @@ import { DeckButton, DeckNavButton, DeckSheetMessage } from '@/components/deck';
 import { SyncStatusLine } from '@/components/feedback/SyncStatusLine';
 import { inviteShareMessage } from '@/components/matches/invite-message';
 import { MATCH_DEFAULT_METRIC } from '@/components/matches/match-metric';
-import { useWeekPointLine } from '@/components/matches/useWeekPointLine';
+import { useWeekNumberLine } from '@/components/matches/useWeekNumberLine';
 import { compactCount } from '@/lib/compact-count';
 import { SetSharePager, SHARE_DEST_COPY, SHARE_PAGE_MARGIN } from '@/components/share';
 import { apiClient } from '@/lib/api';
@@ -203,7 +203,7 @@ export function ChallengeSuccessScreen(props: ChallengeSuccessScreenProps) {
   } = props;
   const router = useRouter();
   const styles = useThemedStyles(createStyles);
-  const weekLine = useWeekPointLine(matchId);
+  const weekLine = useWeekNumberLine(matchId);
   const headline = weekLine ?? (isDayFinished ? SUCCESS_COPY.dayFinished : null);
   const sync = usePendingSync();
   const isStillSyncing = startedSyncing && sync.pendingCount > 0;

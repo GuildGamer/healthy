@@ -95,7 +95,7 @@ describe('result share cards', () => {
   });
 
   it('adds one card for your weeks on the podium', () => {
-    const place = (week: number, rank: number) => ({ week, rank, userId: 'me', points: 9 });
+    const place = (week: number, rank: number) => ({ week, rank, userId: 'me', score: 9 });
     const mine = board(2, 5, {
       weekPodiums: { weekCount: 4, places: [place(1, 3), place(2, 2), place(3, 1)] },
     });

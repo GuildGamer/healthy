@@ -5,15 +5,14 @@ import { ordinal } from '@/components/home/today-labels';
 import { contestDays } from '../group-rerun';
 import { groupTitle } from '../group-today';
 import { RESULT_COPY, WEEK_COPY } from '../match-copy';
-import { formatScore } from '../match-metric';
-import { WEEK_MAX_POINTS, type WeekInfo } from '../week-round';
+import { formatBoardScore } from '../match-metric';
+import type { WeekInfo } from '../week-round';
 import { finishers } from './result-plan';
 
 type ScoredBoard = Pick<
   MatchBoard,
   'metric' | 'scoringMode' | 'dailyScope' | 'standings' | 'startsAt' | 'endsAt' | 'hostTitle'
 > & {
-  countsPoints?: boolean;
   weekInfo?: WeekInfo;
   /** Set for a share card, where 5,940 reads as 5.9k. */
   isCompact?: boolean;
@@ -22,19 +21,19 @@ type ScoredBoard = Pick<
 export type ResultHeadline = { title: string; detail: string };
 
 function scoreText(board: ScoredBoard, score: number): string {
-  const { unit } = formatScore(board, score);
+  const { unit } = formatBoardScore(board.scoringMode, board.metric, score);
   const value = scoreValue(board, score);
   return unit ? `${value} ${unit}` : value;
 }
 
 function scoreValue(board: ScoredBoard, score: number): string {
-  const { value } = formatScore(board, score);
+  const { value } = formatBoardScore(board.scoringMode, board.metric, score);
   return board.isCompact ? compactValue(value) : value;
 }
 
-/** Under a name on the podium. A bare "11" says nothing, so points keep their word. */
+/** Under a name on the podium. A week's count keeps its unit; the contest's own is known by then. */
 export function podiumScore(board: ScoredBoard, score: number): string {
-  return board.countsPoints ? scoreText(board, score) : scoreValue(board, score);
+  return board.weekInfo ? scoreText(board, score) : scoreValue(board, score);
 }
 
 function daysText(board: ScoredBoard): string {
@@ -81,9 +80,7 @@ export function podiumHeadline(board: ScoredBoard): ResultHeadline {
 function yourScoreLine(board: ScoredBoard, you: MatchStanding): string {
   const score = scoreText(board, you.score);
   if (board.weekInfo) {
-    return you.rank === 1
-      ? WEEK_COPY.pointsOutOf(score, WEEK_MAX_POINTS)
-      : WEEK_COPY.pointsThisWeek(score);
+    return you.rank === 1 ? WEEK_COPY.inSevenDays(score) : WEEK_COPY.scoreThisWeek(score);
   }
 
   if (board.scoringMode === 'best_single') {
@@ -122,15 +119,11 @@ export function placeHeadline(board: ScoredBoard): ResultHeadline {
   }
 
   const gap = ahead.score - you.score;
-  if (board.weekInfo && index === 1 && gap > 0) {
-    return { title: WEEK_COPY.offTop(scoreText(board, gap)), detail };
-  }
-
   const target = index === 1 ? RESULT_COPY.theTop : RESULT_COPY.placeTarget(ordinal(ahead.rank));
   return {
     title:
       gap > 0
-        ? RESULT_COPY.offTarget(podiumScore(board, gap), target)
+        ? RESULT_COPY.offTarget(scoreValue(board, gap), target)
         : RESULT_COPY.levelWithTarget(target),
     detail,
   };

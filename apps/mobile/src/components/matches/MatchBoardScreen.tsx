@@ -5,7 +5,13 @@ import { type Href, Redirect, useLocalSearchParams, useRouter } from 'expo-route
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 import { Confetti } from '@/components/celebration';
-import { DeckNavButton, DeckNoteCard, DeckPageNav, DeckToast } from '@/components/deck';
+import {
+  DeckNavButton,
+  DeckNoteCard,
+  DeckPageNav,
+  DeckSegmented,
+  DeckToast,
+} from '@/components/deck';
 import { ScreenLoader } from '@/components/feedback';
 import { ProfilePhotoPreviewModal } from '@/components/profile/ProfilePhotoPreviewModal';
 import { ShareDestinationSheet } from '@/components/share';
@@ -33,6 +39,14 @@ import { closedWeekBoard, isWeekBoard, liveWeekBoard, weekListItem } from './wee
 import { useTheme } from '@/theme';
 
 const BACK_HREF = '/(tabs)/challenges';
+
+type BoardView = 'week' | 'overall';
+
+/** Only a contest played in weeks has two boards to choose from. */
+const BOARD_VIEWS: readonly { id: BoardView; label: string }[] = [
+  { id: 'week', label: WEEK_COPY.thisWeek },
+  { id: 'overall', label: WEEK_COPY.allWeeks },
+];
 
 /** The first open after a group ends is its result; after that, the board is the record. */
 function useIsResultUnseen(match: MatchBoard | undefined): boolean | null {
@@ -157,9 +171,11 @@ function LiveBoard({
     (message: string) => faces.toast.show(message),
     [faces.toast],
   );
-  /** What the page races on: this week's points, or the contest itself. */
-  const shown = liveWeekBoard(match) ?? match;
-  const moments = useGroupBoardMoments(shown, showMomentToast);
+  const week = liveWeekBoard(match);
+  const [view, setView] = useState<BoardView>('week');
+  const shown = view === 'week' && week ? week : match;
+  // Always the same race, so changing tabs never reads as somebody passing you.
+  const moments = useGroupBoardMoments(week ?? match, showMomentToast);
   cheerSentRef.current = moments.onCheerSent;
   const { colors } = useTheme();
   const [previewUri, setPreviewUri] = useState<string | null>(null);
@@ -192,8 +208,6 @@ function LiveBoard({
 
   const sync = usePendingSync();
   const pendingBonus = sync.pendingCountByMatchId.get(match.id) ?? 0;
-  // Waiting reps are not points; the dock counts them against your number instead.
-  const boardBonus = isWeekBoard(shown) ? 0 : pendingBonus;
   const places = isWaiting ? [] : podiumStandings(shown.standings);
   const hasPodium = places.length > 0;
   const faceHandlers: BoardFaceHandlers = {
@@ -259,6 +273,7 @@ function LiveBoard({
             <BoardDock
               isWaiting={isWaiting}
               match={match}
+              race={shown}
               waitingReps={pendingBonus}
               onAct={(session) =>
                 router.navigate(session ? `/matches/${match.id}/${session}` : BACK_HREF)
@@ -284,6 +299,16 @@ function LiveBoard({
             }
           />
         }
+        tabs={
+          week && !isWaiting ? (
+            <DeckSegmented
+              onSelect={setView}
+              options={BOARD_VIEWS}
+              selected={view}
+              testID="match-board-view"
+            />
+          ) : undefined
+        }
         onPullRefresh={onRefresh}
         testID="match-board-screen"
       >
@@ -292,7 +317,7 @@ function LiveBoard({
             handlers={faceHandlers}
             match={shown}
             onOpenMember={openMember}
-            pendingBonus={boardBonus}
+            pendingBonus={pendingBonus}
             places={places}
           />
         ) : (
@@ -302,7 +327,7 @@ function LiveBoard({
           <BoardList
             handlers={faceHandlers}
             onOpenMember={openMember}
-            pendingBonus={boardBonus}
+            pendingBonus={pendingBonus}
             rows={shown.standings.filter((row) => !places.includes(row))}
             rules={shown}
             yourRankPopKey={moments.yourRankPopKey}

@@ -10,7 +10,7 @@ import { ProfileAvatar } from '@/components/profile';
 import { type Theme, useTheme, useThemedStyles } from '@/theme';
 import { TODAY_COPY } from './constants/today-copy';
 import { WEEK_COPY } from '@/components/matches/match-copy';
-import { weekListItem } from '@/components/matches/week-round';
+import { overallLine, weekListItem } from '@/components/matches/week-round';
 import { groupCardCopy } from './group-card-copy';
 import { groupStakeFor, nudgeTargetFor } from './group-stakes';
 import { GroupRoster } from './GroupRoster';
@@ -44,6 +44,7 @@ export function GroupDeckCard({
   const tone = deckCards.tones[kind];
   const action = matchBoardAction(match.scoringMode, match.metric);
   const race = weekListItem(match);
+  const overall = overallLine(match);
   const copy = groupCardCopy(match, now);
   const stake = groupStakeFor(match, now);
   const nudgeTarget = stake === 'settled_today' ? nudgeTargetFor(match) : null;
@@ -114,10 +115,18 @@ export function GroupDeckCard({
               </Text>
             </View>
           ) : null}
+          {overall ? (
+            <Text
+              numberOfLines={1}
+              style={styles.overall}
+              testID={`home-group-overall-${match.id}`}
+            >
+              {overall}
+            </Text>
+          ) : null}
         </View>
         <View style={styles.roster}>
           <GroupRoster
-            countsPoints={race.countsPoints}
             metric={race.metric}
             roster={race.roster}
             scoringMode={race.scoringMode}
@@ -161,6 +170,13 @@ const createStyles = (theme: Theme) =>
       flex: 1,
       color: theme.deckCards.subtext,
       fontSize: fontSize.meta,
+    },
+    overall: {
+      color: theme.deckCards.text,
+      fontSize: fontSize.meta,
+      fontWeight: fontWeight.semibold,
+      lineHeight: 18,
+      marginTop: 8,
     },
     /** The roster gives way on a small phone; the title and the action do not. */
     roster: {

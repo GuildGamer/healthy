@@ -1,4 +1,3 @@
-import { darkDeckCards } from '@product/brand';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -27,27 +26,25 @@ const content = {
   totalCount: 4,
   pointsToday: 500,
   streakWeeks: 7,
+  kinds: ['strength' as const, 'walk' as const],
 };
 
 describe('DayShareScreen', () => {
-  it('defaults to streak and applies a chosen fill', () => {
+  it('opens on the ticket and recolours the picture that is sent', () => {
     render(
       <SafeAreaProvider initialMetrics={safeArea}>
         <DayShareScreen content={content} />
       </SafeAreaProvider>,
     );
 
-    expect(screen.getByTestId('day-share-screen')).toBeOnTheScreen();
-    expect(screen.getByTestId('share-fill-streak').props.accessibilityState).toEqual(
-      expect.objectContaining({ selected: true }),
-    );
+    const ticket = screen.getByTestId('share-card-ticket');
+    expect(ticket.props.accessibilityLabel).toBe('7 weeks running');
+    expect(screen.getAllByText('4 of 4 done, Thursday').length).toBeGreaterThan(0);
+    // The ticket and the stickers carry the day's cards; the front page does not.
+    expect(screen.getAllByTestId('share-card-day-cards')).toHaveLength(2);
 
-    fireEvent.press(screen.getByTestId('share-fill-water'));
-    const root = screen.getByTestId('home-day-share-card');
-    const fillChild = root.children.find(
-      (child: unknown): child is { props: { style?: unknown } } =>
-        typeof child !== 'string' && child != null && typeof child === 'object',
-    );
-    expect(StyleSheet.flatten(fillChild?.props.style)?.backgroundColor).toBe(darkDeckCards.water);
+    fireEvent.press(screen.getByLabelText('Teal'));
+    const sent = screen.getByTestId('share-card-capture', { includeHiddenElements: true });
+    expect(StyleSheet.flatten(sent.props.style).backgroundColor).toBe('#4EC3D0');
   });
 });

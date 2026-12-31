@@ -150,14 +150,13 @@ export const matchStandingSchema = z.object({
 
 /** Only contests this long are split into weeks. Shorter ones have one ending. */
 export const MATCH_WEEKLY_MIN_DAYS = 14;
-/** One point for reaching your number in a day, a second for going well past it. */
-export const MATCH_DAY_POINTS_MAX = 2;
 
-/** One member's place in a single week, scored on points rather than volume. */
+/** One member's place in a single week, on what they did in that week alone. */
 export const matchWeekStandingSchema = z.object({
   userId: z.string().min(1),
   rank: z.number().int().positive(),
-  points: z.number().int().nonnegative(),
+  /** In the metric's own unit, like the contest's score. */
+  score: z.number().int().nonnegative(),
 });
 
 const MINUTE_MS = 60_000;

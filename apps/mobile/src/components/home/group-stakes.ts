@@ -1,6 +1,6 @@
 import type { MatchListItem, MatchMetric, MatchScoringMode, MatchStanding } from '@product/client';
 import { MATCH_METRIC_MEASURE } from '@product/contract/match-board';
-import { dayProgress } from '@/components/matches/week-round';
+import { weekListItem } from '@/components/matches/week-round';
 import type { GroupRival, GroupStake } from './types/group-stakes';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -70,25 +70,12 @@ export function nudgeTargetFor(match: MatchListItem): MatchStanding | null {
   );
 }
 
-/** In a week, today is settled by your own number rather than by anyone else. */
-function weekStake(weekly: NonNullable<MatchListItem['weekly']>): GroupStake {
-  const { kind } = dayProgress(weekly);
-  if (kind === 'full') {
-    return 'settled_today';
-  }
-
-  return kind === 'toTwo' ? 'close_behind' : 'not_started_today';
-}
-
 /** What this group asks of you today, from the board Home already has. */
-export function groupStakeFor(match: MatchListItem, now: Date): GroupStake {
+export function groupStakeFor(item: MatchListItem, now: Date): GroupStake {
+  const match = weekListItem(item);
   const standings = standingsFor(match);
   const you = standings.find((standing) => standing.isYou);
   const rival = rivalFor(standings);
-
-  if (match.weekly) {
-    return weekStake(match.weekly);
-  }
 
   if (!you || !rival) {
     return 'leading';

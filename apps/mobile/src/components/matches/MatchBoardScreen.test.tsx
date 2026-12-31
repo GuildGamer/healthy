@@ -105,6 +105,53 @@ describe('MatchBoardScreen', () => {
     await view.cleanup();
   });
 
+  describe('in a contest played in weeks', () => {
+    const inWeeks = () => {
+      const board = liveBoard();
+      return {
+        ...board,
+        weekly: {
+          week: 3,
+          weekCount: 4,
+          endsAt: board.endsAt,
+          yourTarget: 20,
+          yourToday: 12,
+          standings: board.standings.map((row, index) => ({
+            userId: row.userId,
+            rank: row.isYou ? 1 : index + 2,
+            score: row.isYou ? 31 : 9 - index,
+          })),
+          lastWeek: null,
+        },
+      };
+    };
+
+    it('opens on this week’s real counts, with the whole contest one tap away', async () => {
+      mockedApi.getMatch.mockResolvedValue(inWeeks());
+      const view = renderWithClient(<MatchBoardScreen matchId="m1" />);
+
+      expect(await screen.findByText('31 minutes')).toBeOnTheScreen();
+      expect(screen.getByText(/^Week 3 of 4/)).toBeOnTheScreen();
+      expect(screen.getByText('8 more minutes to hit your number today')).toBeOnTheScreen();
+
+      fireEvent.press(screen.getByTestId('match-board-view-overall'));
+      expect(screen.getByText('112 minutes')).toBeOnTheScreen();
+      expect(screen.getByText(/^Total · /)).toBeOnTheScreen();
+      expect(screen.queryByText('31 minutes')).toBeNull();
+      expect(screen.queryByText(/point/)).toBeNull();
+      await view.cleanup();
+    });
+
+    it('has no tabs when there is only one race', async () => {
+      mockedApi.getMatch.mockResolvedValue(liveBoard());
+      const view = renderWithClient(<MatchBoardScreen matchId="m1" />);
+
+      await screen.findByTestId('match-board-podium');
+      expect(screen.queryByTestId('match-board-view')).toBeNull();
+      await view.cleanup();
+    });
+  });
+
   it('offers the cheer to a screen reader on the whole block', async () => {
     mockedApi.getMatch.mockResolvedValue(liveBoard());
     const view = renderWithClient(<MatchBoardScreen matchId="m1" />);

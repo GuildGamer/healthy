@@ -1,7 +1,7 @@
 import type { MatchListItem, MatchStanding } from '@product/client';
 import { fontSize, fontWeight } from '@product/brand';
 import { StyleSheet, Text, View } from 'react-native';
-import { formatScore, type ScoreRules } from '@/components/matches/match-metric';
+import { formatBoardScore } from '@/components/matches/match-metric';
 import { ProfileAvatar } from '@/components/profile';
 import { type Theme, useThemedStyles } from '@/theme';
 import { TODAY_COPY } from './constants/today-copy';
@@ -11,6 +11,7 @@ const FACE_SIZE = 28;
 /** A seat that has not accepted yet reads as held, not as losing. */
 const PENDING_OPACITY = 0.5;
 
+type ScoreRules = Pick<MatchListItem, 'scoringMode' | 'metric'>;
 type GroupRosterProps = Pick<MatchListItem, 'roster' | 'standings'> & ScoreRules;
 
 /** The person above you, you, and the person below. Falls back to the short roster. */
@@ -51,7 +52,7 @@ function RosterRow({
 }) {
   const styles = useThemedStyles(createStyles);
   const name = standing.isYou ? TODAY_COPY.you : standing.displayName;
-  const formatted = formatScore(rules, standing.score);
+  const formatted = formatBoardScore(rules.scoringMode, rules.metric, standing.score);
 
   return (
     <View

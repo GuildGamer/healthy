@@ -256,22 +256,6 @@ export function formatBoardScore(
   };
 }
 
-/** What a score is counted in. A week inside a longer contest counts points. */
-export type ScoreRules = {
-  scoringMode: MatchScoringMode;
-  metric: MatchMetric;
-  countsPoints?: boolean;
-};
-
-/** `formatBoardScore`, for a board that may be showing a week of points. */
-export function formatScore(rules: ScoreRules, score: number): { value: string; unit: string } {
-  if (rules.countsPoints) {
-    return { value: String(score), unit: score === 1 ? 'point' : 'points' };
-  }
-
-  return formatBoardScore(rules.scoringMode, rules.metric, score);
-}
-
 /** "8 push-ups", "1 minute", "0:20". */
 export function amountText(metric: MatchMetric, amount: number): string {
   const { value, unit } = formatBoardScore('cumulative_total', metric, amount);
