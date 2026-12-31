@@ -1,8 +1,10 @@
 import type { MatchHonor } from '@product/client';
 import { badgeDefinitionById } from '@product/contract';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import * as Sharing from 'expo-sharing';
 import { Share } from 'react-native';
+import { State } from 'react-native-gesture-handler';
+import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
 import { captureRef } from 'react-native-view-shot';
 import { apiClient } from '@/lib/api';
 import { markMatchResultSeen } from '@/lib/seen-match-results';
@@ -102,6 +104,20 @@ async function tapNext(label: string) {
   fireEvent.press(await screen.findByRole('button', { name: label }));
 }
 
+async function tapResultSide(side: 'left' | 'right', x = side === 'left' ? 40 : 300) {
+  const zone = await screen.findByTestId('match-result-taps');
+  fireEvent(zone, 'layout', {
+    nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 844 } },
+  });
+  await act(async () => {
+    fireGestureHandler(getByGestureTestId('match-result-tap'), [
+      { state: State.BEGAN, x, y: 400 },
+      { state: State.ACTIVE, x, y: 400 },
+      { state: State.END, x, y: 400 },
+    ]);
+  });
+}
+
 describe('MatchResultScreen', () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -127,6 +143,45 @@ describe('MatchResultScreen', () => {
     expect(screen.getByText('Final board')).toBeOnTheScreen();
     expect(screen.getByTestId('match-standing-tunde')).toBeOnTheScreen();
     expect(screen.getByTestId('match-run-it-back')).toBeOnTheScreen();
+    await view.cleanup();
+  });
+
+  it('moves through the steps with left and right taps, like a story', async () => {
+    mockedApi.getMatch.mockResolvedValue(lostBoard());
+    const view = renderWithClient(<MatchResultScreen matchId="m1" />);
+
+    expect(await screen.findByTestId('match-result-headline')).toHaveTextContent('Ada took it.');
+    await tapResultSide('left');
+    expect(screen.getByTestId('match-result-headline')).toHaveTextContent('Ada took it.');
+
+    await tapResultSide('right');
+    expect(screen.getByLabelText('9 off the top.')).toBeOnTheScreen();
+
+    await tapResultSide('right');
+    expect(screen.getByText('Final board')).toBeOnTheScreen();
+    fireEvent.scroll(screen.getByTestId('match-result-board'), {
+      nativeEvent: { contentOffset: { x: 0, y: 80 } },
+    });
+    expect(screen.getByText('Final board')).toBeOnTheScreen();
+
+    await tapResultSide('right', 370);
+    expect(screen.getByText('Final board')).toBeOnTheScreen();
+
+    await tapResultSide('left', 20);
+    expect(screen.getByLabelText('9 off the top.')).toBeOnTheScreen();
+
+    fireEvent.press(screen.getByTestId('match-result-close'));
+    await view.cleanup();
+  });
+
+  it('keeps share on the step, and a tap does not leave it', async () => {
+    mockedApi.getMatch.mockResolvedValue(wonBoard());
+    const view = renderWithClient(<MatchResultScreen matchId="m1" />);
+
+    await tapNext('See how you did');
+    fireEvent.press(screen.getByTestId('match-result-share'));
+    expect(screen.getByTestId('match-result-share-picker')).toBeOnTheScreen();
+    expect(screen.queryByTestId('match-result-taps')).toBeNull();
     await view.cleanup();
   });
 

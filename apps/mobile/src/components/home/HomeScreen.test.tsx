@@ -818,6 +818,37 @@ describe('HomeScreen', () => {
     await cleanup();
   });
 
+  it('shows the finished week tiles, rank and tomorrow’s tip on the day-done card', async () => {
+    mockedApi.me.mockResolvedValue(
+      me({
+        weekStreak: weekStreak({
+          weeks: 11,
+          bestWeeks: 11,
+          targetDays: 3,
+          activeDayKeys: ['2026-08-24', '2026-08-25', '2026-08-28'],
+        }),
+      }),
+    );
+    givenChallenges([
+      todayChallenge({ id: 'uc1', status: 'completed', rewardPoints: 100 }),
+      todayChallenge({ id: 'uc2', status: 'completed', rewardPoints: 150 }),
+    ]);
+    const { cleanup } = renderHome();
+
+    const card = await screen.findByTestId('home-day-done');
+    expect(within(card).getByText('That’s your week.')).toBeOnTheScreen();
+    expect(within(card).getByText('11 weeks in a row.')).toBeOnTheScreen();
+    expect(within(card).getByText('Monday')).toBeOnTheScreen();
+    expect(within(card).getByText('Tuesday')).toBeOnTheScreen();
+    expect(within(card).getByText('Today')).toBeOnTheScreen();
+    expect(await within(card).findByText('+250')).toBeOnTheScreen();
+    expect(await within(card).findByText('4th')).toBeOnTheScreen();
+    expect(within(card).getByText('FOR TOMORROW')).toBeOnTheScreen();
+    expect(within(card).getByText('Reduce salt today for better blood pressure')).toBeOnTheScreen();
+
+    await cleanup();
+  });
+
   it('opens day share when the day is done', async () => {
     givenChallenges([
       todayChallenge({

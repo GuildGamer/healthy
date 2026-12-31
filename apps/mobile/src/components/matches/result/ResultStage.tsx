@@ -431,14 +431,10 @@ function useMove(hasMoved: boolean, durationMs: number, isStill: boolean): Share
   const move = useSharedValue(0);
 
   useEffect(() => {
-    if (!hasMoved) {
-      move.value = 0;
-      return;
-    }
-
+    const next = hasMoved ? 1 : 0;
     move.value = isStill
-      ? 1
-      : withTiming(1, { duration: durationMs, easing: Easing.bezier(...MOVE_CURVE) });
+      ? next
+      : withTiming(next, { duration: durationMs, easing: Easing.bezier(...MOVE_CURVE) });
   }, [durationMs, hasMoved, isStill, move]);
 
   return move;
@@ -563,12 +559,12 @@ function Leaving({
   hasLeft: boolean;
   isStill: boolean;
 }) {
-  const shown = useSharedValue(1);
+  const shown = useSharedValue(hasLeft ? 0 : 1);
 
   useEffect(() => {
-    if (hasLeft) {
-      shown.value = withTiming(0, { duration: isStill ? 0 : duration.bump });
-    }
+    shown.value = withTiming(hasLeft ? 0 : 1, {
+      duration: isStill ? 0 : duration.bump,
+    });
   }, [hasLeft, isStill, shown]);
 
   const style = useAnimatedStyle(() => ({ opacity: shown.value }));

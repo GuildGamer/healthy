@@ -254,6 +254,8 @@ export const RESULT_COPY = {
   seeEveryone: 'See everyone',
   finalBoard: 'Final board',
   step: (step: number, total: number) => `Step ${step} of ${total}`,
+  previousStep: 'Previous step',
+  nextStep: 'Next step',
   runItBack: 'Run it back',
   saveCrewForNext: 'Save this crew for next time',
   crewSaved: 'Crew saved',

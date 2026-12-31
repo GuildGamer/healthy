@@ -2,6 +2,7 @@ import type { MatchBoard } from '@product/client';
 import type { BadgePendingEvent } from '@product/contract';
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DeckButton, DeckSheetMessage } from '@/components/deck';
 import { apiClient } from '@/lib/api';
@@ -23,6 +24,7 @@ import { ResultBoard } from './ResultBoard';
 import { ResultDock, ResultIconButton } from './ResultDock';
 import { ResultNav } from './ResultNav';
 import { ResultStage } from './ResultStage';
+import { ResultTapZones } from './ResultTapZones';
 import { stageColorsFor } from './stage-colors';
 import { useContestBadges } from './useContestBadges';
 
@@ -74,8 +76,26 @@ export function ResultFlow({ board, onClose }: { board: MatchBoard; onClose: () 
     setIndex(index + 1);
   }
 
+  function retreat() {
+    if (index === 0) {
+      return;
+    }
+
+    setIndex(index - 1);
+  }
+
+  function goNext() {
+    if (!next) {
+      return;
+    }
+
+    advance();
+  }
+
+  const tapsEnabled = steps.length > 1 && !isSharing && !isRerunOpen;
+
   return (
-    <View style={styles.screen} testID="match-result-screen">
+    <GestureHandlerRootView style={styles.screen} testID="match-result-screen">
       {step === 'nobody' ? (
         <NobodyScored board={board} />
       ) : step === 'board' ? (
@@ -95,6 +115,12 @@ export function ResultFlow({ board, onClose }: { board: MatchBoard; onClose: () 
           view={step}
         />
       )}
+      <ResultTapZones
+        edgeOnly={step === 'board'}
+        enabled={tapsEnabled}
+        onBack={retreat}
+        onNext={goNext}
+      />
       <View style={[styles.nav, { top: insets.top + 8 }]}>
         <ResultNav
           activeColor={colors.text}
@@ -166,7 +192,7 @@ export function ResultFlow({ board, onClose }: { board: MatchBoard; onClose: () 
       {isSharing ? (
         <ResultSharePicker board={board} cards={cards} onClose={() => setIsSharing(false)} />
       ) : null}
-    </View>
+    </GestureHandlerRootView>
   );
 }
 
