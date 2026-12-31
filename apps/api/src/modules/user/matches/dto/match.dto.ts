@@ -1,7 +1,9 @@
 export type {
   CreateMatchOutput as CreateMatchDto,
   ResolvedCreateMatchInput as CreateMatchInputDto,
+  ListLiveMatchesOutput as ListLiveMatchesDto,
   ListMyMatchesOutput as ListMyMatchesDto,
+  PastGroupsSummaryOutput as PastGroupsSummaryDto,
   MatchBoard as MatchBoardDto,
   MatchPreview as MatchPreviewDto,
   PublicMatchInvitePreview as PublicMatchInvitePreviewDto,

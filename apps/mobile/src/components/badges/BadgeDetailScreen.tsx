@@ -30,12 +30,12 @@ import {
   BADGE_SHEET_SIZE,
 } from './constants';
 import { detailContent, type DetailContent } from './detail-content';
-import { startSetHref } from './start-set-href';
 import { BadgeSheetButton } from './BadgeSheetButton';
 import { BadgeSheetRow } from './BadgeSheetRow';
 import { bookSections, sheetBadgeIds } from './book-content';
 import { currentMonthKey, daysLeftInMonth } from './badge-format';
 import { useBadgeSheetSwipe } from './useBadgeSheetSwipe';
+import { useStartSet } from './useStartSet';
 
 /** Past this many characters a headline no longer fits one line. */
 const LONG_HEADLINE = 26;
@@ -83,6 +83,7 @@ export function BadgeDetailScreen({ badgeId }: { badgeId: string }) {
   const sheetBackground =
     theme.scheme === 'light' ? BADGE_SHEET_DAY.background : theme.colors.background;
   const finished = Boolean(content?.earned && !content.nextOpen);
+  const startSet = useStartSet(detailQuery.data?.badge.metric ?? null);
 
   useEffect(() => {
     const ids = [entries[swipe.index - 1]?.badge.id, centredId, entries[swipe.index + 1]?.badge.id];
@@ -105,10 +106,6 @@ export function BadgeDetailScreen({ badgeId }: { badgeId: string }) {
       queryClient.invalidateQueries({ queryKey: BOOK_QUERY_KEY }),
       queryClient.invalidateQueries({ queryKey: MATCHES_QUERY_KEY }),
     ]);
-  }
-
-  async function onStart() {
-    router.push(await startSetHref(detailQuery.data?.badge.metric ?? null));
   }
 
   function onShare() {
@@ -203,7 +200,7 @@ export function BadgeDetailScreen({ badgeId }: { badgeId: string }) {
           content={content}
           onPin={() => void onPin()}
           onShare={onShare}
-          onStart={() => void onStart()}
+          onStart={() => void startSet()}
           pinned={pinned}
         />
       ) : (

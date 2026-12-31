@@ -6,6 +6,7 @@ import { ScreenLoader } from '@/components/feedback';
 import { apiClient } from '@/lib/api';
 import { useSession } from '@/lib/auth-client';
 import { challengesTabHref } from '@/lib/challenges-tab';
+import { liveGroupsQueryOptions } from '@/lib/home-bootstrap';
 import { useReplaceRoute } from '@/lib/use-replace-route';
 
 /**
@@ -21,8 +22,7 @@ export default function ChallengePracticeRoute() {
     enabled: Boolean(session),
   });
   const matchesQuery = useQuery({
-    queryKey: ['matches', 'mine'],
-    queryFn: () => apiClient.listMyMatches(),
+    ...liveGroupsQueryOptions(),
     enabled: Boolean(session),
   });
 
@@ -37,7 +37,7 @@ export default function ChallengePracticeRoute() {
       )
     : undefined;
   const contestRoute = dataReady
-    ? openPoseContestRoute(matchesQuery.data?.live ?? [], occurrence?.capture?.metric)
+    ? openPoseContestRoute(matchesQuery.data ?? [], occurrence?.capture?.metric)
     : null;
 
   useReplaceRoute(contestRoute);

@@ -5,7 +5,7 @@ import { AppState } from 'react-native';
 import { selectDailyTip } from '@/components/tips';
 import { apiClient } from '@/lib/api';
 import { readTodaySteps } from '@/lib/device-health';
-import { homeBootstrapQueryOptions, LIVE_GROUPS_QUERY_KEY } from '@/lib/home-bootstrap';
+import { homeBootstrapQueryOptions, liveGroupsQueryOptions } from '@/lib/home-bootstrap';
 import { useSyncTimeZone } from '@/lib/time-zone';
 import { useAppReviewPrompt } from '@/lib/use-app-review-prompt';
 import { usePushDeviceSync } from '@/lib/use-push-device';
@@ -87,8 +87,7 @@ export function useTodayQueries() {
     queryFn: () => apiClient.listLeaderboard({ period: 'week' }),
   });
   const liveGroupsQuery = useQuery({
-    queryKey: LIVE_GROUPS_QUERY_KEY,
-    queryFn: async () => (await apiClient.listMyMatches()).live,
+    ...liveGroupsQueryOptions(),
     enabled: homeReady,
   });
   const dayKey = challengesQuery.data?.dayKey ?? bootstrapQuery.data?.today.dayKey ?? '';

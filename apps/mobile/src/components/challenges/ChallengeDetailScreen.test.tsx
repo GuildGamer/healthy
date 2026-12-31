@@ -30,7 +30,7 @@ jest.mock('@/lib/api', () => ({
     addChallengeReminder: jest.fn(),
     removeChallengeReminder: jest.fn(),
     getPracticeTotals: jest.fn(),
-    listMyMatches: jest.fn(async () => ({ live: [], past: [] })),
+    listLiveMatches: jest.fn(async () => ({ live: [] })),
     startChallenge: jest.fn(),
     completeChallenge: jest.fn(),
     saveChallengeDraft: jest.fn(),

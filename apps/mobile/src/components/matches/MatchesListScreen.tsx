@@ -1,11 +1,11 @@
-import type { MatchListItem } from '@product/client';
+import type { MatchListItem, PastGroupsSummaryOutput } from '@product/client';
 import { fontSize, spacing } from '@product/brand';
 import { useQuery } from '@tanstack/react-query';
 import { type Href, useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { DeckNoteCard, DeckSectionTitle } from '@/components/deck';
 import { RefreshableScroll } from '@/components/feedback';
-import { apiClient } from '@/lib/api';
+import { liveGroupsQueryOptions, pastGroupsSummaryQueryOptions } from '@/lib/home-bootstrap';
 import { type Theme, useThemedStyles } from '@/theme';
 import { GroupListRow, PastGroupsRow } from './GroupListRow';
 import { GroupsEmptyCard } from './GroupsEmptyCard';
@@ -16,24 +16,25 @@ import { GROUPS_COPY } from './match-copy';
 /** The Groups segment: who has done today in each live group, and the past folded away. */
 export function MatchesListScreen() {
   const styles = useThemedStyles(createStyles);
-  const listQuery = useQuery({
-    queryKey: ['matches', 'mine'],
-    queryFn: () => apiClient.listMyMatches(),
-  });
+  const liveQuery = useQuery(liveGroupsQueryOptions());
+  const summaryQuery = useQuery(pastGroupsSummaryQueryOptions());
 
   return (
     <RefreshableScroll
       contentContainerStyle={styles.content}
-      onPullRefresh={() => listQuery.refetch()}
+      onPullRefresh={() => Promise.all([liveQuery.refetch(), summaryQuery.refetch()])}
       style={styles.screen}
       testID="matches-list-screen"
     >
       <GroupsBody
-        ended={listQuery.data?.ended ?? []}
-        hasFailed={listQuery.isError}
-        isPending={listQuery.isPending}
-        live={listQuery.data?.live ?? []}
-        onRetry={() => void listQuery.refetch()}
+        hasFailed={liveQuery.isError}
+        isPending={liveQuery.isPending}
+        live={liveQuery.data ?? []}
+        onRetry={() => {
+          void liveQuery.refetch();
+          void summaryQuery.refetch();
+        }}
+        summary={summaryQuery.data ?? null}
       />
     </RefreshableScroll>
   );
@@ -41,24 +42,24 @@ export function MatchesListScreen() {
 
 function GroupsBody({
   live,
-  ended,
+  summary,
   isPending,
   hasFailed,
   onRetry,
 }: {
   live: readonly MatchListItem[];
-  ended: readonly MatchListItem[];
+  summary: PastGroupsSummaryOutput | null;
   isPending: boolean;
   hasFailed: boolean;
   onRetry: () => void;
 }) {
   const router = useRouter();
 
-  if (isPending) {
+  if (isPending && live.length === 0) {
     return <GroupsSkeleton />;
   }
 
-  if (hasFailed) {
+  if (hasFailed && live.length === 0) {
     return (
       <DeckNoteCard
         action={{ label: GROUPS_COPY.tryAgain, onPress: onRetry, testID: 'matches-retry' }}
@@ -87,10 +88,10 @@ function GroupsBody({
       ) : (
         <GroupsEmptyCard onStart={() => router.navigate('/matches/create')} />
       )}
-      {ended.length > 0 ? (
+      {summary && summary.endedCount > 0 ? (
         <PastGroupsRow
           onPress={() => router.navigate('/matches/past')}
-          summary={pastGroupsSummary(ended)}
+          summary={pastGroupsSummary(summary)}
         />
       ) : null}
       <VerifyClipLink />

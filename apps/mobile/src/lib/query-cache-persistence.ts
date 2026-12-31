@@ -2,7 +2,11 @@ import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persi
 import { hashKey, type Query, type QueryKey } from '@tanstack/react-query';
 import type { PersistedClient, PersistQueryClientOptions } from '@tanstack/react-query-persist-client';
 import { File, Paths } from 'expo-file-system';
-import { HOME_BOOTSTRAP_QUERY_KEY } from '@/lib/home-bootstrap';
+import {
+  HOME_BOOTSTRAP_QUERY_KEY,
+  LIVE_GROUPS_QUERY_KEY,
+  PAST_GROUPS_SUMMARY_QUERY_KEY,
+} from '@/lib/home-bootstrap';
 
 /** Bump when a persisted query's shape changes so old blobs are dropped. */
 const QUERY_CACHE_VERSION = '1';
@@ -19,8 +23,14 @@ const PERSISTED_QUERY_KEYS: readonly QueryKey[] = [
   ['leaderboard'],
   ['tips'],
   ['challenges', 'catalog'],
+  LIVE_GROUPS_QUERY_KEY,
+  PAST_GROUPS_SUMMARY_QUERY_KEY,
 ];
 const persistedKeyHashes = new Set(PERSISTED_QUERY_KEYS.map((key) => hashKey(key)));
+const ACCOUNT_SCOPED_GROUP_HASHES = new Set(
+  [LIVE_GROUPS_QUERY_KEY, PAST_GROUPS_SUMMARY_QUERY_KEY].map((key) => hashKey(key)),
+);
+const HOME_BOOTSTRAP_HASH = hashKey(HOME_BOOTSTRAP_QUERY_KEY);
 
 function cacheFile(key: string): File {
   // The cache directory: the OS may purge it, which only costs one instant paint.
@@ -74,10 +84,34 @@ function withoutPreviousDays(client: PersistedClient): PersistedClient {
   };
 }
 
+/**
+ * Groups paint with Today only when the saved bootstrap is still there.
+ * That bootstrap is how the app knows whose cache this is.
+ */
+function withoutOrphanedGroups(client: PersistedClient): PersistedClient {
+  const hasBootstrap = client.clientState.queries.some(
+    (query) => query.queryHash === HOME_BOOTSTRAP_HASH,
+  );
+  if (hasBootstrap) {
+    return client;
+  }
+
+  return {
+    ...client,
+    clientState: {
+      ...client.clientState,
+      queries: client.clientState.queries.filter(
+        (query) => !ACCOUNT_SCOPED_GROUP_HASHES.has(query.queryHash),
+      ),
+    },
+  };
+}
+
 const queryCachePersister = createAsyncStoragePersister({
   storage: fileStorage,
   key: QUERY_CACHE_STORAGE_KEY,
-  deserialize: (cached) => withoutPreviousDays(JSON.parse(cached) as PersistedClient),
+  deserialize: (cached) =>
+    withoutOrphanedGroups(withoutPreviousDays(JSON.parse(cached) as PersistedClient)),
 });
 
 function shouldPersistQuery(query: Query): boolean {

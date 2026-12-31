@@ -46,12 +46,9 @@ export function pastGroupMeta(item: MatchListItem): string {
 }
 
 /** "4 ended · you won 2" for the folded row on the Groups list. */
-export function pastGroupsSummary(ended: readonly MatchListItem[]): string {
-  const wins = ended.filter(
-    (item) => item.status === 'completed' && item.yourRank === 1 && item.yourScore > 0,
-  );
-  const endedLabel = `${ended.length} ended`;
-  return wins.length > 0 ? `${endedLabel} · you won ${wins.length}` : endedLabel;
+export function pastGroupsSummary(summary: { endedCount: number; wonCount: number }): string {
+  const endedLabel = `${summary.endedCount} ended`;
+  return summary.wonCount > 0 ? `${endedLabel} · you won ${summary.wonCount}` : endedLabel;
 }
 
 /** Where you finished. A cancelled group has no finish. */

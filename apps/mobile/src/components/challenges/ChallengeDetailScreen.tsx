@@ -25,6 +25,7 @@ import { weekDayKeys } from '@/components/home/day-keys';
 import { WeekStrip } from '@/components/home/WeekStrip';
 import { findBenefitTip, WhyItMatters } from '@/components/tips';
 import { apiClient } from '@/lib/api';
+import { liveGroupsQueryOptions } from '@/lib/home-bootstrap';
 import { goBackOrHome } from '@/lib/go-back';
 import { challengesTabHref } from '@/lib/challenges-tab';
 import { useLiveTodaySteps } from '@/lib/use-live-today-steps';
@@ -343,10 +344,7 @@ function PracticeAgain({ occurrence }: { occurrence: TodayChallenge | null }) {
   const router = useRouter();
   const styles = useThemedStyles(createStyles);
   const metric = practiceMetric(occurrence);
-  const matchesQuery = useQuery({
-    queryKey: ['matches', 'mine'],
-    queryFn: () => apiClient.listMyMatches(),
-  });
+  const matchesQuery = useQuery(liveGroupsQueryOptions());
   const totalsQuery = useQuery({
     queryKey: ['practice', 'totals', metric],
     queryFn: () => apiClient.getPracticeTotals({ metric: metric! }),
@@ -357,7 +355,7 @@ function PracticeAgain({ occurrence }: { occurrence: TodayChallenge | null }) {
     return null;
   }
 
-  const live = matchesQuery.data?.live ?? [];
+  const live = matchesQuery.data ?? [];
   const contest = openPoseContest(live, metric);
   const tally = contest ? null : practiceTallyCopy(totalsQuery.data);
 

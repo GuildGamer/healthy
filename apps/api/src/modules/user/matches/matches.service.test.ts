@@ -15,6 +15,7 @@ import {
   MATCH_WRONG_ACTIVITY,
 } from './errors/match.errors.js';
 import { MatchReactionsService } from './match-reactions.service.js';
+import { matchScopedClientAttemptId } from './constants/match.js';
 import { MatchesService, resolvePerformedAt } from './matches.service.js';
 
 const host = { id: 'host', email: 'host@a.co', name: 'Ada' };
@@ -129,8 +130,68 @@ function loadedMatch(overrides: Partial<MockMatch> = {}): MockMatch {
   };
 }
 
-function createPrismaMock(match = loadedMatch()) {
-  const current = { match };
+type OpenContestWhere = {
+  status?: string;
+  metric?: string;
+  scoringMode?: { in: string[] };
+  participants?: { some: { userId: string; acceptedAt?: { not: null } } };
+  id?: { not: string };
+  startsAt?: { lte: Date };
+};
+
+function findStoredMatch(
+  current: { match: MockMatch; matches: MockMatch[] },
+  where: { id?: string; inviteToken?: string },
+): MockMatch | null {
+  return (
+    current.matches.find(
+      (row) =>
+        (where.id !== undefined && row.id === where.id) ||
+        (where.inviteToken !== undefined && row.inviteToken === where.inviteToken),
+    ) ?? null
+  );
+}
+
+function replaceStoredMatch(current: { match: MockMatch; matches: MockMatch[] }, next: MockMatch) {
+  current.matches = current.matches.map((row) => (row.id === next.id ? next : row));
+  if (current.match.id === next.id) {
+    current.match = next;
+  }
+}
+
+function matchesOpenContest(match: MockMatch, where: OpenContestWhere): boolean {
+  if (where.status && match.status !== where.status) {
+    return false;
+  }
+  if (where.metric && match.metric !== where.metric) {
+    return false;
+  }
+  if (where.scoringMode?.in && !where.scoringMode.in.includes(match.scoringMode)) {
+    return false;
+  }
+  if (where.id?.not && match.id === where.id.not) {
+    return false;
+  }
+  if (where.startsAt?.lte && match.startsAt.getTime() > where.startsAt.lte.getTime()) {
+    return false;
+  }
+  const seat = where.participants?.some;
+  if (!seat) {
+    return true;
+  }
+  return match.participants.some((row) => {
+    if (row.userId !== seat.userId) {
+      return false;
+    }
+    if (seat.acceptedAt?.not === null && row.acceptedAt === null) {
+      return false;
+    }
+    return true;
+  });
+}
+
+function createPrismaMock(match = loadedMatch(), extraMatches: MockMatch[] = []) {
+  const current = { match, matches: [match, ...extraMatches] };
   const prisma = {
     current,
     user: {
@@ -146,18 +207,61 @@ function createPrismaMock(match = loadedMatch()) {
       findMany: vi.fn().mockResolvedValue([]),
     },
     match: {
-      findUnique: vi.fn().mockImplementation(() => Promise.resolve(current.match)),
-      findUniqueOrThrow: vi.fn().mockImplementation(() => Promise.resolve(current.match)),
+      findUnique: vi.fn().mockImplementation(
+        async ({ where }: { where: { id?: string; inviteToken?: string } }) =>
+          findStoredMatch(current, where),
+      ),
+      findUniqueOrThrow: vi.fn().mockImplementation(
+        async ({ where }: { where: { id?: string; inviteToken?: string } }) => {
+          const found = findStoredMatch(current, where);
+          if (!found) {
+            throw new Error('Match not found');
+          }
+          return found;
+        },
+      ),
+      findMany: vi.fn().mockImplementation(async ({ where }: { where: OpenContestWhere }) =>
+        current.matches.filter((row) => matchesOpenContest(row, where)).map((row) => ({ id: row.id })),
+      ),
       create: vi.fn().mockResolvedValue({ id: 'm1', inviteToken: 'invite_token_1' }),
-      updateMany: vi.fn().mockImplementation(async ({ data }) => {
-        if (current.match.status !== 'open') {
+      count: vi.fn().mockImplementation(
+        async ({
+          where,
+        }: {
+          where: {
+            status?: string | { not: string };
+            winnerUserId?: string;
+            participants: { some: { userId: string } };
+          };
+        }) => {
+          const isParticipant = current.match.participants.some(
+            (row) => row.userId === where.participants.some.userId,
+          );
+          if (!isParticipant) {
+            return 0;
+          }
+
+          if (where.winnerUserId) {
+            return current.match.status === 'completed' &&
+              current.match.winnerUserId === where.winnerUserId
+              ? 1
+              : 0;
+          }
+
+          return current.match.status !== 'open' ? 1 : 0;
+        },
+      ),
+      updateMany: vi.fn().mockImplementation(async ({ where, data }) => {
+        const target =
+          findStoredMatch(current, where ?? {}) ?? current.match;
+        if (target.status !== 'open') {
           return { count: 0 };
         }
 
-        current.match = {
-          ...current.match,
+        replaceStoredMatch(current, {
+          ...target,
           ...data,
-        };
+        });
         return { count: 1 };
       }),
     },
@@ -170,7 +274,7 @@ function createPrismaMock(match = loadedMatch()) {
     },
     matchParticipant: {
       createMany: vi.fn().mockImplementation(async ({ data }: { data: { userId: string }[] }) => {
-        current.match = {
+        replaceStoredMatch(current, {
           ...current.match,
           participants: [
             ...current.match.participants,
@@ -183,21 +287,27 @@ function createPrismaMock(match = loadedMatch()) {
               user: userWithProfile(row.userId, 'Cam'),
             })),
           ],
-        };
+        });
         return { count: data.length };
       }),
-      updateMany: vi.fn().mockImplementation(async ({ where }: { where: { userId: string } }) => {
-        current.match = {
-          ...current.match,
-          participants: current.match.participants.map((row) =>
-            row.userId === where.userId ? { ...row, acceptedAt: new Date() } : row,
-          ),
-        };
-        return { count: 1 };
-      }),
+      updateMany: vi.fn().mockImplementation(
+        async ({ where }: { where: { userId: string; matchId?: string } }) => {
+          const target =
+            (where.matchId
+              ? current.matches.find((row) => row.id === where.matchId)
+              : current.match) ?? current.match;
+          replaceStoredMatch(current, {
+            ...target,
+            participants: target.participants.map((row) =>
+              row.userId === where.userId ? { ...row, acceptedAt: new Date() } : row,
+            ),
+          });
+          return { count: 1 };
+        },
+      ),
       count: vi.fn().mockImplementation(async () => current.match.participants.length),
       create: vi.fn().mockImplementation(async ({ data }: { data: { userId: string } }) => {
-        current.match = {
+        replaceStoredMatch(current, {
           ...current.match,
           participants: [
             ...current.match.participants,
@@ -210,17 +320,19 @@ function createPrismaMock(match = loadedMatch()) {
               user: userWithProfile(data.userId, 'Bee'),
             },
           ],
-        };
+        });
         return { id: 'p-new' };
       }),
       findMany: vi
         .fn()
         .mockImplementation(
           async ({ where }: { where: { userId: string; match?: { status?: string } } }) =>
-            current.match.participants
-              .filter((row) => row.userId === where.userId)
-              .filter(() => !where.match?.status || where.match.status === current.match.status)
-              .map((row) => ({ ...row, match: current.match })),
+            current.matches.flatMap((match) =>
+              match.participants
+                .filter((row) => row.userId === where.userId)
+                .filter(() => !where.match?.status || match.status === where.match.status)
+                .map((row) => ({ ...row, match })),
+            ),
         ),
       deleteMany: vi.fn().mockResolvedValue({ count: 1 }),
     },
@@ -241,8 +353,9 @@ function createPrismaMock(match = loadedMatch()) {
           if (!key) {
             return null;
           }
+          const stored = current.matches.find((row) => row.id === key.matchId);
           return (
-            current.match.attempts.find(
+            stored?.attempts.find(
               (row) =>
                 row.matchId === key.matchId &&
                 row.userId === key.userId &&
@@ -256,6 +369,7 @@ function createPrismaMock(match = loadedMatch()) {
           data,
         }: {
           data: {
+            matchId: string;
             userId: string;
             count: number;
             durationSeconds: number;
@@ -264,7 +378,8 @@ function createPrismaMock(match = loadedMatch()) {
             performedAt?: Date | null;
           };
         }) => {
-          const duplicate = current.match.attempts.find(
+          const stored = current.matches.find((row) => row.id === data.matchId) ?? current.match;
+          const duplicate = stored.attempts.find(
             (row) =>
               row.userId === data.userId && row.clientAttemptId === data.clientAttemptId,
           );
@@ -272,14 +387,14 @@ function createPrismaMock(match = loadedMatch()) {
             const error = Object.assign(new Error('Unique constraint'), { code: 'P2002' });
             throw error;
           }
-          const id = `a${current.match.attempts.length + 1}`;
-          current.match = {
-            ...current.match,
+          const id = `a${stored.attempts.length + 1}`;
+          replaceStoredMatch(current, {
+            ...stored,
             attempts: [
-              ...current.match.attempts,
+              ...stored.attempts,
               {
                 id,
-                matchId: current.match.id,
+                matchId: stored.id,
                 userId: data.userId,
                 count: data.count,
                 durationSeconds: data.durationSeconds,
@@ -289,7 +404,7 @@ function createPrismaMock(match = loadedMatch()) {
                 recordedAt: new Date(),
               },
             ],
-          };
+          });
           return { id };
         },
       ),
@@ -299,13 +414,15 @@ function createPrismaMock(match = loadedMatch()) {
           where,
         }: {
           where: { matchId: string; userId: string };
-        }) =>
-          current.match.attempts
+        }) => {
+          const stored = current.matches.find((row) => row.id === where.matchId) ?? current.match;
+          return stored.attempts
             .filter((row) => row.matchId === where.matchId && row.userId === where.userId)
             .map((row) => ({
               ...row,
               proofClips: [],
-            })),
+            }));
+        },
       ),
     },
     matchReaction: {
@@ -376,6 +493,13 @@ function createChallengesSpy() {
   };
 }
 
+function createBadgesSpy() {
+  return {
+    evaluateQuiet: vi.fn(async (_userId: string, _fact: { kind: string }) => undefined),
+    evaluateSettledMatch: vi.fn(async () => undefined),
+  };
+}
+
 function createService(
   prisma: ReturnType<typeof createPrismaMock>,
   notifier: ReturnType<typeof createNotifierSpy> = createNotifierSpy(),
@@ -386,6 +510,7 @@ function createService(
   streak: ReturnType<typeof createStreakSpy> = createStreakSpy(),
   matchSettled: ReturnType<typeof createMatchSettledSpy> = createMatchSettledSpy(),
   challenges: ReturnType<typeof createChallengesSpy> = createChallengesSpy(),
+  badges: ReturnType<typeof createBadgesSpy> = createBadgesSpy(),
 ): MatchesService {
   return new MatchesService(
     prisma as never,
@@ -400,6 +525,7 @@ function createService(
     streak as never,
     matchSettled as never,
     challenges as never,
+    badges as never,
   );
 }
 
@@ -457,6 +583,40 @@ function twoPersonMatch(overrides: Partial<MockMatch> = {}) {
     ],
     ...overrides,
   });
+}
+
+function siblingMatch(id: string, overrides: Partial<MockMatch> = {}): MockMatch {
+  return twoPersonMatch({
+    id,
+    inviteToken: `invite_${id}`,
+    participants: [
+      {
+        id: `${id}-p1`,
+        matchId: id,
+        userId: host.id,
+        joinedAt: new Date(),
+        acceptedAt: new Date(),
+        user: userWithProfile(host.id, 'Ada'),
+      },
+      {
+        id: `${id}-p2`,
+        matchId: id,
+        userId: guest.id,
+        joinedAt: new Date(),
+        acceptedAt: new Date(),
+        user: userWithProfile(guest.id, 'Bee'),
+      },
+    ],
+    ...overrides,
+  });
+}
+
+function storedMatch(prisma: ReturnType<typeof createPrismaMock>, matchId: string): MockMatch {
+  const match = prisma.current.matches.find((row) => row.id === matchId);
+  if (!match) {
+    throw new Error(`Missing match ${matchId}`);
+  }
+  return match;
 }
 
 describe('MatchesService', () => {
@@ -1274,6 +1434,210 @@ describe('MatchesService', () => {
     );
   });
 
+  it('credits a group set to every other open group for that activity', async () => {
+    const performedAt = new Date(Date.now() - 60_000).toISOString();
+    const prisma = createPrismaMock(twoPersonMatch(), [siblingMatch('m2')]);
+    const challenges = createChallengesSpy();
+    const badges = createBadgesSpy();
+    const service = createService(
+      prisma,
+      createNotifierSpy(),
+      createAnalyticsSpy(),
+      createInviteAcceptedSpy(),
+      createBoardMoveSpy(),
+      createReactionNotifierSpy(),
+      createStreakSpy(),
+      createMatchSettledSpy(),
+      challenges,
+      badges,
+    );
+
+    await service.submitAttempt(guest, {
+      matchId: 'm1',
+      count: 30,
+      durationSeconds: 55,
+      source: 'in_app_pose',
+      clientAttemptId: 'set-1',
+      performedAt,
+      proofClipId: 'clip-1',
+    });
+
+    expect(storedMatch(prisma, 'm1').attempts).toHaveLength(1);
+    expect(storedMatch(prisma, 'm2').attempts).toEqual([
+      expect.objectContaining({
+        userId: guest.id,
+        count: 30,
+        clientAttemptId: matchScopedClientAttemptId('set-1', 'm2'),
+      }),
+    ]);
+    expect(challenges.creditMeasuredActivity).toHaveBeenCalledTimes(1);
+    expect(
+      badges.evaluateQuiet.mock.calls.filter((call) => call[1]?.kind === 'camera_set'),
+    ).toHaveLength(1);
+    expect(prisma.proofClip.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ matchId: 'm1' }),
+      }),
+    );
+    expect(
+      prisma.proofClip.updateMany.mock.calls.some(
+        (call) => (call[0] as { data?: { matchId?: string } }).data?.matchId === 'm2',
+      ),
+    ).toBe(false);
+  });
+
+  it('credits a group walk to every other open walk group', async () => {
+    const performedAt = new Date(Date.now() - 60_000).toISOString();
+    const prisma = createPrismaMock(twoPersonMatch({ metric: 'walk' }), [
+      siblingMatch('m2', { metric: 'walk' }),
+    ]);
+    const service = createService(prisma);
+
+    await service.submitAttempt(guest, {
+      matchId: 'm1',
+      count: 12,
+      durationSeconds: 12 * 60,
+      source: 'in_app_walk',
+      clientAttemptId: 'walk-1',
+      performedAt,
+    });
+
+    expect(storedMatch(prisma, 'm2').attempts).toEqual([
+      expect.objectContaining({
+        count: 12,
+        clientAttemptId: matchScopedClientAttemptId('walk-1', 'm2'),
+      }),
+    ]);
+  });
+
+  it('skips groups for another activity, pending seats, ended groups, and groups that started later', async () => {
+    const performedAt = new Date(Date.now() - 60_000);
+    const prisma = createPrismaMock(twoPersonMatch(), [
+      siblingMatch('other-activity', { metric: 'squats' }),
+      siblingMatch('pending', {
+        participants: [
+          {
+            id: 'pending-p1',
+            matchId: 'pending',
+            userId: host.id,
+            joinedAt: new Date(),
+            acceptedAt: new Date(),
+            user: userWithProfile(host.id, 'Ada'),
+          },
+          {
+            id: 'pending-p2',
+            matchId: 'pending',
+            userId: guest.id,
+            joinedAt: new Date(),
+            acceptedAt: null,
+            user: userWithProfile(guest.id, 'Bee'),
+          },
+        ],
+      }),
+      siblingMatch('ended', { status: 'completed' }),
+      siblingMatch('later', { startsAt: new Date(performedAt.getTime() + 60_000) }),
+    ]);
+    const service = createService(prisma);
+
+    await service.submitAttempt(guest, {
+      matchId: 'm1',
+      count: 30,
+      durationSeconds: 55,
+      source: 'in_app_pose',
+      clientAttemptId: 'set-1',
+      performedAt: performedAt.toISOString(),
+    });
+
+    expect(storedMatch(prisma, 'other-activity').attempts).toHaveLength(0);
+    expect(storedMatch(prisma, 'pending').attempts).toHaveLength(0);
+    expect(storedMatch(prisma, 'ended').attempts).toHaveLength(0);
+    expect(storedMatch(prisma, 'later').attempts).toHaveLength(0);
+  });
+
+  it('does not credit a pending group from a practice set', async () => {
+    const prisma = createPrismaMock(
+      twoPersonMatch({
+        participants: [
+          {
+            id: 'p1',
+            matchId: 'm1',
+            userId: host.id,
+            joinedAt: new Date(),
+            acceptedAt: new Date(),
+            user: userWithProfile(host.id, 'Ada'),
+          },
+          {
+            id: 'p2',
+            matchId: 'm1',
+            userId: guest.id,
+            joinedAt: new Date(),
+            acceptedAt: null,
+            user: userWithProfile(guest.id, 'Bee'),
+          },
+        ],
+      }),
+    );
+    const service = createService(prisma);
+
+    await expect(
+      service.creditPosePractice(guest, {
+        metric: 'pushups',
+        count: 30,
+        durationSeconds: 55,
+        source: 'in_app_pose',
+        clientAttemptId: 'practice-1',
+      }),
+    ).resolves.toEqual([]);
+    expect(storedMatch(prisma, 'm1').attempts).toHaveLength(0);
+  });
+
+  it('fills a missed sibling group on retry without duplicating the original set', async () => {
+    const performedAt = new Date(Date.now() - 60_000).toISOString();
+    const prisma = createPrismaMock(twoPersonMatch(), [siblingMatch('m2')]);
+    const service = createService(prisma);
+    const payload = {
+      matchId: 'm1',
+      count: 30,
+      durationSeconds: 55,
+      source: 'in_app_pose' as const,
+      clientAttemptId: 'set-1',
+      performedAt,
+    };
+
+    prisma.match.findMany.mockResolvedValueOnce([]);
+    await service.submitAttempt(guest, payload);
+    expect(storedMatch(prisma, 'm1').attempts).toHaveLength(1);
+    expect(storedMatch(prisma, 'm2').attempts).toHaveLength(0);
+
+    await service.submitAttempt(guest, payload);
+    expect(storedMatch(prisma, 'm1').attempts).toHaveLength(1);
+    expect(storedMatch(prisma, 'm2').attempts).toHaveLength(1);
+
+    await service.submitAttempt(guest, payload);
+    expect(storedMatch(prisma, 'm1').attempts).toHaveLength(1);
+    expect(storedMatch(prisma, 'm2').attempts).toHaveLength(1);
+  });
+
+  it('keeps the original group set when a sibling group cannot take it', async () => {
+    const performedAt = new Date(Date.now() - 60_000).toISOString();
+    const prisma = createPrismaMock(twoPersonMatch(), [
+      siblingMatch('m2', { endsAt: new Date(Date.now() - 60_000) }),
+    ]);
+    const service = createService(prisma);
+
+    const board = await service.submitAttempt(guest, {
+      matchId: 'm1',
+      count: 30,
+      durationSeconds: 55,
+      source: 'in_app_pose',
+      clientAttemptId: 'set-1',
+      performedAt,
+    });
+
+    expect(board.yourBestCount).toBe(30);
+    expect(storedMatch(prisma, 'm1').attempts).toHaveLength(1);
+  });
+
   it('skips Mine credit when a practice set is only filling contest boards', async () => {
     const prisma = createPrismaMock(
       loadedMatch({
@@ -1319,7 +1683,7 @@ describe('MatchesService', () => {
         source: 'in_app_pose',
         clientAttemptId: 'attempt-test-1',
       },
-      { applyTowardPersonalGoals: false },
+      { isCreditedCopy: true },
     );
 
     expect(prisma.deviceActivityLog.upsert).not.toHaveBeenCalled();
@@ -1501,6 +1865,41 @@ describe('MatchesService', () => {
 
       await expect(service.listLive(host)).resolves.toEqual([]);
       expect(prisma.match.updateMany).toHaveBeenCalled();
+    });
+
+    it('rejects a signed-out caller', async () => {
+      const service = createService(createPrismaMock(twoPersonMatch()));
+
+      await expect(service.listLive(null)).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
+    });
+  });
+
+  describe('pastSummary', () => {
+    it('counts ended groups and declared wins without loading sets', async () => {
+      const prisma = createPrismaMock(
+        twoPersonMatch({ status: 'completed', winnerUserId: host.id }),
+      );
+      const service = createService(prisma);
+
+      await expect(service.pastSummary(host)).resolves.toEqual({ endedCount: 1, wonCount: 1 });
+      expect(prisma.matchAttempt.findMany).not.toHaveBeenCalled();
+      expect(prisma.matchParticipant.findMany).not.toHaveBeenCalled();
+    });
+
+    it('does not count an open group, or a win for someone else', async () => {
+      const open = createService(createPrismaMock(twoPersonMatch()));
+      await expect(open.pastSummary(host)).resolves.toEqual({ endedCount: 0, wonCount: 0 });
+
+      const lost = createService(
+        createPrismaMock(twoPersonMatch({ status: 'completed', winnerUserId: guest.id })),
+      );
+      await expect(lost.pastSummary(host)).resolves.toEqual({ endedCount: 1, wonCount: 0 });
+    });
+
+    it('rejects a signed-out caller', async () => {
+      const service = createService(createPrismaMock(twoPersonMatch()));
+
+      await expect(service.pastSummary(null)).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
     });
   });
 

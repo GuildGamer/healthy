@@ -38,7 +38,7 @@ jest.mock('@/lib/api', () => ({
     trackAnalyticsEvent: jest.fn(async () => ({ ok: true })),
     updateTimeZone: jest.fn(),
     listTips: jest.fn(),
-    listMyMatches: jest.fn(),
+    listLiveMatches: jest.fn(),
     reactToMatchMember: jest.fn(),
     listChallengeCatalog: jest.fn(),
     setChallengeEnrollment: jest.fn(),
@@ -236,7 +236,7 @@ beforeEach(() => {
     currentUserPoints: 150,
     currentUserVisible: true,
   });
-  mockedApi.listMyMatches.mockResolvedValue({ live: [], ended: [] });
+  mockedApi.listLiveMatches.mockResolvedValue({ live: [] });
   mockedApi.listChallengeCatalog.mockResolvedValue({
     challenges: [],
     enrolledCount: 0,
@@ -291,7 +291,7 @@ describe('HomeScreen', () => {
   });
 
   it('sends another set to the open group contest instead of practice', async () => {
-    mockedApi.listMyMatches.mockResolvedValue({
+    mockedApi.listLiveMatches.mockResolvedValue({
       live: [
         liveGroup({
           id: 'm-push',
@@ -299,7 +299,6 @@ describe('HomeScreen', () => {
           scoringMode: 'cumulative_total',
         }),
       ],
-      ended: [],
     });
     givenChallenges([
       todayChallenge({ id: 'uc-open', title: 'Still open' }),
@@ -874,7 +873,7 @@ describe('HomeScreen', () => {
   });
 
   it('deals a live group as a card whose verb is your next set', async () => {
-    mockedApi.listMyMatches.mockResolvedValue({ live: [liveGroup()], ended: [] });
+    mockedApi.listLiveMatches.mockResolvedValue({ live: [liveGroup()] });
     givenChallenges([todayChallenge({ id: 'uc1', status: 'completed' })]);
     mockedApi.me.mockResolvedValue(me({ hasMembership: true }));
     const { cleanup } = renderHome();
@@ -909,16 +908,15 @@ describe('HomeScreen', () => {
 
     const top = await screen.findByTestId('home-deck-top');
     expect(within(top).getByText("Jess's best is 20 push-ups.")).toBeOnTheScreen();
-    expect(mockedApi.listMyMatches).not.toHaveBeenCalled();
+    expect(mockedApi.listLiveMatches).not.toHaveBeenCalled();
 
     await cleanup();
   });
 
   it('mentions the latest move in a live group, by name and time only', async () => {
     const movedAt = new Date(Date.now() - 4 * 60_000).toISOString();
-    mockedApi.listMyMatches.mockResolvedValue({
+    mockedApi.listLiveMatches.mockResolvedValue({
       live: [liveGroup({ lastMove: { displayName: 'Jess', image: null, movedAt } })],
-      ended: [],
     });
     givenChallenges([todayChallenge({ id: 'uc1' })]);
     const { cleanup } = renderHome();
@@ -931,7 +929,7 @@ describe('HomeScreen', () => {
   });
 
   it('nudges from the group card once you have gone today and lead', async () => {
-    mockedApi.listMyMatches.mockResolvedValue({
+    mockedApi.listLiveMatches.mockResolvedValue({
       live: [
         liveGroup({
           yourScore: 22,
@@ -955,7 +953,6 @@ describe('HomeScreen', () => {
           ],
         }),
       ],
-      ended: [],
     });
     givenChallenges([todayChallenge({ id: 'uc1', status: 'completed' })]);
     const { cleanup } = renderHome();

@@ -10,6 +10,7 @@ import { ScreenLoader } from '@/components/feedback';
 import { ProfilePhotoPreviewModal } from '@/components/profile/ProfilePhotoPreviewModal';
 import { ShareDestinationSheet } from '@/components/share';
 import { goBackOrHome } from '@/lib/go-back';
+import { liveGroupsQueryOptions } from '@/lib/home-bootstrap';
 import { usePendingSync } from '@/lib/pending-sync-store';
 import { hasSeenMatchResult, hasSeenMatchWeek } from '@/lib/seen-match-results';
 import { podiumStandings } from './board-lead';
@@ -19,6 +20,7 @@ import { BoardHero } from './BoardHero';
 import { BoardList } from './BoardList';
 import { BoardOptionsSheet } from './BoardOptionsSheet';
 import { BoardPodium } from './BoardPodium';
+import { GroupBoardPreview } from './GroupBoardPreview';
 import { GroupPage } from './GroupPage';
 import { groupTitle } from './group-today';
 import { BOARD_COPY, GROUPS_COPY, MATCH_MODE_LABEL, WEEK_COPY } from './match-copy';
@@ -27,7 +29,7 @@ import { inviteSharePayload } from './share-match-link';
 import { useFaceTaps } from './useFaceTaps';
 import { useGroupBoard } from './useGroupBoard';
 import { useGroupBoardMoments } from './useGroupBoardMoments';
-import { closedWeekBoard, isWeekBoard, liveWeekBoard } from './week-round';
+import { closedWeekBoard, isWeekBoard, liveWeekBoard, weekListItem } from './week-round';
 import { useTheme } from '@/theme';
 
 const BACK_HREF = '/(tabs)/challenges';
@@ -68,8 +70,21 @@ export function MatchBoardScreen({ matchId }: { matchId: string }) {
   const { matchQuery, cancel, leave, react } = useGroupBoard(matchId);
   const isResultUnseen = useIsResultUnseen(matchQuery.data);
   const isWeekUnseen = useIsWeekUnseen(matchQuery.data);
+  const liveGroupsQuery = useQuery({
+    ...liveGroupsQueryOptions(),
+    enabled: false,
+  });
+  const cachedGroup = liveGroupsQuery.data?.find((item) => item.id === matchId);
 
-  if (matchQuery.isPending || isResultUnseen === null || isWeekUnseen === null) {
+  if (matchQuery.isPending) {
+    if (cachedGroup) {
+      return <GroupBoardPreview item={weekListItem(cachedGroup)} />;
+    }
+
+    return <ScreenLoader testID="match-board-loading" />;
+  }
+
+  if (isResultUnseen === null || isWeekUnseen === null) {
     return <ScreenLoader testID="match-board-loading" />;
   }
 

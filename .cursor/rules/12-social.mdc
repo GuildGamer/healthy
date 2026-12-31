@@ -85,6 +85,11 @@ activity when the host narrowed the scope), `MatchAttempt` for the
 attempt-driven modes, plus the member's own tracked walks (`DeviceActivityLog`)
 for a walk contest. Never require a second log of the same activity.
 
+A set or walk logged in one group also scores in every other open
+`best_single` or `cumulative_total` group the member has already accepted for
+that activity, if that group had started when the work was done. Pending seats
+do not score. Personal goals, badges and History count the set once.
+
 Only sensor-measured work scores. A hand-confirmed walk stays out of the
 standings: a score anybody can type is not one the rest of the group can trust.
 

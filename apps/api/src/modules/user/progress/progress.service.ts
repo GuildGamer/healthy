@@ -49,7 +49,10 @@ import {
   type PeriodReportPeriod,
 } from '@product/contract';
 import { matchMetricSchema } from '@product/contract/match-board';
-import { withoutMatchAttemptActivityMirror } from '../matches/constants/match.js';
+import {
+  contestSetDedupeKey,
+  withoutMatchAttemptActivityMirror,
+} from '../matches/constants/match.js';
 
 type InstantRange = { from: Date; to: Date };
 
@@ -548,6 +551,7 @@ export class ProgressService {
         id: true,
         matchId: true,
         count: true,
+        clientAttemptId: true,
         performedAt: true,
         recordedAt: true,
         match: { select: { metric: true } },
@@ -555,7 +559,7 @@ export class ProgressService {
       },
     });
 
-    const sets: ContestSetRow[] = [];
+    const sets: ContestAttemptSet[] = [];
     for (const row of rows) {
       const metric = matchMetricSchema.safeParse(row.match.metric);
       if (!metric.success) {
@@ -568,9 +572,46 @@ export class ProgressService {
         count: row.count,
         createdAt: row.performedAt ?? row.recordedAt,
         proofClip: activityProofClipFrom(row.proofClips),
+        clientAttemptId: row.clientAttemptId,
       });
     }
 
-    return sets.sort((left, right) => left.createdAt.getTime() - right.createdAt.getTime());
+    return collapseContestSetCopies(sets).sort(
+      (left, right) => left.createdAt.getTime() - right.createdAt.getTime(),
+    );
   }
+}
+
+type ContestAttemptSet = ContestSetRow & { clientAttemptId: string };
+
+/**
+ * One physical set can land on several group boards. History lists the work
+ * once: keep the original attempt when it is still present, otherwise one copy.
+ */
+function collapseContestSetCopies(sets: readonly ContestAttemptSet[]): ContestSetRow[] {
+  const bySet = new Map<string, ContestAttemptSet>();
+  for (const set of sets) {
+    const key = contestSetDedupeKey(set.clientAttemptId, set.matchId);
+    const existing = bySet.get(key);
+    if (!existing) {
+      bySet.set(key, set);
+      continue;
+    }
+
+    const existingIsCopy =
+      contestSetDedupeKey(existing.clientAttemptId, existing.matchId) !== existing.clientAttemptId;
+    const setIsCopy = key !== set.clientAttemptId;
+    if (existingIsCopy && !setIsCopy) {
+      bySet.set(key, set);
+    }
+  }
+
+  return [...bySet.values()].map((set) => ({
+    id: set.id,
+    matchId: set.matchId,
+    metric: set.metric,
+    count: set.count,
+    createdAt: set.createdAt,
+    proofClip: set.proofClip,
+  }));
 }

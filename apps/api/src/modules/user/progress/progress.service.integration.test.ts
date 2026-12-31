@@ -2,6 +2,7 @@ import type { PrismaClient } from '@product/db';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import '../../../load-env.js';
 import { createTestPrismaClient, resetDatabase } from '../../../../test/integration-db.js';
+import { matchScopedClientAttemptId } from '../matches/constants/match.js';
 import { ProgressService } from './progress.service.js';
 
 const user = { id: 'u-progress', email: 'ada@example.com', name: 'Ada' };
@@ -268,5 +269,120 @@ describe('ProgressService against Postgres', () => {
     ]);
     expect(detail.adjustments).toMatchObject([{ reason: 'Welcome bonus', points: 25 }]);
     expect(JSON.stringify(detail)).not.toContain('187');
+  });
+
+  it('lists a set once when it scored on more than one group', async () => {
+    await seedUser(new Date('2026-10-20T09:00:00.000Z'));
+    await prisma.match.createMany({
+      data: [
+        {
+          id: 'm-one',
+          hostUserId: user.id,
+          inviteToken: 'tok_one',
+          metric: 'pushups',
+          scoringMode: 'best_single',
+          startsAt: new Date('2026-10-22T09:00:00.000Z'),
+          endsAt: new Date('2026-10-23T09:00:00.000Z'),
+        },
+        {
+          id: 'm-two',
+          hostUserId: user.id,
+          inviteToken: 'tok_two',
+          metric: 'pushups',
+          scoringMode: 'cumulative_total',
+          startsAt: new Date('2026-10-22T09:00:00.000Z'),
+          endsAt: new Date('2026-10-23T09:00:00.000Z'),
+        },
+      ],
+    });
+    await prisma.matchAttempt.createMany({
+      data: [
+        {
+          id: 'att-original',
+          matchId: 'm-one',
+          userId: user.id,
+          count: 30,
+          durationSeconds: 50,
+          source: 'in_app_pose',
+          clientAttemptId: 'set-1',
+          performedAt: new Date('2026-10-22T11:00:00.000Z'),
+          recordedAt: new Date('2026-10-22T11:00:00.000Z'),
+        },
+        {
+          id: 'att-copy',
+          matchId: 'm-two',
+          userId: user.id,
+          count: 30,
+          durationSeconds: 50,
+          source: 'in_app_pose',
+          clientAttemptId: matchScopedClientAttemptId('set-1', 'm-two'),
+          performedAt: new Date('2026-10-22T11:00:00.000Z'),
+          recordedAt: new Date('2026-10-22T11:00:01.000Z'),
+        },
+      ],
+    });
+
+    const detail = await progress.day(user, TODAY, now);
+
+    expect(detail.contestSets).toMatchObject([
+      { id: 'att-original', matchId: 'm-one', count: 30 },
+    ]);
+  });
+
+  it('keeps one History row after the member leaves the original group', async () => {
+    await seedUser(new Date('2026-10-20T09:00:00.000Z'));
+    await prisma.match.createMany({
+      data: [
+        {
+          id: 'm-keep-a',
+          hostUserId: user.id,
+          inviteToken: 'tok_keep_a',
+          metric: 'pushups',
+          scoringMode: 'best_single',
+          startsAt: new Date('2026-10-22T09:00:00.000Z'),
+          endsAt: new Date('2026-10-23T09:00:00.000Z'),
+        },
+        {
+          id: 'm-keep-b',
+          hostUserId: user.id,
+          inviteToken: 'tok_keep_b',
+          metric: 'pushups',
+          scoringMode: 'best_single',
+          startsAt: new Date('2026-10-22T09:00:00.000Z'),
+          endsAt: new Date('2026-10-23T09:00:00.000Z'),
+        },
+      ],
+    });
+    await prisma.matchAttempt.createMany({
+      data: [
+        {
+          id: 'att-copy-a',
+          matchId: 'm-keep-a',
+          userId: user.id,
+          count: 30,
+          durationSeconds: 50,
+          source: 'in_app_pose',
+          clientAttemptId: matchScopedClientAttemptId('set-1', 'm-keep-a'),
+          performedAt: new Date('2026-10-22T11:00:00.000Z'),
+          recordedAt: new Date('2026-10-22T11:00:00.000Z'),
+        },
+        {
+          id: 'att-copy-b',
+          matchId: 'm-keep-b',
+          userId: user.id,
+          count: 30,
+          durationSeconds: 50,
+          source: 'in_app_pose',
+          clientAttemptId: matchScopedClientAttemptId('set-1', 'm-keep-b'),
+          performedAt: new Date('2026-10-22T11:00:00.000Z'),
+          recordedAt: new Date('2026-10-22T11:00:01.000Z'),
+        },
+      ],
+    });
+
+    const detail = await progress.day(user, TODAY, now);
+
+    expect(detail.contestSets).toHaveLength(1);
+    expect(detail.contestSets[0]).toMatchObject({ count: 30, metric: 'pushups' });
   });
 });

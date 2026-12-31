@@ -58,8 +58,7 @@ describe('past group rows', () => {
   });
 
   it('counts wins on the folded row', () => {
-    expect(pastGroupsSummary([item({}), item({ id: 'b', yourRank: 3 })])).toBe(
-      '2 ended · you won 1',
-    );
+    expect(pastGroupsSummary({ endedCount: 2, wonCount: 1 })).toBe('2 ended · you won 1');
+    expect(pastGroupsSummary({ endedCount: 2, wonCount: 0 })).toBe('2 ended');
   });
 });

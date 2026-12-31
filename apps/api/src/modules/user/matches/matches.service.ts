@@ -11,6 +11,7 @@ import {
   matchInviteUrl,
   resolveMatchLength,
   type DeviceActivity,
+  type ListLiveMatchesOutput,
   type ListMatchMemberActivityOutput,
   type ListMyMatchesOutput,
   type MatchBoard,
@@ -22,6 +23,7 @@ import {
   type MatchScoringMode,
   type MatchWeekly,
   type MatchWeekPodiums,
+  type PastGroupsSummaryOutput,
   type ReactToMatchMemberInput,
   type SubmitMatchAttemptInput,
 } from '@product/contract';
@@ -67,6 +69,7 @@ import {
 import {
   MATCH_LIST_ROSTER_SIZE,
   matchAttemptActivityExternalId,
+  matchScopedClientAttemptId,
   withoutMatchAttemptActivityMirror,
 } from './constants/match.js';
 import { lastMoveFor, rosterFor } from './match-list-item.js';
@@ -117,17 +120,10 @@ function pinnedBadgeLevelFor(
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const CLIENT_ATTEMPT_ID_MAX = 128;
 /** Sets that sync later than this after they finished are rejected. */
 const PERFORMED_AT_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 /** Clock skew allowance for performedAt in the near future. */
 const PERFORMED_AT_FUTURE_SKEW_MS = 2 * 60 * 1000;
-
-/** One habit set → many contests: keep the base id, scope it per match, fit the column. */
-export function matchScopedClientAttemptId(base: string, matchId: string): string {
-  const raw = `${base}:match:${matchId}`;
-  return raw.length <= CLIENT_ATTEMPT_ID_MAX ? raw : raw.slice(0, CLIENT_ATTEMPT_ID_MAX);
-}
 
 function isUniqueConstraintError(error: unknown): boolean {
   return (
@@ -769,6 +765,33 @@ export class MatchesService {
     return Promise.all(stillOpen.map((match) => this.buildListItem(match, user.id)));
   }
 
+  async listLiveForClient(
+    currentUser: AuthenticatedUser | null | undefined,
+  ): Promise<ListLiveMatchesOutput> {
+    return { live: await this.listLive(currentUser) };
+  }
+
+  /**
+   * Counts for the Past groups row. Ended groups are counted, never loaded
+   * or scored, so this stays cheap as the member's history grows.
+   */
+  async pastSummary(
+    currentUser: AuthenticatedUser | null | undefined,
+  ): Promise<PastGroupsSummaryOutput> {
+    const user = requireUser(currentUser);
+    const mine = { participants: { some: { userId: user.id } } };
+    const [endedCount, wonCount] = await Promise.all([
+      this.prisma.match.count({
+        where: { ...mine, status: { not: 'open' } },
+      }),
+      this.prisma.match.count({
+        where: { ...mine, status: 'completed', winnerUserId: user.id },
+      }),
+    ]);
+
+    return { endedCount, wonCount };
+  }
+
   /**
    * Live contests the member has accepted, with who moved today, for the daily
    * reminder to pick a rival from. A pending seat is never read: the member has
@@ -843,6 +866,8 @@ export class MatchesService {
    * skipped. Failures stay quiet: the practice row already saved. Returns the
    * match ids that accepted the set so the client can show contest success.
    * Personal Mine goals were already credited by PracticeService.
+   * Practice walks already score walk boards through tracked-walk reads, so
+   * this path stays pose-only.
    */
   async creditPosePractice(
     currentUser: AuthenticatedUser | null | undefined,
@@ -861,12 +886,46 @@ export class MatchesService {
     }
 
     const user = requireUser(currentUser);
+    return this.creditOpenContests(user, {
+      metric: input.metric,
+      count: input.count,
+      durationSeconds: input.durationSeconds,
+      source: input.source,
+      clientAttemptId: input.clientAttemptId,
+      proofClipId: input.proofClipId,
+    });
+  }
+
+  /**
+   * Writes one set onto every open `best_single` / `cumulative_total` group
+   * the member has already accepted for that activity. Pending seats stay
+   * out. A group that started after the set is skipped. Failures stay quiet
+   * so the original save is never undone.
+   */
+  private async creditOpenContests(
+    user: AuthenticatedUser,
+    input: {
+      metric: MatchMetric;
+      count: number;
+      durationSeconds: number;
+      source: SubmitMatchAttemptInput['source'];
+      clientAttemptId: string;
+      proofClipId?: string;
+      performedAt?: string;
+      excludeMatchId?: string;
+    },
+  ): Promise<string[]> {
+    const occurredAt = input.performedAt ? new Date(input.performedAt) : null;
     const open = await this.prisma.match.findMany({
       where: {
         status: 'open',
         metric: input.metric,
         scoringMode: { in: ['best_single', 'cumulative_total'] },
-        participants: { some: { userId: user.id } },
+        participants: { some: { userId: user.id, acceptedAt: { not: null } } },
+        ...(input.excludeMatchId ? { id: { not: input.excludeMatchId } } : {}),
+        ...(occurredAt && !Number.isNaN(occurredAt.getTime())
+          ? { startsAt: { lte: occurredAt } }
+          : {}),
       },
       select: { id: true },
     });
@@ -882,14 +941,15 @@ export class MatchesService {
             durationSeconds: input.durationSeconds,
             source: input.source,
             clientAttemptId: matchScopedClientAttemptId(input.clientAttemptId, match.id),
-            proofClipId: input.proofClipId,
+            ...(input.performedAt ? { performedAt: input.performedAt } : {}),
+            ...(input.proofClipId ? { proofClipId: input.proofClipId } : {}),
           },
-          { applyTowardPersonalGoals: false },
+          { isCreditedCopy: true },
         );
         credited.push(match.id);
       } catch (error) {
         this.logger.warn(
-          `Could not credit practice set to match ${match.id}`,
+          `Could not credit set to match ${match.id}`,
           error instanceof Error ? error.message : error,
         );
       }
@@ -898,12 +958,33 @@ export class MatchesService {
     return credited;
   }
 
+  /**
+   * After an original group set is saved (or found on retry), fill in every
+   * other matching group. Copies never fan out again.
+   */
+  private async creditSiblingContests(
+    user: AuthenticatedUser,
+    match: LoadedMatch,
+    input: SubmitMatchAttemptInput,
+    clientAttemptId: string,
+  ): Promise<void> {
+    await this.creditOpenContests(user, {
+      metric: match.metric,
+      count: input.count,
+      durationSeconds: input.durationSeconds,
+      source: input.source,
+      clientAttemptId,
+      performedAt: input.performedAt,
+      excludeMatchId: match.id,
+    });
+  }
+
   async submitAttempt(
     currentUser: AuthenticatedUser | null | undefined,
     input: SubmitMatchAttemptInput,
-    options: { applyTowardPersonalGoals?: boolean } = {},
+    options: { isCreditedCopy?: boolean } = {},
   ): Promise<MatchBoardDto> {
-    const applyTowardPersonalGoals = options.applyTowardPersonalGoals !== false;
+    const isCreditedCopy = options.isCreditedCopy === true;
     const user = requireUser(currentUser);
     const loaded = await this.settleIfDue(await this.loadById(input.matchId));
     this.assertParticipant(loaded, user.id);
@@ -938,11 +1019,14 @@ export class MatchesService {
     if (existing) {
       // A half-finished earlier try still needs Mine credit; the attempt row
       // already exists so contests are not double-counted.
-      if (applyTowardPersonalGoals) {
+      if (!isCreditedCopy) {
         await this.applyAttemptTowardPersonalGoals(user, match.metric, existing.id, attemptInput);
       }
       if (input.proofClipId) {
         await this.linkAttemptProofClip(user.id, input.proofClipId, match.id, existing.id);
+      }
+      if (!isCreditedCopy) {
+        await this.creditSiblingContests(user, match, attemptInput, clientAttemptId);
       }
       return this.buildBoard(await this.loadById(match.id), user.id);
     }
@@ -985,8 +1069,11 @@ export class MatchesService {
           },
         },
       });
-      if (raced && applyTowardPersonalGoals) {
+      if (raced && !isCreditedCopy) {
         await this.applyAttemptTowardPersonalGoals(user, match.metric, raced.id, attemptInput);
+      }
+      if (!isCreditedCopy) {
+        await this.creditSiblingContests(user, match, attemptInput, clientAttemptId);
       }
       return this.buildBoard(await this.loadById(match.id), user.id);
     }
@@ -997,6 +1084,7 @@ export class MatchesService {
       source: input.source,
       proofClipId: input.proofClipId,
       performedAt: activeAt,
+      isCreditedCopy,
     });
     if (streak.advanced) {
       await this.badges?.evaluateQuiet(
@@ -1009,7 +1097,7 @@ export class MatchesService {
       this.trackMatchEvent(user, 'challenge_completed_by_recipient', match);
     }
 
-    if (applyTowardPersonalGoals) {
+    if (!isCreditedCopy) {
       await this.applyAttemptTowardPersonalGoals(user, match.metric, attempt.id, attemptInput);
     }
 
@@ -1024,6 +1112,9 @@ export class MatchesService {
         this.logger.error(`Could not notify a board move for match ${match.id}`, error);
       },
     );
+    if (!isCreditedCopy) {
+      await this.creditSiblingContests(user, match, attemptInput, clientAttemptId);
+    }
     return board;
   }
 
@@ -2017,10 +2108,11 @@ export class MatchesService {
       source: string;
       proofClipId?: string;
       performedAt?: Date;
+      isCreditedCopy?: boolean;
     },
   ): Promise<void> {
     const occurredAt = input.performedAt ?? new Date();
-    if (input.source === 'in_app_pose') {
+    if (input.source === 'in_app_pose' && input.isCreditedCopy !== true) {
       await this.badges?.evaluateQuiet(userId, {
         kind: 'camera_set',
         sourceKind: 'match_attempt',

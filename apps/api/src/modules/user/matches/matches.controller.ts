@@ -25,6 +25,22 @@ export class MatchesController {
     });
   }
 
+  @Implement(appContract.listLiveMatches)
+  listLiveMatches(@Req() request: RequestWithAuth) {
+    const user = request.user ?? null;
+    return implement(appContract.listLiveMatches).handler(async () => {
+      return this.matchesService.listLiveForClient(user);
+    });
+  }
+
+  @Implement(appContract.getPastGroupsSummary)
+  getPastGroupsSummary(@Req() request: RequestWithAuth) {
+    const user = request.user ?? null;
+    return implement(appContract.getPastGroupsSummary).handler(async () => {
+      return this.matchesService.pastSummary(user);
+    });
+  }
+
   @Implement(appContract.previewMatch)
   previewMatch(@Req() request: RequestWithAuth) {
     const user = request.user ?? null;

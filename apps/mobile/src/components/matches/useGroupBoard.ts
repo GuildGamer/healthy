@@ -2,7 +2,10 @@ import type { MatchBoard, MatchReactionKind } from '@product/client';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { apiClient } from '@/lib/api';
-import { LIVE_GROUPS_QUERY_KEY } from '@/lib/home-bootstrap';
+import {
+  LIVE_GROUPS_QUERY_KEY,
+  PAST_GROUPS_SUMMARY_QUERY_KEY,
+} from '@/lib/home-bootstrap';
 
 /** The board, and the three things a member can do to it besides playing. */
 export function useGroupBoard(matchId: string) {
@@ -14,17 +17,22 @@ export function useGroupBoard(matchId: string) {
     queryFn: () => apiClient.getMatch({ matchId }),
   });
 
+  async function refreshGroupLists() {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['matches', 'mine'] }),
+      queryClient.invalidateQueries({ queryKey: LIVE_GROUPS_QUERY_KEY }),
+      queryClient.invalidateQueries({ queryKey: PAST_GROUPS_SUMMARY_QUERY_KEY }),
+    ]);
+  }
+
   async function showBoard(board: MatchBoard) {
     queryClient.setQueryData(detailKey, board);
-    await queryClient.invalidateQueries({ queryKey: ['matches', 'mine'] });
+    await refreshGroupLists();
   }
 
   const cancel = useMutation({
     mutationFn: () => apiClient.cancelMatch({ matchId }),
-    onSuccess: async (board: MatchBoard) => {
-      await showBoard(board);
-      await queryClient.invalidateQueries({ queryKey: LIVE_GROUPS_QUERY_KEY });
-    },
+    onSuccess: showBoard,
   });
 
   const leave = useMutation({
@@ -32,6 +40,7 @@ export function useGroupBoard(matchId: string) {
     onSuccess: async (list) => {
       queryClient.setQueryData(['matches', 'mine'], list);
       queryClient.setQueryData(LIVE_GROUPS_QUERY_KEY, list.live);
+      await queryClient.invalidateQueries({ queryKey: PAST_GROUPS_SUMMARY_QUERY_KEY });
       router.replace('/(tabs)/challenges');
     },
   });

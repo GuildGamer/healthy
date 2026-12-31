@@ -103,6 +103,13 @@ Only sensor-measured sources count; a hand-confirmed walk never scores, and the
 group's walk screen writes an attempt and no activity log, so nothing is
 counted twice.
 
+A set or walk logged in one group also scores in every other open
+`best_single` or `cumulative_total` group the member has already accepted for
+that activity, as long as that group had started when the work was done.
+`days_completed` groups keep scoring from finished daily challenges. Pending
+seats stay out. Personal goals, badges and History count the set once. A proof
+clip stays with the group it was filmed for.
+
 ### One ranking rule across all three
 
 Every mode reduces to the same shape: a score per member, and the moment that

@@ -1,6 +1,8 @@
 export type {
   CreateMatchDto,
+  ListLiveMatchesDto,
   ListMyMatchesDto,
+  PastGroupsSummaryDto,
   MatchBoardDto,
   MatchPreviewDto,
   PublicMatchInvitePreviewDto,

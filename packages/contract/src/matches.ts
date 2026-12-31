@@ -454,6 +454,20 @@ export const listMyMatchesOutputSchema = z.object({
   ended: z.array(matchListItemSchema),
 });
 
+/** Live groups only. Finished groups are not loaded or scored. */
+export const listLiveMatchesOutputSchema = z.object({
+  live: z.array(matchListItemSchema),
+});
+
+/**
+ * Counts for the folded Past groups row. `wonCount` is groups whose declared
+ * winner is the caller, so a shared first place counts for one person.
+ */
+export const pastGroupsSummaryOutputSchema = z.object({
+  endedCount: z.number().int().nonnegative(),
+  wonCount: z.number().int().nonnegative(),
+});
+
 export const submitMatchAttemptInputSchema = z.object({
   matchId: z.string().min(1),
   /** Reps for a push-up contest, minutes walked for a walk one. */
@@ -490,6 +504,14 @@ export const createMatchContract = oc
 export const listMyMatchesContract = oc
   .route({ method: 'GET', path: '/matches' })
   .output(listMyMatchesOutputSchema);
+
+export const listLiveMatchesContract = oc
+  .route({ method: 'GET', path: '/matches/live' })
+  .output(listLiveMatchesOutputSchema);
+
+export const getPastGroupsSummaryContract = oc
+  .route({ method: 'GET', path: '/matches/past/summary' })
+  .output(pastGroupsSummaryOutputSchema);
 
 export const previewMatchContract = oc
   .route({ method: 'GET', path: '/matches/invite' })
@@ -594,6 +616,8 @@ export type PublicMatchInvitePreview = z.infer<typeof publicMatchInvitePreviewSc
 export type MatchListItem = z.infer<typeof matchListItemSchema>;
 export type MatchMove = z.infer<typeof matchMoveSchema>;
 export type ListMyMatchesOutput = z.infer<typeof listMyMatchesOutputSchema>;
+export type ListLiveMatchesOutput = z.infer<typeof listLiveMatchesOutputSchema>;
+export type PastGroupsSummaryOutput = z.infer<typeof pastGroupsSummaryOutputSchema>;
 export type SubmitMatchAttemptInput = z.infer<typeof submitMatchAttemptInputSchema>;
 export type ReactToMatchMemberInput = z.infer<typeof reactToMatchMemberInputSchema>;
 export type ListMatchMemberActivityInput = z.infer<typeof listMatchMemberActivityInputSchema>;
