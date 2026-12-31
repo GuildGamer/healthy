@@ -320,17 +320,25 @@ drawn as a badge. The podium-to-you move is two beats
 ### Confetti is earned, not ambient
 
 Confetti is the one decorative flourish, and it is allowed only because it
-marks a finish the person earned. It is not a rain over the screen, not a
-loop, and not a default on every Done.
+marks a finish the person earned. It is not a loop, and not a default on
+every Done. It fills the screen in one place only: winning a challenge.
 
 - **Full burst:** Milestone moments, and camera chime moments (target, score
   to beat, personal best).
 - **Six-piece burst:** a cheer sent or received, from that person's face.
   Light enough to send every day.
+- **Win burst:** winning a challenge, and nothing else. It should look like
+  real confetti: about 75 pieces from behind your block, then 20 from each
+  side a beat later. They tumble, drift and fall off the bottom in about four
+  seconds, in eight colours (mint, gold, pink, blue, coral, violet, teal and
+  white). It never blocks a tap. Full rules in [motion](design/motion.md).
+  Designed; the code still uses the full burst.
 - Bursts from the **source** of the moment (the day card, the HUD count, the
-  face), never from a corner of the page.
-- Under one second. Colours: the brand done colour plus the activity colour
-  (streak colour on a streak milestone). No third palette.
+  face), never from a corner of the page. The win burst's side shots are the
+  one exception.
+- The full and six-piece bursts stay under one second, in the brand done
+  colour plus the activity colour (streak colour on a streak milestone).
+  Only the win burst uses other colours.
 - Off when Reduce Motion is on. Built with Reanimated. No confetti library.
 
 ### Reduce Motion is still the product
