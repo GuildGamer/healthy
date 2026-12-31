@@ -2,10 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ORPCError } from '@orpc/server';
 import { hashPassword } from 'better-auth/crypto';
-import type {
-  AdminOperator,
-  InviteAdminInput,
-} from '@product/contract';
+import type { AdminOperator, InviteAdminInput } from '@product/contract';
 import type { AdminRole, PrismaClient } from '@product/db';
 import {
   type AuthenticatedAdmin,
@@ -97,6 +94,7 @@ export class AdminOperatorsService {
       name: created.name,
       email: created.email,
       adminAppUrl: this.environment.adminAppUrl,
+      apiUrl: this.environment.betterAuthUrl,
     });
     try {
       await this.mailer.sendMessage({

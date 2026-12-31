@@ -1,84 +1,83 @@
-import { brandedMail, type MailParts } from './mail-layout.js';
+import { frontPageMail } from './layout/front-page-mail.js';
+import type { MailParts } from './layout/mail-document.js';
 
 export type MatchSettledMailCopy = {
   subject: string;
+  preheader: string;
+  block: { text: string; color: string; size: number };
   headline: string;
-  bodyLines: readonly string[];
+  body: string;
   ctaLabel: string;
 };
 
-/**
- * Settlement mail that gets people into the result screen to share a card.
- * Voice: beat, board, card, chat — no health language, no em dashes.
- */
-export function matchSettledMailCopy(input: {
+type MatchSettledResult = {
   contestTitle: string;
   isWinner: boolean;
   winnerDisplayName: string | null;
   honorTitle?: string | null;
-}): MatchSettledMailCopy {
+};
+
+/**
+ * Settlement mail that gets people into the result screen to share a card.
+ * Voice: beat, board, card, chat. No health language, no em dashes.
+ */
+export function matchSettledMailCopy(input: MatchSettledResult): MatchSettledMailCopy {
+  const { contestTitle, winnerDisplayName } = input;
+
   if (input.isWinner) {
     return {
-      subject: `You won ${input.contestTitle}`,
-      headline: 'You took it',
-      bodyLines: [
-        'The final board is locked. Open Beatset, grab your card, and drop it in the chat before anyone asks who won.',
-      ],
+      subject: `You won ${contestTitle}`,
+      preheader: 'The board is locked and your card is ready.',
+      block: { text: '1st', color: '#0B7A50', size: 128 },
+      headline: 'You took it.',
+      body: 'The board is locked and your card is ready. Drop it in the chat before anyone asks who won.',
       ctaLabel: 'Share your win',
     };
   }
 
   if (input.honorTitle) {
+    // On a push it shouts. Here the block does that.
+    const title = input.honorTitle.replace(/!+$/u, '');
     return {
-      subject: `${input.honorTitle} · ${input.contestTitle}`,
-      headline: input.honorTitle,
-      bodyLines: [
-        `${input.contestTitle} is over. Your highlight card is ready. Open Beatset and send it to the crew.`,
-      ],
-      ctaLabel: 'Share your honor',
+      subject: `${title} in ${contestTitle}`,
+      preheader: 'That’s you. Your card is ready.',
+      block: { text: title, color: '#D8371F', size: 56 },
+      headline: 'That’s you.',
+      body: `${contestTitle} is over and your card is ready. Send it to the group.`,
+      ctaLabel: 'Share your card',
     };
   }
 
-  if (input.winnerDisplayName) {
+  if (winnerDisplayName) {
     return {
-      subject: `${input.contestTitle} is settled`,
-      headline: `${input.winnerDisplayName} took the top spot`,
-      bodyLines: [
-        'See where you landed, then share your card while the crew is still talking about it.',
-      ],
+      subject: `${winnerDisplayName} won ${contestTitle}`,
+      preheader: 'See where you landed.',
+      block: { text: winnerDisplayName, color: '#0C7B88', size: 112 },
+      headline: 'Took it.',
+      body: 'The board is locked. See where you landed, then share your card while everyone’s still talking.',
       ctaLabel: 'See the final board',
     };
   }
 
   return {
-    subject: `${input.contestTitle} is settled`,
-    headline: 'The contest is over',
-    bodyLines: [
-      'The final board and share cards are in Beatset. Open up and send yours to the chat.',
-    ],
+    subject: `${contestTitle} is over`,
+    preheader: 'No winner this time.',
+    block: { text: 'Over.', color: '#4B37A6', size: 96 },
+    headline: 'No winner this time.',
+    body: 'The final board is up. See where everyone landed.',
     ctaLabel: 'See the final board',
   };
 }
 
-export function matchSettledMail(input: {
-  contestTitle: string;
-  isWinner: boolean;
-  winnerDisplayName: string | null;
-  honorTitle?: string | null;
-  resultUrl: string;
-}): MailParts {
-  const copy = matchSettledMailCopy(input);
+export function matchSettledMail(
+  input: MatchSettledResult & { resultUrl: string; apiUrl: string },
+): MailParts {
+  const { ctaLabel, ...copy } = matchSettledMailCopy(input);
 
-  return brandedMail({
-    subject: copy.subject,
-    eyebrow: input.contestTitle,
-    headline: copy.headline,
-    bodyLines: copy.bodyLines,
-    preheader: copy.bodyLines[0],
-    accentRail: input.isWinner ? '#4F3416' : '#1A2540',
-    cta: {
-      label: copy.ctaLabel,
-      url: input.resultUrl,
-    },
+  return frontPageMail({
+    ...copy,
+    apiUrl: input.apiUrl,
+    kicker: input.contestTitle,
+    action: { label: ctaLabel, url: input.resultUrl },
   });
 }

@@ -1,54 +1,47 @@
 import { describe, expect, it } from 'vitest';
-import {
-  matchSettledMail,
-  matchSettledMailCopy,
-} from './match-settled-mail-content.js';
+import { matchSettledMail, matchSettledMailCopy } from './match-settled-mail-content.js';
+
+const result = { contestTitle: 'Push-up Sunday', isWinner: false, winnerDisplayName: 'Ada' };
 
 describe('matchSettledMailCopy', () => {
   it('asks the winner to share the card', () => {
-    const copy = matchSettledMailCopy({
-      contestTitle: 'Push-up Sunday',
-      isWinner: true,
-      winnerDisplayName: 'Ada',
+    expect(matchSettledMailCopy({ ...result, isWinner: true })).toMatchObject({
+      subject: 'You won Push-up Sunday',
+      block: { text: '1st' },
+      headline: 'You took it.',
+      ctaLabel: 'Share your win',
     });
-    expect(copy.subject).toBe('You won Push-up Sunday');
-    expect(copy.ctaLabel).toBe('Share your win');
-    expect(copy.bodyLines.join(' ')).toMatch(/card/i);
-    expect(copy.bodyLines.join(' ')).not.toContain('—');
   });
 
-  it('pulls non-winners to the board and a share card', () => {
-    const copy = matchSettledMailCopy({
-      contestTitle: 'Push-up Sunday',
-      isWinner: false,
-      winnerDisplayName: 'Ada',
+  it('leads with an accolade, without the shout', () => {
+    expect(matchSettledMailCopy({ ...result, honorTitle: 'Comeback King!' })).toMatchObject({
+      subject: 'Comeback King in Push-up Sunday',
+      block: { text: 'Comeback King' },
+      headline: 'That’s you.',
+      ctaLabel: 'Share your card',
     });
-    expect(copy.headline).toBe('Ada took the top spot');
-    expect(copy.ctaLabel).toBe('See the final board');
-    expect(copy.bodyLines.join(' ')).toMatch(/share/i);
   });
 
-  it('leads with an honor title when present', () => {
-    const copy = matchSettledMailCopy({
-      contestTitle: 'Push-up Sunday',
-      isWinner: false,
-      winnerDisplayName: 'Ada',
-      honorTitle: 'Comeback King!',
+  it('tells everyone else who won', () => {
+    expect(matchSettledMailCopy(result)).toMatchObject({
+      subject: 'Ada won Push-up Sunday',
+      block: { text: 'Ada' },
+      ctaLabel: 'See the final board',
     });
-    expect(copy.headline).toBe('Comeback King!');
-    expect(copy.ctaLabel).toBe('Share your honor');
+  });
+
+  it('says so when nobody did', () => {
+    expect(matchSettledMailCopy({ ...result, winnerDisplayName: null }).headline).toBe(
+      'No winner this time.',
+    );
   });
 });
 
 describe('matchSettledMail', () => {
-  it('embeds the result CTA url', () => {
-    const mail = matchSettledMail({
-      contestTitle: 'Push-up Sunday',
-      isWinner: false,
-      winnerDisplayName: 'Ada',
-      resultUrl: 'https://beatset.tech/matches/m1/result',
-    });
-    expect(mail.html).toContain('https://beatset.tech/matches/m1/result');
-    expect(mail.text).toContain('https://beatset.tech/matches/m1/result');
+  it('opens the result', () => {
+    const resultUrl = 'https://beatset.tech/matches/m1/result';
+    const mail = matchSettledMail({ ...result, resultUrl, apiUrl: 'https://api.example.com' });
+    expect(mail.html).toContain(resultUrl);
+    expect(mail.text).toContain(resultUrl);
   });
 });

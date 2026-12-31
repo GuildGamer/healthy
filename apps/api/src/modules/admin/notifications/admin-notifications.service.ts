@@ -1,19 +1,19 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ORPCError } from '@orpc/server';
-import type {
-  SendAdminNotificationInput,
-  SendAdminNotificationOutput,
-} from '@product/contract';
+import type { SendAdminNotificationInput, SendAdminNotificationOutput } from '@product/contract';
 import type { PrismaClient } from '@product/db';
 import {
   type AuthenticatedAdmin,
   requireAdminPermission,
 } from '../../../shared/types/authenticated-admin.js';
+import { ENVIRONMENT } from '../../shared-modules/config/config.tokens.js';
+import type { Environment } from '../../shared-modules/config/environment.js';
 import { PRISMA } from '../../shared-modules/database/prisma.tokens.js';
 import { EngagementDeliveryService } from '../../shared-modules/engagement/index.js';
 import { adminBroadcastMail } from '../../shared-modules/mail/admin-mail-content.js';
 import type { Mailer } from '../../shared-modules/mail/mailer.js';
 import { MAILER } from '../../shared-modules/mail/mail.tokens.js';
+import { periodHomeOpenUrl } from '../../user/progress/period-home-open-url.js';
 
 type AudienceMember = {
   id: string;
@@ -28,6 +28,7 @@ export class AdminNotificationsService {
     @Inject(PRISMA) private readonly prisma: PrismaClient,
     @Inject(MAILER) private readonly mailer: Mailer,
     private readonly delivery: EngagementDeliveryService,
+    @Inject(ENVIRONMENT) private readonly environment: Environment,
   ) {}
 
   async send(
@@ -123,9 +124,7 @@ export class AdminNotificationsService {
     return null;
   }
 
-  private async resolveAudience(
-    input: SendAdminNotificationInput,
-  ): Promise<AudienceMember[]> {
+  private async resolveAudience(input: SendAdminNotificationInput): Promise<AudienceMember[]> {
     if (input.audience === 'member') {
       const member = await this.prisma.user.findUnique({
         where: { id: input.memberUserId },
@@ -210,7 +209,12 @@ export class AdminNotificationsService {
 
     for (const member of audience) {
       try {
-        const content = adminBroadcastMail({ title: input.title, text: input.body });
+        const content = adminBroadcastMail({
+          title: input.title,
+          text: input.body,
+          apiUrl: this.environment.betterAuthUrl,
+          openUrl: periodHomeOpenUrl(this.environment.websiteUrl),
+        });
         await this.mailer.sendMessage({
           to: member.email,
           subject: content.subject,
@@ -219,10 +223,7 @@ export class AdminNotificationsService {
         });
         sentCount += 1;
       } catch (error) {
-        this.logger.error(
-          `Admin broadcast email failed for ${member.id}`,
-          error,
-        );
+        this.logger.error(`Admin broadcast email failed for ${member.id}`, error);
       }
     }
 
@@ -238,8 +239,7 @@ export class AdminNotificationsService {
       data: {
         adminUserId,
         action: 'notification_broadcast',
-        targetMemberUserId:
-          input.audience === 'member' ? input.memberUserId : null,
+        targetMemberUserId: input.audience === 'member' ? input.memberUserId : null,
         reason: input.title,
         payload: {
           idempotencyKey: input.idempotencyKey,

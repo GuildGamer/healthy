@@ -19,10 +19,11 @@ export type SendByteEmailClient = {
 
 export function createSendByteMailer(
   mail: SendByteMailConfig,
+  apiUrl: string,
   client: SendByteEmailClient = new SendByte(mail.apiKey),
 ): Mailer {
   async function sendOtp(message: OtpMailMessage, kind: OtpMailKind): Promise<void> {
-    const content = otpMailContent(kind, message.otp);
+    const content = otpMailContent(kind, message.otp, apiUrl);
 
     try {
       await client.emails.send({

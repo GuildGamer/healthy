@@ -4,9 +4,9 @@ import { MatchSettledNotifierService } from './match-settled-notifier.service.js
 function createPrismaMock(existingKeys: string[] = []) {
   return {
     notification: {
-      findMany: vi.fn().mockResolvedValue(
-        existingKeys.map((idempotencyKey) => ({ idempotencyKey })),
-      ),
+      findMany: vi
+        .fn()
+        .mockResolvedValue(existingKeys.map((idempotencyKey) => ({ idempotencyKey }))),
       createMany: vi.fn().mockResolvedValue({ count: 0 }),
     },
     user: {
@@ -36,7 +36,7 @@ function createMailer() {
 }
 
 function createEnvironment() {
-  return { websiteUrl: 'https://beatset.tech' };
+  return { websiteUrl: 'https://beatset.tech', betterAuthUrl: 'https://api.example.com' };
 }
 
 function notice(
@@ -116,7 +116,7 @@ describe('MatchSettledNotifierService', () => {
     expect(mailer.sendMessage).toHaveBeenCalledWith(
       expect.objectContaining({
         to: 'bee@example.com',
-        subject: 'Push-up Sunday is settled',
+        subject: 'Ada won Push-up Sunday',
         html: expect.stringContaining('See the final board'),
       }),
     );

@@ -440,7 +440,8 @@ Rules:
   width as the card, taller); the card leaves the band free.
 - Challenge only when friend-challenge is offered. Link-only payloads (invite
   URL + caption) are first-class.
-- Report emails use **Open in Beatset** (deep link to `/progress/report`) when
+- Report emails use **See your week** (or month, or year; deep link to
+  `/progress/report`) when
   the period had activity. Quiet periods use **Do a set** → `/open` (day deck).
   Sharing still happens in-app from the report screen’s Share entry.
 - Activity stats and period reports live under You: week card opens the week
