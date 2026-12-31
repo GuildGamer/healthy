@@ -8613,6 +8613,191 @@
                             }
                           ]
                         },
+                        "weekly": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "week": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                "weekCount": {
+                                  "type": "integer",
+                                  "minimum": 2
+                                },
+                                "endsAt": {
+                                  "type": "string",
+                                  "format": "date-time"
+                                },
+                                "yourTarget": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 0
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "yourStretch": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 0
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "yourToday": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                "standings": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "userId": {
+                                        "type": "string",
+                                        "minLength": 1
+                                      },
+                                      "rank": {
+                                        "type": "integer",
+                                        "minimum": 0
+                                      },
+                                      "points": {
+                                        "type": "integer",
+                                        "minimum": 0
+                                      }
+                                    },
+                                    "required": [
+                                      "userId",
+                                      "rank",
+                                      "points"
+                                    ]
+                                  }
+                                },
+                                "lastWeek": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "week": {
+                                          "type": "integer",
+                                          "minimum": 0
+                                        },
+                                        "standings": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "object",
+                                            "properties": {
+                                              "userId": {
+                                                "type": "string",
+                                                "minLength": 1
+                                              },
+                                              "rank": {
+                                                "type": "integer",
+                                                "minimum": 0
+                                              },
+                                              "points": {
+                                                "type": "integer",
+                                                "minimum": 0
+                                              }
+                                            },
+                                            "required": [
+                                              "userId",
+                                              "rank",
+                                              "points"
+                                            ]
+                                          }
+                                        },
+                                        "honors": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "object",
+                                            "properties": {
+                                              "kind": {
+                                                "enum": [
+                                                  "champion",
+                                                  "best_set",
+                                                  "fastest_set",
+                                                  "biggest_day",
+                                                  "comeback",
+                                                  "photo_finish",
+                                                  "first_score",
+                                                  "iron_week"
+                                                ],
+                                                "type": "string"
+                                              },
+                                              "userId": {
+                                                "type": "string",
+                                                "minLength": 1
+                                              },
+                                              "displayName": {
+                                                "type": "string",
+                                                "minLength": 1
+                                              },
+                                              "title": {
+                                                "type": "string",
+                                                "minLength": 1
+                                              },
+                                              "proof": {
+                                                "type": "string",
+                                                "minLength": 1
+                                              },
+                                              "shareText": {
+                                                "type": "string",
+                                                "minLength": 1
+                                              },
+                                              "palette": {
+                                                "type": "string",
+                                                "minLength": 1
+                                              }
+                                            },
+                                            "required": [
+                                              "kind",
+                                              "userId",
+                                              "displayName",
+                                              "title",
+                                              "proof",
+                                              "shareText",
+                                              "palette"
+                                            ]
+                                          }
+                                        }
+                                      },
+                                      "required": [
+                                        "week",
+                                        "standings",
+                                        "honors"
+                                      ]
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "week",
+                                "weekCount",
+                                "endsAt",
+                                "yourTarget",
+                                "yourStretch",
+                                "yourToday",
+                                "standings",
+                                "lastWeek"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "honors": {
                           "type": "array",
                           "items": {
@@ -8954,6 +9139,191 @@
                                 "isPending"
                               ]
                             }
+                          },
+                          "weekly": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "week": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "weekCount": {
+                                    "type": "integer",
+                                    "minimum": 2
+                                  },
+                                  "endsAt": {
+                                    "type": "string",
+                                    "format": "date-time"
+                                  },
+                                  "yourTarget": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "minimum": 0
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "yourStretch": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "minimum": 0
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "yourToday": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "standings": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "userId": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        },
+                                        "rank": {
+                                          "type": "integer",
+                                          "minimum": 0
+                                        },
+                                        "points": {
+                                          "type": "integer",
+                                          "minimum": 0
+                                        }
+                                      },
+                                      "required": [
+                                        "userId",
+                                        "rank",
+                                        "points"
+                                      ]
+                                    }
+                                  },
+                                  "lastWeek": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "week": {
+                                            "type": "integer",
+                                            "minimum": 0
+                                          },
+                                          "standings": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object",
+                                              "properties": {
+                                                "userId": {
+                                                  "type": "string",
+                                                  "minLength": 1
+                                                },
+                                                "rank": {
+                                                  "type": "integer",
+                                                  "minimum": 0
+                                                },
+                                                "points": {
+                                                  "type": "integer",
+                                                  "minimum": 0
+                                                }
+                                              },
+                                              "required": [
+                                                "userId",
+                                                "rank",
+                                                "points"
+                                              ]
+                                            }
+                                          },
+                                          "honors": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object",
+                                              "properties": {
+                                                "kind": {
+                                                  "enum": [
+                                                    "champion",
+                                                    "best_set",
+                                                    "fastest_set",
+                                                    "biggest_day",
+                                                    "comeback",
+                                                    "photo_finish",
+                                                    "first_score",
+                                                    "iron_week"
+                                                  ],
+                                                  "type": "string"
+                                                },
+                                                "userId": {
+                                                  "type": "string",
+                                                  "minLength": 1
+                                                },
+                                                "displayName": {
+                                                  "type": "string",
+                                                  "minLength": 1
+                                                },
+                                                "title": {
+                                                  "type": "string",
+                                                  "minLength": 1
+                                                },
+                                                "proof": {
+                                                  "type": "string",
+                                                  "minLength": 1
+                                                },
+                                                "shareText": {
+                                                  "type": "string",
+                                                  "minLength": 1
+                                                },
+                                                "palette": {
+                                                  "type": "string",
+                                                  "minLength": 1
+                                                }
+                                              },
+                                              "required": [
+                                                "kind",
+                                                "userId",
+                                                "displayName",
+                                                "title",
+                                                "proof",
+                                                "shareText",
+                                                "palette"
+                                              ]
+                                            }
+                                          }
+                                        },
+                                        "required": [
+                                          "week",
+                                          "standings",
+                                          "honors"
+                                        ]
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "week",
+                                  "weekCount",
+                                  "endsAt",
+                                  "yourTarget",
+                                  "yourStretch",
+                                  "yourToday",
+                                  "standings",
+                                  "lastWeek"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           },
                           "lastMove": {
                             "anyOf": [
@@ -9335,6 +9705,191 @@
                                 "isPending"
                               ]
                             }
+                          },
+                          "weekly": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "week": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "weekCount": {
+                                    "type": "integer",
+                                    "minimum": 2
+                                  },
+                                  "endsAt": {
+                                    "type": "string",
+                                    "format": "date-time"
+                                  },
+                                  "yourTarget": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "minimum": 0
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "yourStretch": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "minimum": 0
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "yourToday": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "standings": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "userId": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        },
+                                        "rank": {
+                                          "type": "integer",
+                                          "minimum": 0
+                                        },
+                                        "points": {
+                                          "type": "integer",
+                                          "minimum": 0
+                                        }
+                                      },
+                                      "required": [
+                                        "userId",
+                                        "rank",
+                                        "points"
+                                      ]
+                                    }
+                                  },
+                                  "lastWeek": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "week": {
+                                            "type": "integer",
+                                            "minimum": 0
+                                          },
+                                          "standings": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object",
+                                              "properties": {
+                                                "userId": {
+                                                  "type": "string",
+                                                  "minLength": 1
+                                                },
+                                                "rank": {
+                                                  "type": "integer",
+                                                  "minimum": 0
+                                                },
+                                                "points": {
+                                                  "type": "integer",
+                                                  "minimum": 0
+                                                }
+                                              },
+                                              "required": [
+                                                "userId",
+                                                "rank",
+                                                "points"
+                                              ]
+                                            }
+                                          },
+                                          "honors": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object",
+                                              "properties": {
+                                                "kind": {
+                                                  "enum": [
+                                                    "champion",
+                                                    "best_set",
+                                                    "fastest_set",
+                                                    "biggest_day",
+                                                    "comeback",
+                                                    "photo_finish",
+                                                    "first_score",
+                                                    "iron_week"
+                                                  ],
+                                                  "type": "string"
+                                                },
+                                                "userId": {
+                                                  "type": "string",
+                                                  "minLength": 1
+                                                },
+                                                "displayName": {
+                                                  "type": "string",
+                                                  "minLength": 1
+                                                },
+                                                "title": {
+                                                  "type": "string",
+                                                  "minLength": 1
+                                                },
+                                                "proof": {
+                                                  "type": "string",
+                                                  "minLength": 1
+                                                },
+                                                "shareText": {
+                                                  "type": "string",
+                                                  "minLength": 1
+                                                },
+                                                "palette": {
+                                                  "type": "string",
+                                                  "minLength": 1
+                                                }
+                                              },
+                                              "required": [
+                                                "kind",
+                                                "userId",
+                                                "displayName",
+                                                "title",
+                                                "proof",
+                                                "shareText",
+                                                "palette"
+                                              ]
+                                            }
+                                          }
+                                        },
+                                        "required": [
+                                          "week",
+                                          "standings",
+                                          "honors"
+                                        ]
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "week",
+                                  "weekCount",
+                                  "endsAt",
+                                  "yourTarget",
+                                  "yourStretch",
+                                  "yourToday",
+                                  "standings",
+                                  "lastWeek"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           },
                           "lastMove": {
                             "anyOf": [
@@ -10112,6 +10667,191 @@
                         }
                       ]
                     },
+                    "weekly": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "week": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "weekCount": {
+                              "type": "integer",
+                              "minimum": 2
+                            },
+                            "endsAt": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "yourTarget": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "yourStretch": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "yourToday": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "standings": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "userId": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "rank": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "points": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  }
+                                },
+                                "required": [
+                                  "userId",
+                                  "rank",
+                                  "points"
+                                ]
+                              }
+                            },
+                            "lastWeek": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "week": {
+                                      "type": "integer",
+                                      "minimum": 0
+                                    },
+                                    "standings": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "userId": {
+                                            "type": "string",
+                                            "minLength": 1
+                                          },
+                                          "rank": {
+                                            "type": "integer",
+                                            "minimum": 0
+                                          },
+                                          "points": {
+                                            "type": "integer",
+                                            "minimum": 0
+                                          }
+                                        },
+                                        "required": [
+                                          "userId",
+                                          "rank",
+                                          "points"
+                                        ]
+                                      }
+                                    },
+                                    "honors": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "kind": {
+                                            "enum": [
+                                              "champion",
+                                              "best_set",
+                                              "fastest_set",
+                                              "biggest_day",
+                                              "comeback",
+                                              "photo_finish",
+                                              "first_score",
+                                              "iron_week"
+                                            ],
+                                            "type": "string"
+                                          },
+                                          "userId": {
+                                            "type": "string",
+                                            "minLength": 1
+                                          },
+                                          "displayName": {
+                                            "type": "string",
+                                            "minLength": 1
+                                          },
+                                          "title": {
+                                            "type": "string",
+                                            "minLength": 1
+                                          },
+                                          "proof": {
+                                            "type": "string",
+                                            "minLength": 1
+                                          },
+                                          "shareText": {
+                                            "type": "string",
+                                            "minLength": 1
+                                          },
+                                          "palette": {
+                                            "type": "string",
+                                            "minLength": 1
+                                          }
+                                        },
+                                        "required": [
+                                          "kind",
+                                          "userId",
+                                          "displayName",
+                                          "title",
+                                          "proof",
+                                          "shareText",
+                                          "palette"
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  "required": [
+                                    "week",
+                                    "standings",
+                                    "honors"
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "week",
+                            "weekCount",
+                            "endsAt",
+                            "yourTarget",
+                            "yourStretch",
+                            "yourToday",
+                            "standings",
+                            "lastWeek"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "honors": {
                       "type": "array",
                       "items": {
@@ -10481,6 +11221,191 @@
                           "required": [
                             "dayKeys",
                             "todayKey"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "weekly": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "week": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "weekCount": {
+                              "type": "integer",
+                              "minimum": 2
+                            },
+                            "endsAt": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "yourTarget": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "yourStretch": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "yourToday": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "standings": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "userId": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "rank": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "points": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  }
+                                },
+                                "required": [
+                                  "userId",
+                                  "rank",
+                                  "points"
+                                ]
+                              }
+                            },
+                            "lastWeek": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "week": {
+                                      "type": "integer",
+                                      "minimum": 0
+                                    },
+                                    "standings": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "userId": {
+                                            "type": "string",
+                                            "minLength": 1
+                                          },
+                                          "rank": {
+                                            "type": "integer",
+                                            "minimum": 0
+                                          },
+                                          "points": {
+                                            "type": "integer",
+                                            "minimum": 0
+                                          }
+                                        },
+                                        "required": [
+                                          "userId",
+                                          "rank",
+                                          "points"
+                                        ]
+                                      }
+                                    },
+                                    "honors": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "kind": {
+                                            "enum": [
+                                              "champion",
+                                              "best_set",
+                                              "fastest_set",
+                                              "biggest_day",
+                                              "comeback",
+                                              "photo_finish",
+                                              "first_score",
+                                              "iron_week"
+                                            ],
+                                            "type": "string"
+                                          },
+                                          "userId": {
+                                            "type": "string",
+                                            "minLength": 1
+                                          },
+                                          "displayName": {
+                                            "type": "string",
+                                            "minLength": 1
+                                          },
+                                          "title": {
+                                            "type": "string",
+                                            "minLength": 1
+                                          },
+                                          "proof": {
+                                            "type": "string",
+                                            "minLength": 1
+                                          },
+                                          "shareText": {
+                                            "type": "string",
+                                            "minLength": 1
+                                          },
+                                          "palette": {
+                                            "type": "string",
+                                            "minLength": 1
+                                          }
+                                        },
+                                        "required": [
+                                          "kind",
+                                          "userId",
+                                          "displayName",
+                                          "title",
+                                          "proof",
+                                          "shareText",
+                                          "palette"
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  "required": [
+                                    "week",
+                                    "standings",
+                                    "honors"
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "week",
+                            "weekCount",
+                            "endsAt",
+                            "yourTarget",
+                            "yourStretch",
+                            "yourToday",
+                            "standings",
+                            "lastWeek"
                           ]
                         },
                         {
@@ -10903,6 +11828,191 @@
                         }
                       ]
                     },
+                    "weekly": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "week": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "weekCount": {
+                              "type": "integer",
+                              "minimum": 2
+                            },
+                            "endsAt": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "yourTarget": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "yourStretch": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "yourToday": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "standings": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "userId": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "rank": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "points": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  }
+                                },
+                                "required": [
+                                  "userId",
+                                  "rank",
+                                  "points"
+                                ]
+                              }
+                            },
+                            "lastWeek": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "week": {
+                                      "type": "integer",
+                                      "minimum": 0
+                                    },
+                                    "standings": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "userId": {
+                                            "type": "string",
+                                            "minLength": 1
+                                          },
+                                          "rank": {
+                                            "type": "integer",
+                                            "minimum": 0
+                                          },
+                                          "points": {
+                                            "type": "integer",
+                                            "minimum": 0
+                                          }
+                                        },
+                                        "required": [
+                                          "userId",
+                                          "rank",
+                                          "points"
+                                        ]
+                                      }
+                                    },
+                                    "honors": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "kind": {
+                                            "enum": [
+                                              "champion",
+                                              "best_set",
+                                              "fastest_set",
+                                              "biggest_day",
+                                              "comeback",
+                                              "photo_finish",
+                                              "first_score",
+                                              "iron_week"
+                                            ],
+                                            "type": "string"
+                                          },
+                                          "userId": {
+                                            "type": "string",
+                                            "minLength": 1
+                                          },
+                                          "displayName": {
+                                            "type": "string",
+                                            "minLength": 1
+                                          },
+                                          "title": {
+                                            "type": "string",
+                                            "minLength": 1
+                                          },
+                                          "proof": {
+                                            "type": "string",
+                                            "minLength": 1
+                                          },
+                                          "shareText": {
+                                            "type": "string",
+                                            "minLength": 1
+                                          },
+                                          "palette": {
+                                            "type": "string",
+                                            "minLength": 1
+                                          }
+                                        },
+                                        "required": [
+                                          "kind",
+                                          "userId",
+                                          "displayName",
+                                          "title",
+                                          "proof",
+                                          "shareText",
+                                          "palette"
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  "required": [
+                                    "week",
+                                    "standings",
+                                    "honors"
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "week",
+                            "weekCount",
+                            "endsAt",
+                            "yourTarget",
+                            "yourStretch",
+                            "yourToday",
+                            "standings",
+                            "lastWeek"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "honors": {
                       "type": "array",
                       "items": {
@@ -11278,6 +12388,191 @@
                           "required": [
                             "dayKeys",
                             "todayKey"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "weekly": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "week": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "weekCount": {
+                              "type": "integer",
+                              "minimum": 2
+                            },
+                            "endsAt": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "yourTarget": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "yourStretch": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "yourToday": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "standings": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "userId": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "rank": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "points": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  }
+                                },
+                                "required": [
+                                  "userId",
+                                  "rank",
+                                  "points"
+                                ]
+                              }
+                            },
+                            "lastWeek": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "week": {
+                                      "type": "integer",
+                                      "minimum": 0
+                                    },
+                                    "standings": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "userId": {
+                                            "type": "string",
+                                            "minLength": 1
+                                          },
+                                          "rank": {
+                                            "type": "integer",
+                                            "minimum": 0
+                                          },
+                                          "points": {
+                                            "type": "integer",
+                                            "minimum": 0
+                                          }
+                                        },
+                                        "required": [
+                                          "userId",
+                                          "rank",
+                                          "points"
+                                        ]
+                                      }
+                                    },
+                                    "honors": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "kind": {
+                                            "enum": [
+                                              "champion",
+                                              "best_set",
+                                              "fastest_set",
+                                              "biggest_day",
+                                              "comeback",
+                                              "photo_finish",
+                                              "first_score",
+                                              "iron_week"
+                                            ],
+                                            "type": "string"
+                                          },
+                                          "userId": {
+                                            "type": "string",
+                                            "minLength": 1
+                                          },
+                                          "displayName": {
+                                            "type": "string",
+                                            "minLength": 1
+                                          },
+                                          "title": {
+                                            "type": "string",
+                                            "minLength": 1
+                                          },
+                                          "proof": {
+                                            "type": "string",
+                                            "minLength": 1
+                                          },
+                                          "shareText": {
+                                            "type": "string",
+                                            "minLength": 1
+                                          },
+                                          "palette": {
+                                            "type": "string",
+                                            "minLength": 1
+                                          }
+                                        },
+                                        "required": [
+                                          "kind",
+                                          "userId",
+                                          "displayName",
+                                          "title",
+                                          "proof",
+                                          "shareText",
+                                          "palette"
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  "required": [
+                                    "week",
+                                    "standings",
+                                    "honors"
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "week",
+                            "weekCount",
+                            "endsAt",
+                            "yourTarget",
+                            "yourStretch",
+                            "yourToday",
+                            "standings",
+                            "lastWeek"
                           ]
                         },
                         {
@@ -11680,6 +12975,191 @@
                         }
                       ]
                     },
+                    "weekly": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "week": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "weekCount": {
+                              "type": "integer",
+                              "minimum": 2
+                            },
+                            "endsAt": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "yourTarget": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "yourStretch": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "yourToday": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "standings": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "userId": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "rank": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "points": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  }
+                                },
+                                "required": [
+                                  "userId",
+                                  "rank",
+                                  "points"
+                                ]
+                              }
+                            },
+                            "lastWeek": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "week": {
+                                      "type": "integer",
+                                      "minimum": 0
+                                    },
+                                    "standings": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "userId": {
+                                            "type": "string",
+                                            "minLength": 1
+                                          },
+                                          "rank": {
+                                            "type": "integer",
+                                            "minimum": 0
+                                          },
+                                          "points": {
+                                            "type": "integer",
+                                            "minimum": 0
+                                          }
+                                        },
+                                        "required": [
+                                          "userId",
+                                          "rank",
+                                          "points"
+                                        ]
+                                      }
+                                    },
+                                    "honors": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "kind": {
+                                            "enum": [
+                                              "champion",
+                                              "best_set",
+                                              "fastest_set",
+                                              "biggest_day",
+                                              "comeback",
+                                              "photo_finish",
+                                              "first_score",
+                                              "iron_week"
+                                            ],
+                                            "type": "string"
+                                          },
+                                          "userId": {
+                                            "type": "string",
+                                            "minLength": 1
+                                          },
+                                          "displayName": {
+                                            "type": "string",
+                                            "minLength": 1
+                                          },
+                                          "title": {
+                                            "type": "string",
+                                            "minLength": 1
+                                          },
+                                          "proof": {
+                                            "type": "string",
+                                            "minLength": 1
+                                          },
+                                          "shareText": {
+                                            "type": "string",
+                                            "minLength": 1
+                                          },
+                                          "palette": {
+                                            "type": "string",
+                                            "minLength": 1
+                                          }
+                                        },
+                                        "required": [
+                                          "kind",
+                                          "userId",
+                                          "displayName",
+                                          "title",
+                                          "proof",
+                                          "shareText",
+                                          "palette"
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  "required": [
+                                    "week",
+                                    "standings",
+                                    "honors"
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "week",
+                            "weekCount",
+                            "endsAt",
+                            "yourTarget",
+                            "yourStretch",
+                            "yourToday",
+                            "standings",
+                            "lastWeek"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "honors": {
                       "type": "array",
                       "items": {
@@ -12019,6 +13499,191 @@
                                 "isPending"
                               ]
                             }
+                          },
+                          "weekly": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "week": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "weekCount": {
+                                    "type": "integer",
+                                    "minimum": 2
+                                  },
+                                  "endsAt": {
+                                    "type": "string",
+                                    "format": "date-time"
+                                  },
+                                  "yourTarget": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "minimum": 0
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "yourStretch": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "minimum": 0
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "yourToday": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "standings": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "userId": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        },
+                                        "rank": {
+                                          "type": "integer",
+                                          "minimum": 0
+                                        },
+                                        "points": {
+                                          "type": "integer",
+                                          "minimum": 0
+                                        }
+                                      },
+                                      "required": [
+                                        "userId",
+                                        "rank",
+                                        "points"
+                                      ]
+                                    }
+                                  },
+                                  "lastWeek": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "week": {
+                                            "type": "integer",
+                                            "minimum": 0
+                                          },
+                                          "standings": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object",
+                                              "properties": {
+                                                "userId": {
+                                                  "type": "string",
+                                                  "minLength": 1
+                                                },
+                                                "rank": {
+                                                  "type": "integer",
+                                                  "minimum": 0
+                                                },
+                                                "points": {
+                                                  "type": "integer",
+                                                  "minimum": 0
+                                                }
+                                              },
+                                              "required": [
+                                                "userId",
+                                                "rank",
+                                                "points"
+                                              ]
+                                            }
+                                          },
+                                          "honors": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object",
+                                              "properties": {
+                                                "kind": {
+                                                  "enum": [
+                                                    "champion",
+                                                    "best_set",
+                                                    "fastest_set",
+                                                    "biggest_day",
+                                                    "comeback",
+                                                    "photo_finish",
+                                                    "first_score",
+                                                    "iron_week"
+                                                  ],
+                                                  "type": "string"
+                                                },
+                                                "userId": {
+                                                  "type": "string",
+                                                  "minLength": 1
+                                                },
+                                                "displayName": {
+                                                  "type": "string",
+                                                  "minLength": 1
+                                                },
+                                                "title": {
+                                                  "type": "string",
+                                                  "minLength": 1
+                                                },
+                                                "proof": {
+                                                  "type": "string",
+                                                  "minLength": 1
+                                                },
+                                                "shareText": {
+                                                  "type": "string",
+                                                  "minLength": 1
+                                                },
+                                                "palette": {
+                                                  "type": "string",
+                                                  "minLength": 1
+                                                }
+                                              },
+                                              "required": [
+                                                "kind",
+                                                "userId",
+                                                "displayName",
+                                                "title",
+                                                "proof",
+                                                "shareText",
+                                                "palette"
+                                              ]
+                                            }
+                                          }
+                                        },
+                                        "required": [
+                                          "week",
+                                          "standings",
+                                          "honors"
+                                        ]
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "week",
+                                  "weekCount",
+                                  "endsAt",
+                                  "yourTarget",
+                                  "yourStretch",
+                                  "yourToday",
+                                  "standings",
+                                  "lastWeek"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           },
                           "lastMove": {
                             "anyOf": [
@@ -12400,6 +14065,191 @@
                                 "isPending"
                               ]
                             }
+                          },
+                          "weekly": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "week": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "weekCount": {
+                                    "type": "integer",
+                                    "minimum": 2
+                                  },
+                                  "endsAt": {
+                                    "type": "string",
+                                    "format": "date-time"
+                                  },
+                                  "yourTarget": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "minimum": 0
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "yourStretch": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "minimum": 0
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "yourToday": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "standings": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "userId": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        },
+                                        "rank": {
+                                          "type": "integer",
+                                          "minimum": 0
+                                        },
+                                        "points": {
+                                          "type": "integer",
+                                          "minimum": 0
+                                        }
+                                      },
+                                      "required": [
+                                        "userId",
+                                        "rank",
+                                        "points"
+                                      ]
+                                    }
+                                  },
+                                  "lastWeek": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "week": {
+                                            "type": "integer",
+                                            "minimum": 0
+                                          },
+                                          "standings": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object",
+                                              "properties": {
+                                                "userId": {
+                                                  "type": "string",
+                                                  "minLength": 1
+                                                },
+                                                "rank": {
+                                                  "type": "integer",
+                                                  "minimum": 0
+                                                },
+                                                "points": {
+                                                  "type": "integer",
+                                                  "minimum": 0
+                                                }
+                                              },
+                                              "required": [
+                                                "userId",
+                                                "rank",
+                                                "points"
+                                              ]
+                                            }
+                                          },
+                                          "honors": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object",
+                                              "properties": {
+                                                "kind": {
+                                                  "enum": [
+                                                    "champion",
+                                                    "best_set",
+                                                    "fastest_set",
+                                                    "biggest_day",
+                                                    "comeback",
+                                                    "photo_finish",
+                                                    "first_score",
+                                                    "iron_week"
+                                                  ],
+                                                  "type": "string"
+                                                },
+                                                "userId": {
+                                                  "type": "string",
+                                                  "minLength": 1
+                                                },
+                                                "displayName": {
+                                                  "type": "string",
+                                                  "minLength": 1
+                                                },
+                                                "title": {
+                                                  "type": "string",
+                                                  "minLength": 1
+                                                },
+                                                "proof": {
+                                                  "type": "string",
+                                                  "minLength": 1
+                                                },
+                                                "shareText": {
+                                                  "type": "string",
+                                                  "minLength": 1
+                                                },
+                                                "palette": {
+                                                  "type": "string",
+                                                  "minLength": 1
+                                                }
+                                              },
+                                              "required": [
+                                                "kind",
+                                                "userId",
+                                                "displayName",
+                                                "title",
+                                                "proof",
+                                                "shareText",
+                                                "palette"
+                                              ]
+                                            }
+                                          }
+                                        },
+                                        "required": [
+                                          "week",
+                                          "standings",
+                                          "honors"
+                                        ]
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "week",
+                                  "weekCount",
+                                  "endsAt",
+                                  "yourTarget",
+                                  "yourStretch",
+                                  "yourToday",
+                                  "standings",
+                                  "lastWeek"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           },
                           "lastMove": {
                             "anyOf": [
@@ -14785,6 +16635,191 @@
                                 "isPending"
                               ]
                             }
+                          },
+                          "weekly": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "week": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "weekCount": {
+                                    "type": "integer",
+                                    "minimum": 2
+                                  },
+                                  "endsAt": {
+                                    "type": "string",
+                                    "format": "date-time"
+                                  },
+                                  "yourTarget": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "minimum": 0
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "yourStretch": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "minimum": 0
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "yourToday": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "standings": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "userId": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        },
+                                        "rank": {
+                                          "type": "integer",
+                                          "minimum": 0
+                                        },
+                                        "points": {
+                                          "type": "integer",
+                                          "minimum": 0
+                                        }
+                                      },
+                                      "required": [
+                                        "userId",
+                                        "rank",
+                                        "points"
+                                      ]
+                                    }
+                                  },
+                                  "lastWeek": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "week": {
+                                            "type": "integer",
+                                            "minimum": 0
+                                          },
+                                          "standings": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object",
+                                              "properties": {
+                                                "userId": {
+                                                  "type": "string",
+                                                  "minLength": 1
+                                                },
+                                                "rank": {
+                                                  "type": "integer",
+                                                  "minimum": 0
+                                                },
+                                                "points": {
+                                                  "type": "integer",
+                                                  "minimum": 0
+                                                }
+                                              },
+                                              "required": [
+                                                "userId",
+                                                "rank",
+                                                "points"
+                                              ]
+                                            }
+                                          },
+                                          "honors": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object",
+                                              "properties": {
+                                                "kind": {
+                                                  "enum": [
+                                                    "champion",
+                                                    "best_set",
+                                                    "fastest_set",
+                                                    "biggest_day",
+                                                    "comeback",
+                                                    "photo_finish",
+                                                    "first_score",
+                                                    "iron_week"
+                                                  ],
+                                                  "type": "string"
+                                                },
+                                                "userId": {
+                                                  "type": "string",
+                                                  "minLength": 1
+                                                },
+                                                "displayName": {
+                                                  "type": "string",
+                                                  "minLength": 1
+                                                },
+                                                "title": {
+                                                  "type": "string",
+                                                  "minLength": 1
+                                                },
+                                                "proof": {
+                                                  "type": "string",
+                                                  "minLength": 1
+                                                },
+                                                "shareText": {
+                                                  "type": "string",
+                                                  "minLength": 1
+                                                },
+                                                "palette": {
+                                                  "type": "string",
+                                                  "minLength": 1
+                                                }
+                                              },
+                                              "required": [
+                                                "kind",
+                                                "userId",
+                                                "displayName",
+                                                "title",
+                                                "proof",
+                                                "shareText",
+                                                "palette"
+                                              ]
+                                            }
+                                          }
+                                        },
+                                        "required": [
+                                          "week",
+                                          "standings",
+                                          "honors"
+                                        ]
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "week",
+                                  "weekCount",
+                                  "endsAt",
+                                  "yourTarget",
+                                  "yourStretch",
+                                  "yourToday",
+                                  "standings",
+                                  "lastWeek"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           },
                           "lastMove": {
                             "anyOf": [

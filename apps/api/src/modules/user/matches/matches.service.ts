@@ -20,6 +20,7 @@ import {
   type MatchReactionReceived,
   type MatchReactionSent,
   type MatchScoringMode,
+  type MatchWeekly,
   type ReactToMatchMemberInput,
   type SubmitMatchAttemptInput,
 } from '@product/contract';
@@ -80,6 +81,8 @@ import { dayStripFor, movedDayKeysByUser } from './match-days.js';
 import { doneTodayUserIds } from './match-today.js';
 import { createInviteToken } from './match-token.js';
 import { matchLengthBounds } from './match-window.js';
+import { TARGET_HISTORY_DAYS } from './constants/weekly-rounds.js';
+import { weekCountFor, weeklyRoundsFor } from './weekly-rounds.js';
 import type { LoadedMatch } from './types/loaded-match.js';
 import type { ReminderContest } from './types/reminder-contest.js';
 import type { ScoredMatch } from './types/scored-match.js';
@@ -112,6 +115,7 @@ function pinnedBadgeLevelFor(
   return 0;
 }
 
+const DAY_MS = 24 * 60 * 60 * 1000;
 const CLIENT_ATTEMPT_ID_MAX = 128;
 /** Sets that sync later than this after they finished are rejected. */
 const PERFORMED_AT_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
@@ -791,7 +795,11 @@ export class MatchesService {
   }
 
   private async buildListItem(match: LoadedMatch, viewerId: string): Promise<MatchListItem> {
-    return this.listItemFrom(match, viewerId, await this.scoreMatch(match));
+    const scored = await this.scoreMatch(match);
+    return {
+      ...this.listItemFrom(match, viewerId, scored),
+      weekly: await this.weeklyFor(match, viewerId, scored.events),
+    };
   }
 
   private listItemFrom(match: LoadedMatch, viewerId: string, scored: ScoredMatch): MatchListItem {
@@ -1783,7 +1791,77 @@ export class MatchesService {
       dayStrip,
       movedDayKeysByUser: dayStrip ? movedDayKeysByUser(events, accepted, dayStrip) : new Map(),
       honors,
+      events,
     };
+  }
+
+  /**
+   * The live week for contests long enough to be played in weeks. Finished
+   * contests have one ending, so nothing is read for them.
+   */
+  private async weeklyFor(
+    match: LoadedMatch,
+    viewerId: string,
+    events: StandingEvent[],
+  ): Promise<MatchWeekly | null> {
+    const rules = scoringRulesFor(match);
+    if (match.status !== 'open' || weekCountFor({ ...match, rules }) === null) {
+      return null;
+    }
+
+    return weeklyRoundsFor({
+      rules,
+      startsAt: match.startsAt,
+      endsAt: match.endsAt,
+      timeZone: this.contestTimeZone(match),
+      participants: this.standingParticipants(match),
+      events,
+      attempts: this.honorAttemptsFor(match),
+      history: await this.loadTargetHistory(match),
+      acceptedAtByUser: this.acceptedAtByUser(match),
+      viewerId,
+      now: new Date(),
+    });
+  }
+
+  /**
+   * The contest's own activity in the weeks before it began, which is what a
+   * member's first number is worked out from. Only measured work, only this
+   * activity, and only people who accepted. The totals stay on the server: the
+   * group sees points, and each member sees their own number.
+   */
+  private async loadTargetHistory(match: LoadedMatch): Promise<StandingEvent[]> {
+    const since = new Date(match.startsAt.getTime() - (TARGET_HISTORY_DAYS + 1) * DAY_MS);
+    const isWalk = match.metric === 'walk';
+    const logs = await this.prisma.deviceActivityLog.findMany({
+      where: {
+        userId: { in: this.acceptedUserIds(match) },
+        metric: DEVICE_METRIC_BY_MATCH_METRIC[match.metric],
+        source: { in: isWalk ? TRACKED_WALK_SOURCES : ['in_app_pose'] },
+        OR: [
+          { endedAt: { gte: since, lt: match.startsAt } },
+          { endedAt: null, createdAt: { gte: since, lt: match.startsAt } },
+        ],
+      },
+      select: {
+        userId: true,
+        count: true,
+        durationSeconds: true,
+        endedAt: true,
+        createdAt: true,
+      },
+    });
+    const timeZone = this.contestTimeZone(match);
+
+    return logs.flatMap((log) => {
+      const count = isWalk ? Math.floor((log.durationSeconds ?? 0) / 60) : (log.count ?? 0);
+      if (count < 1) {
+        return [];
+      }
+
+      const occurredAt = log.endedAt ?? log.createdAt;
+      return [{ userId: log.userId, count, dayKey: dayKeyFor(timeZone, occurredAt), occurredAt }];
+    });
   }
 
   private acceptedAtByUser(match: LoadedMatch): Map<string, Date> {
@@ -1814,12 +1892,16 @@ export class MatchesService {
   private async buildBoard(match: LoadedMatch, viewerId: string): Promise<MatchBoard> {
     const scored = await this.scoreMatch(match);
     const todayKey = this.todayKeyFor(match);
-    const [reactions, cheersToYouToday, pinnedLevels] = await Promise.all([
+    const [reactions, cheersToYouToday, pinnedLevels, weekly] = await Promise.all([
       this.matchReactions.sentBy(match.id, viewerId, todayKey),
       this.matchReactions.receivedBy(match.id, viewerId, todayKey),
       this.pinnedBadgeLevels(match),
+      this.weeklyFor(match, viewerId, scored.events),
     ]);
-    return this.boardFrom(match, viewerId, scored, reactions, cheersToYouToday, pinnedLevels);
+    return {
+      ...this.boardFrom(match, viewerId, scored, reactions, cheersToYouToday, pinnedLevels),
+      weekly,
+    };
   }
 
   private async pinnedBadgeLevels(match: LoadedMatch): Promise<Map<string, number>> {

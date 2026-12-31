@@ -14,6 +14,8 @@ import { SyncStatusLine } from '@/components/feedback/SyncStatusLine';
 import { inviteShareMessage } from '@/components/matches/invite-message';
 import { MATCH_DEFAULT_METRIC } from '@/components/matches/match-metric';
 import type { SharePayload } from '@/components/matches/share-destination';
+import { useWeekPointLine } from '@/components/matches/useWeekPointLine';
+import { compactCount } from '@/lib/compact-count';
 import {
   SHARE_DEST_COPY,
   SHARE_PAGE_MARGIN,
@@ -218,6 +220,8 @@ export function ChallengeSuccessScreen(props: ChallengeSuccessScreenProps) {
   } = props;
   const router = useRouter();
   const styles = useThemedStyles(createStyles);
+  const weekLine = useWeekPointLine(matchId);
+  const headline = weekLine ?? (isDayFinished ? SUCCESS_COPY.dayFinished : null);
   const sync = usePendingSync();
   const isStillSyncing = startedSyncing && sync.pendingCount > 0;
   const showSyncLine = startedSyncing;
@@ -308,7 +312,7 @@ export function ChallengeSuccessScreen(props: ChallengeSuccessScreenProps) {
       <ClipFinishScreen
         completedCount={completedCount}
         friend={friend}
-        isDayFinished={isDayFinished}
+        headline={headline}
         isStillSyncing={isStillSyncing}
         matchId={matchId}
         onLeave={leave}
@@ -353,7 +357,7 @@ export function ChallengeSuccessScreen(props: ChallengeSuccessScreenProps) {
 
   return (
     <SafeAreaView style={styles.container} testID="challenge-success-screen">
-      {isDayFinished ? <Text style={styles.headline}>{SUCCESS_COPY.dayFinished}</Text> : null}
+      {headline ? <Text style={styles.headline}>{headline}</Text> : null}
       {showSyncLine ? (
         <View style={styles.syncLine}>
           <SyncStatusLine
@@ -434,7 +438,7 @@ function ClipFinishScreen({
   selectedFill,
   runLine,
   proofMaxDurationSeconds,
-  isDayFinished,
+  headline,
   showSyncLine,
   isStillSyncing,
 }: {
@@ -449,7 +453,7 @@ function ClipFinishScreen({
   selectedFill: ShareFillId;
   runLine: string | null;
   proofMaxDurationSeconds: number;
-  isDayFinished: boolean;
+  headline: string | null;
   showSyncLine: boolean;
   isStillSyncing: boolean;
 }) {
@@ -475,7 +479,7 @@ function ClipFinishScreen({
           endsAt: matchQuery.data.endsAt,
         })
       : completedCount != null && completedCount > 0
-        ? `I did ${completedCount}. Think you can beat me?`
+        ? `I did ${compactCount(completedCount)}. Think you can beat me?`
         : 'Think you can beat me?';
 
   const clipMedia =
@@ -505,7 +509,7 @@ function ClipFinishScreen({
           testID="challenge-success-close"
         />
       </View>
-      {isDayFinished ? <Text style={styles.headline}>{SUCCESS_COPY.dayFinished}</Text> : null}
+      {headline ? <Text style={styles.headline}>{headline}</Text> : null}
       {showSyncLine ? (
         <View style={styles.syncLine}>
           <SyncStatusLine
@@ -703,7 +707,7 @@ function SuccessActions({
 
       const caption =
         completedCount != null && completedCount > 0
-          ? `I did ${completedCount}. Think you can beat me?`
+          ? `I did ${compactCount(completedCount)}. Think you can beat me?`
           : 'Think you can beat me?';
 
       setSheetPayload({

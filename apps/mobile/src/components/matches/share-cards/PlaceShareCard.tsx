@@ -21,7 +21,7 @@ export function PlaceShareCard({ board, ...size }: CardSize & { board: MatchBoar
   }
 
   const colors = placeCardColors(board);
-  const { title, detail } = placeHeadline(board);
+  const { title, detail } = placeHeadline({ ...board, isCompact: true });
   const { you, youShape, neighbours } = layout;
   const s = size.width / CARD_DESIGN_WIDTH;
 

@@ -7,6 +7,7 @@ import { type Theme, useThemedStyles } from '@/theme';
 import { boardLeadLine } from './board-lead';
 import { BOARD_COPY } from './match-copy';
 import { type MatchSessionRoute, matchBoardAction } from './match-metric';
+import { dockLine } from './week-round';
 
 const SESSION_GLYPH: Record<MatchSessionRoute, GlyphName> = {
   walk: 'walk',
@@ -16,6 +17,8 @@ const SESSION_GLYPH: Record<MatchSessionRoute, GlyphName> = {
 interface BoardDockProps {
   match: MatchBoard;
   isWaiting: boolean;
+  /** Reps done but not synced, which already count towards your number. */
+  waitingReps?: number;
   onAct: (session: MatchSessionRoute | null) => void;
   onShare: () => void;
   onSeeResult: () => void;
@@ -25,7 +28,14 @@ interface BoardDockProps {
  * What this group needs from you. While nobody else is in, that is the link;
  * playing stays beside it, quieter, because your score counts from now.
  */
-export function BoardDock({ match, isWaiting, onAct, onShare, onSeeResult }: BoardDockProps) {
+export function BoardDock({
+  match,
+  isWaiting,
+  waitingReps = 0,
+  onAct,
+  onShare,
+  onSeeResult,
+}: BoardDockProps) {
   const styles = useThemedStyles(createStyles);
 
   if (match.status === 'completed') {
@@ -51,7 +61,9 @@ export function BoardDock({ match, isWaiting, onAct, onShare, onSeeResult }: Boa
   );
 
   if (!isWaiting) {
-    const leadLine = boardLeadLine(match);
+    const leadLine = match.weekly
+      ? dockLine(match.metric, match.weekly, waitingReps)
+      : boardLeadLine(match);
     return (
       <>
         {leadLine ? (

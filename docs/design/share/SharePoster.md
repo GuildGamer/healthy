@@ -21,6 +21,7 @@ Every exported image is a little scene, built from the creative direction: one a
 - Fill: the activity's night deep colour, whatever the viewer's mode. Ink `deck-text` / `deck-subtext`.
 - Top: label and period (`tag`, 11, uppercase). Foot: hairline, the white **wordmark** (15 tall) and one short meta line.
 - **One star:** the goat is the only character and there is one of him per card. One hero numeral at most.
+- **Big counts are short on anything you share:** from 1,000 they read as 5.9k, always rounded down (`compactCount`). Screens inside the app keep the exact number.
 - **Stickers on a card carry words, not the goat** (New PB, 1st, a streak count), because the goat is already in the scene. The honor card is the exception: there the sticker *is* the scene, so its goat is the only one.
 - The goat stays whole inside the image (it is exported). He may bleed off the bottom edge on the invite only. Poses: flex (Proud), victory jump (Joy), thumbs-up (Cool), from Assets › Mascot. Never use a workout frame (jumping jacks) as a celebration: it reads as exercise.
 - Words follow the Voice: specific, a wink, no em dashes. "N days running" only from day two.

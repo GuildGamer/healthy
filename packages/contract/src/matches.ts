@@ -16,6 +16,7 @@ import {
   matchScoringModeSchema,
   matchStandingSchema,
   matchStatusSchema,
+  matchWeekStandingSchema,
   matchWindowSchema,
   resolveMatchLength,
 } from './match-board.js';
@@ -26,6 +27,7 @@ import { activityProofClipSchema } from './proof-clips.js';
 export {
   MATCH_ATTEMPT_MAX_BY_METRIC,
   MATCH_ATTEMPT_SOURCE_BY_METRIC,
+  MATCH_DAY_POINTS_MAX,
   MATCH_DAY_STRIP_MAX_DAYS,
   MATCH_LENGTH_MAX_DAYS,
   MATCH_LENGTH_MIN_DAYS,
@@ -35,6 +37,7 @@ export {
   MATCH_PARTICIPANT_CAP,
   MATCH_TITLE_MAX,
   MATCH_PRESET_DAYS,
+  MATCH_WEEKLY_MIN_DAYS,
   MATCH_WINDOWS_BY_SCORING_MODE,
   POSE_METRICS,
   REPORT_STATS_METRICS,
@@ -63,6 +66,7 @@ export {
   matchStandingSchema,
   matchStatusSchema,
   matchTimeLeft,
+  matchWeekStandingSchema,
   matchWindowLength,
   matchWindowSchema,
   resolveMatchLength,
@@ -76,6 +80,7 @@ export type {
   MatchReactionKind,
   MatchReactionReceived,
   MatchReactionSent,
+  MatchWeekStanding,
 } from './match-board.js';
 
 export const createMatchInputSchema = z
@@ -201,6 +206,38 @@ export const matchHonorSchema = z.object({
   palette: z.string().min(1),
 });
 
+/**
+ * The week inside a longer total contest. Weeks are won on points, so one
+ * person's volume cannot settle the month early; the contest itself still goes
+ * to the highest total, which stays in `standings`.
+ */
+export const matchWeeklySchema = z.object({
+  /** The week being played, counted from 1. */
+  week: z.number().int().positive(),
+  weekCount: z.number().int().min(2),
+  /** When this week closes, at midnight in the contest's zone. */
+  endsAt: z.string().datetime(),
+  /**
+   * What the viewer has to reach today for a point, in the metric's own unit.
+   * Null until they have an active day to work it out from. Only ever the
+   * viewer's own: nobody sees another member's number.
+   */
+  yourTarget: z.number().int().positive().nullable(),
+  /** What earns the second point. Null whenever `yourTarget` is. */
+  yourStretch: z.number().int().positive().nullable(),
+  /** What the viewer has done today, in the metric's own unit. */
+  yourToday: z.number().int().nonnegative(),
+  standings: z.array(matchWeekStandingSchema),
+  /** The week that just closed. Null in week one, or when nobody scored. */
+  lastWeek: z
+    .object({
+      week: z.number().int().positive(),
+      standings: z.array(matchWeekStandingSchema),
+      honors: z.array(matchHonorSchema),
+    })
+    .nullable(),
+});
+
 export const matchBoardSchema = z.object({
   id: z.string().min(1),
   token: z.string().min(1),
@@ -246,6 +283,11 @@ export const matchBoardSchema = z.object({
    * every other contest. Optional for older API builds.
    */
   dayStrip: matchDayStripSchema.nullable().optional(),
+  /**
+   * Weekly rounds inside a live total contest of two weeks or more. Null for
+   * every other contest. Optional for older API builds.
+   */
+  weekly: matchWeeklySchema.nullable().optional(),
   /**
    * Finished-group honors for the share carousel. Present when the contest is
    * completed; omitted or empty for live/cancelled boards and older APIs.
@@ -374,6 +416,11 @@ export const matchListItemSchema = z.object({
    * including the caller, so a card can show the race without the board.
    */
   roster: z.array(matchStandingSchema),
+  /**
+   * Weekly rounds inside a live total contest of two weeks or more. Null for
+   * every other contest. Optional for older API builds.
+   */
+  weekly: matchWeeklySchema.nullable().optional(),
   /**
    * The latest move by another accepted member during the contest's current
    * day, or null when nobody else has scored today.
@@ -521,6 +568,7 @@ export type MatchStatus = z.infer<typeof matchStatusSchema>;
 export type MatchWindow = z.infer<typeof matchWindowSchema>;
 export type MatchDurationDays = z.infer<typeof matchDurationDaysSchema>;
 export type MatchStanding = z.infer<typeof matchStandingSchema>;
+export type MatchWeekly = z.infer<typeof matchWeeklySchema>;
 export type MatchHonorKind = z.infer<typeof matchHonorKindSchema>;
 export type MatchHonor = z.infer<typeof matchHonorSchema>;
 export type MatchBoard = z.infer<typeof matchBoardSchema>;

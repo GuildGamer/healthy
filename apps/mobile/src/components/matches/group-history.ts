@@ -1,7 +1,8 @@
 import type { MatchBoard, MatchListItem } from '@product/client';
 import { ordinal } from '@/components/home/today-labels';
 import { formatDayMonth } from '@/lib/format-day';
-import { GROUPS_COPY } from './match-copy';
+import { GROUPS_COPY, WEEK_COPY } from './match-copy';
+import { isWeekBoard } from './week-round';
 import { groupKindLabel, groupNoun } from './group-rule-copy';
 import { contestDays } from './group-rerun';
 
@@ -69,6 +70,13 @@ export function finishLabel(item: MatchListItem): string {
 export function resultShareLine(board: MatchBoard): string {
   const you = board.standings.find((row) => row.isYou);
   const group = `a ${contestDays(board)}-day ${groupNoun(board)} group`;
+
+  if (you && isWeekBoard(board)) {
+    const { week } = board.weekInfo;
+    return you.rank === 1
+      ? WEEK_COPY.shareWon(week, group)
+      : WEEK_COPY.shareLine(ordinal(you.rank), week, group);
+  }
 
   if (you && board.winnerUserId === you.userId) {
     return `I won ${group} on Beatset.`;

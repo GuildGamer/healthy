@@ -1,3 +1,4 @@
+import { compactCount } from '@/lib/compact-count';
 import type { MatchMetric, MetricPeriodStats, PeriodReport } from '@product/client';
 import { DECK_KIND_BY_METRIC } from '@/components/deck';
 import type { SharePoster, SharePosterFact } from '@/components/challenges/types/share-poster';
@@ -10,7 +11,7 @@ function isMatchMetric(metric: string): metric is MatchMetric {
 
 function formatCount(count: number): string {
   if (count >= 10_000) {
-    return `${(count / 1000).toFixed(count >= 100_000 ? 0 : 1).replace(/\.0$/, '')}k`;
+    return compactCount(count);
   }
   return count.toLocaleString('en-US');
 }
@@ -126,5 +127,5 @@ export function metricPeriodRunLine(stats: MetricPeriodStats): string | null {
 
 export function metricPeriodShareText(stats: MetricPeriodStats): string {
   const label = isMatchMetric(stats.metric) ? MATCH_METRIC_LABEL[stats.metric] : stats.metric;
-  return `I did ${formatCount(stats.count)} ${stats.unit} on Beatset (${stats.periodLabel}). ${label}.`;
+  return `I did ${compactCount(stats.count)} ${stats.unit} on Beatset (${stats.periodLabel}). ${label}.`;
 }

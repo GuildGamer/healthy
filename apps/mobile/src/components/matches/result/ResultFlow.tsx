@@ -10,7 +10,8 @@ import { playSound } from '@/lib/sound';
 import { useReduceMotion } from '@/lib/use-reduce-motion';
 import { type Theme, useTheme, useThemedStyles } from '@/theme';
 import { groupToneFor } from '../group-tone';
-import { RESULT_COPY } from '../match-copy';
+import { RESULT_COPY, WEEK_COPY } from '../match-copy';
+import { isWeekBoard } from '../week-round';
 import { RunItBackSheet } from '../RunItBackSheet';
 import { useRunItBack } from '../useRunItBack';
 import { resultShareCards } from '../share-cards/result-share-cards';
@@ -39,8 +40,9 @@ export function ResultFlow({ board, onClose }: { board: MatchBoard; onClose: () 
   const insets = useSafeAreaInsets();
   const isStill = useReduceMotion();
   const rerun = useRunItBack(board);
+  const week = isWeekBoard(board) ? board.weekInfo.week : null;
   const [index, setIndex] = useState(0);
-  const freshBadges = useContestBadges(board.id, index === 0);
+  const freshBadges = useContestBadges(board.id, index === 0 && week === null);
   const [heldBadges, setHeldBadges] = useState<readonly BadgePendingEvent[]>([]);
   const [isRerunOpen, setIsRerunOpen] = useState(false);
   const [isSharing, setIsSharing] = useState(false);
@@ -88,6 +90,7 @@ export function ResultFlow({ board, onClose }: { board: MatchBoard; onClose: () 
           board={board}
           colors={stage}
           group={group}
+          hasConfetti={week === null}
           isStill={isStill}
           view={step}
         />
@@ -112,6 +115,13 @@ export function ResultFlow({ board, onClose }: { board: MatchBoard; onClose: () 
             label={NEXT_LABEL[next] ?? RESULT_COPY.seeEveryone}
             onPress={advance}
             testID="match-result-next"
+          />
+        ) : week !== null ? (
+          <DeckButton
+            isFlexible
+            label={WEEK_COPY.startWeek(week + 1)}
+            onPress={onClose}
+            testID="match-start-week"
           />
         ) : (
           <DeckButton

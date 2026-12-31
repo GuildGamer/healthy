@@ -1,3 +1,4 @@
+import { compactValue } from '@/lib/compact-count';
 import { fontSize, fontWeight, spacing } from '@product/brand';
 import { type ReactNode, useState } from 'react';
 import { StyleSheet, type TextStyle, View } from 'react-native';
@@ -72,7 +73,8 @@ export function SharePosterCard({
     ? { text: chosen.text, subtext: chosen.subtext, track: chosen.track }
     : deckCards;
   const layoutScale = width / SHARE_POSTER_WIDTH;
-  const baseValue = posterValueMetrics(poster.value, Boolean(scene));
+  const value = compactValue(poster.value);
+  const baseValue = posterValueMetrics(value, Boolean(scene));
   const valueMetrics = {
     fontSize: baseValue.fontSize * layoutScale,
     letterSpacing: baseValue.letterSpacing * layoutScale,
@@ -88,7 +90,7 @@ export function SharePosterCard({
   const radius = corners === 'round' ? SHARE_POSTER_RADIUS : 0;
   const pad = SHARE_POSTER_PADDING * layoutScale;
   const brandHeight = Math.round(40 * layoutScale);
-  const numeral = useNumeralAnchor(poster.value, valueMetrics.fontSize);
+  const numeral = useNumeralAnchor(value, valueMetrics.fontSize);
   const [sceneSize, setSceneSize] = useState<{ width: number; height: number } | null>(null);
 
   return (
@@ -126,7 +128,7 @@ export function SharePosterCard({
           onTextLayout={numeral.onTextLayout}
           style={[styles.posterValue, { color: ink.text }, valueMetrics]}
         >
-          {poster.value}
+          {value}
         </SharePosterText>
         <SharePosterText
           style={[
@@ -149,7 +151,7 @@ export function SharePosterCard({
                 <SharePosterText
                   style={[styles.posterFactValue, { color: ink.text, fontSize: 16 * layoutScale }]}
                 >
-                  {fact.value}
+                  {compactValue(fact.value)}
                 </SharePosterText>
                 <SharePosterText
                   style={[

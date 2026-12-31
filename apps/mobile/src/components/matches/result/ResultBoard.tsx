@@ -8,9 +8,11 @@ import { ProfilePhotoPreviewModal } from '@/components/profile/ProfilePhotoPrevi
 import { type Theme, useTheme, useThemedStyles } from '@/theme';
 import { topAccoladeByUser } from '../accolades';
 import { GroupStandings } from '../GroupStandings';
-import { RESULT_COPY } from '../match-copy';
+import { RESULT_COPY, WEEK_COPY } from '../match-copy';
+import { isWeekBoard } from '../week-round';
 import { DOCK_BUTTON_SIZE, NAV_HEIGHT, RESULT_GUTTER } from './constants';
 import { resultEyebrow } from './result-lines';
+import { groupTitle } from '../group-today';
 
 interface ResultBoardProps {
   board: MatchBoard;
@@ -23,6 +25,7 @@ export function ResultBoard({ board, isCrewSaved, onSaveCrew }: ResultBoardProps
   const styles = useThemedStyles(createStyles);
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const week = isWeekBoard(board) ? board.weekInfo : null;
   const [previewUri, setPreviewUri] = useState<string | null>(null);
   const footRoom = Math.max(insets.bottom, 16) + DOCK_BUTTON_SIZE + 12;
 
@@ -35,10 +38,12 @@ export function ResultBoard({ board, isCrewSaved, onSaveCrew }: ResultBoardProps
         ]}
       >
         <Text accessibilityRole="header" style={styles.title}>
-          {RESULT_COPY.finalBoard}
+          {week ? WEEK_COPY.week(week.week) : RESULT_COPY.finalBoard}
         </Text>
         <Text numberOfLines={1} style={styles.meta}>
-          {resultEyebrow(board)}
+          {week
+            ? `${groupTitle(board.standings, board)} · ${WEEK_COPY.weeksLeft(week.weekCount - week.week)}`
+            : resultEyebrow(board)}
         </Text>
         <View style={styles.list}>
           <GroupStandings
@@ -50,6 +55,14 @@ export function ResultBoard({ board, isCrewSaved, onSaveCrew }: ResultBoardProps
             standings={board.standings}
           />
         </View>
+        {week?.nextTarget ? (
+          <View style={styles.save} testID="match-week-number">
+            <Glyph color={colors.muted} name="target" size={20} strokeWidth={2} />
+            <Text style={styles.saveLabel}>
+              {WEEK_COPY.yourNumber(week.week + 1, week.nextTarget)}
+            </Text>
+          </View>
+        ) : null}
         {board.canSaveCrew ? (
           <Pressable
             accessibilityRole="button"

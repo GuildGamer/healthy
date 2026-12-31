@@ -1,7 +1,7 @@
 import type { MatchListItem, MatchStanding } from '@product/client';
 import { fontSize, fontWeight } from '@product/brand';
 import { StyleSheet, Text, View } from 'react-native';
-import { formatBoardScore } from '@/components/matches/match-metric';
+import { formatScore, type ScoreRules } from '@/components/matches/match-metric';
 import { ProfileAvatar } from '@/components/profile';
 import { type Theme, useThemedStyles } from '@/theme';
 import { TODAY_COPY } from './constants/today-copy';
@@ -11,9 +11,7 @@ const FACE_SIZE = 28;
 /** A seat that has not accepted yet reads as held, not as losing. */
 const PENDING_OPACITY = 0.5;
 
-type GroupRosterProps = Pick<MatchListItem, 'roster' | 'standings' | 'scoringMode' | 'metric'>;
-
-type GroupScoreRules = Pick<MatchListItem, 'scoringMode' | 'metric'>;
+type GroupRosterProps = Pick<MatchListItem, 'roster' | 'standings'> & ScoreRules;
 
 /** The person above you, you, and the person below. Falls back to the short roster. */
 export function rosterAroundYou(
@@ -30,19 +28,13 @@ export function rosterAroundYou(
 }
 
 /** The race beside you: who, and how far. No feed, nothing from outside the group. */
-export function GroupRoster({ roster, standings, scoringMode, metric }: GroupRosterProps) {
+export function GroupRoster({ roster, standings, ...rules }: GroupRosterProps) {
   const rows = rosterAroundYou({ roster, standings });
 
   return (
     <View testID="home-group-roster">
       {rows.map((standing, index) => (
-        <RosterRow
-          isFirst={index === 0}
-          key={standing.userId}
-          metric={metric}
-          scoringMode={scoringMode}
-          standing={standing}
-        />
+        <RosterRow isFirst={index === 0} key={standing.userId} rules={rules} standing={standing} />
       ))}
     </View>
   );
@@ -50,16 +42,16 @@ export function GroupRoster({ roster, standings, scoringMode, metric }: GroupRos
 
 function RosterRow({
   standing,
-  scoringMode,
-  metric,
+  rules,
   isFirst,
-}: GroupScoreRules & {
+}: {
+  rules: ScoreRules;
   standing: MatchStanding;
   isFirst: boolean;
 }) {
   const styles = useThemedStyles(createStyles);
   const name = standing.isYou ? TODAY_COPY.you : standing.displayName;
-  const formatted = formatBoardScore(scoringMode, metric, standing.score);
+  const formatted = formatScore(rules, standing.score);
 
   return (
     <View

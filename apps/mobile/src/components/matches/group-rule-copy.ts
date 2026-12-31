@@ -8,6 +8,8 @@ export type GroupRules = {
   scoringMode: MatchScoringMode;
   metric: MatchMetric;
   dailyScope: MatchDailyScope;
+  /** Set on a week inside a longer contest, whose scores are points. */
+  countsPoints?: boolean;
 };
 
 const ACTIVITY_ADJECTIVE: Record<MatchMetric, string> = {

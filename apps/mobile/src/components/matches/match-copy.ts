@@ -181,6 +181,32 @@ export const ACCOLADE_COPY = {
   sameScoreLine: 'Same score. Second by a moment.',
 } as const;
 
+/** A week inside a longer contest: the race for points, and your own number. */
+export const WEEK_COPY = {
+  weekOf: (week: number, count: number) => `Week ${week} of ${count}`,
+  week: (week: number) => `Week ${week}`,
+  weeksLeft: (count: number) => (count === 1 ? '1 week left' : `${count} weeks left`),
+  firstSet: 'Your first set gets today’s point',
+  moreForPoint: (more: string) => `${more} for today’s point`,
+  moreForPointShort: (left: string) => `${left} more for today’s point.`,
+  fromPoint: (amount: string) => `${amount} from today’s point.`,
+  pointIn: (left: string) => `Point in. ${left} more for two.`,
+  onePointIn: 'Point in for today.',
+  bothIn: 'Both points in for today.',
+  getPoint: 'Get the point',
+  getSecond: 'Get the second point',
+  youTook: (week: number) => `You took\nweek ${week}.`,
+  theyTook: (name: string, week: number) => `${name} took\nweek ${week}.`,
+  offTop: (gap: string) => `${gap}\noff.`,
+  pointsThisWeek: (score: string) => `${score} this week`,
+  pointsOutOf: (score: string, max: number) => `${score} out of ${max}`,
+  yourNumber: (week: number, amount: string) => `Your number for week ${week} is ${amount} a day`,
+  startWeek: (week: number) => `Start week ${week}`,
+  shareLine: (place: string, week: number, group: string) =>
+    `I came ${place} in week ${week} of ${group} on Beatset.`,
+  shareWon: (week: number, group: string) => `I won week ${week} of ${group} on Beatset.`,
+} as const;
+
 export const RESULT_COPY = {
   youTook: 'You took it.',
   theyTook: (name: string) => `${name} took it.`,

@@ -11,13 +11,19 @@ import { dayStripUnit } from './group-days';
 import { groupRuleTitle } from './group-rule-copy';
 import { groupToneFor } from './group-tone';
 import { groupBest, groupTitle } from './group-today';
-import { BOARD_COPY } from './match-copy';
-import { formatBoardScore } from './match-metric';
+import { BOARD_COPY, WEEK_COPY } from './match-copy';
+import { formatScore } from './match-metric';
+import { isWeekBoard } from './week-round';
 
 const STATUS_CORNER = { completed: 'Ended', cancelled: 'Cancelled' } as const;
 
 function cornerFor(match: MatchBoard): string {
-  return match.status === 'open' ? matchTimeLeft(match.endsAt) : STATUS_CORNER[match.status];
+  if (match.status !== 'open') {
+    return STATUS_CORNER[match.status];
+  }
+
+  const left = matchTimeLeft(match.endsAt);
+  return isWeekBoard(match) ? `${WEEK_COPY.week(match.weekInfo.week)} · ${left}` : left;
 }
 
 function BoardScoreMeasure({ match, toneColor }: { match: MatchBoard; toneColor?: string }) {
@@ -28,7 +34,7 @@ function BoardScoreMeasure({ match, toneColor }: { match: MatchBoard; toneColor?
     );
   }
 
-  const formatted = formatBoardScore(match.scoringMode, match.metric, best.score);
+  const formatted = formatScore(match, best.score);
   const unit = match.dayStrip ? dayStripUnit(match.dayStrip) : formatted.unit;
 
   return (

@@ -156,6 +156,27 @@ still count on a treadmill where there is no route to measure. One absurd
 submission is still bounded by `MATCH_ATTEMPT_MAX_BY_METRIC` at the write
 boundary.
 
+### Weekly rounds
+
+A total contest of two weeks or more is also played one week at a time, because
+one person far ahead ends the race for everybody else on day three. **Weeks are
+won on points. The contest itself still goes to the highest total.**
+
+- **Your number** is a bit under what you usually do on an active day (90% of
+  the median over the last 28 days of that activity). Reach it in a day for one
+  point, go 25% past it for a second, and nothing beyond that counts extra.
+- It holds still for a week and eases off by a tenth at most. A strong week can
+  raise it on its own, so holding back before a contest stops paying after a
+  week. With fewer than three active days behind it, it learns daily; with none,
+  a first set is the point.
+- Each member sees only their own number. The group sees points, never the
+  history the number came from.
+- Everyone starts a week level. Leftover days belong to the last week, whose
+  ending is the contest's own. Nothing is stored: weeks are worked out on read
+  like everything else (`weekly-rounds.ts`), and `computeStandings` ranks them.
+- The first open after a week closes plays the ending's own three steps for that
+  week, without the win confetti, which belongs to the contest.
+
 `team_total`, where members pool toward one shared target rather than compete,
 remains deferred. It is a different relationship to the score (co-operative, not
 ranked) and can wait until groups are shown to stick.
@@ -340,7 +361,8 @@ in the group's colour, as tall as their scores, with place numbers in the
 display face. Only people with a score stand on it; before anyone scores, the
 colour card keeps the board. Everyone else is a divider list below. Two people
 have no list, so the page says who is ahead. Above the primary button, one line
-says what takes the lead. Standings rows use the body face. Under
+says what takes the lead, or in a weekly round what today still asks of you
+("8 more push-ups for today's point"). Standings rows use the body face. Under
 `days_completed` the group takes the streak colour, so celebration never rides
 on `warning`, and a window of 7 days or fewer draws your days as squares,
 shown as "Your days" under the podium. Windows longer than 7 days have no dots.

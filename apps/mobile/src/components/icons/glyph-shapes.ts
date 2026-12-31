@@ -82,6 +82,7 @@ export type GlyphName =
   | 'flameFilled'
   | 'repeat'
   | 'bookmark'
+  | 'target'
   | 'link'
   | 'more'
   | 'alert'
@@ -379,6 +380,10 @@ export const GLYPH_SHAPES: Record<GlyphName, readonly GlyphShape[]> = {
     { kind: 'path', d: 'M17 2l4 4-4 4' },
     { kind: 'path', d: 'M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4' },
     { kind: 'path', d: 'M21 13v2a3 3 0 0 1-3 3H3' },
+  ],
+  target: [
+    { kind: 'circle', cx: 12, cy: 12, r: 9 },
+    { kind: 'circle', cx: 12, cy: 12, r: 4 },
   ],
   bookmark: [{ kind: 'path', d: 'M6 3h12v18l-6-4-6 4z' }],
   link: [

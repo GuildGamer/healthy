@@ -6,6 +6,8 @@ import {
   matchScoreUnitFor,
 } from '@/components/matches/match-metric';
 import { TODAY_COPY } from './constants/today-copy';
+import { WEEK_COPY } from '@/components/matches/match-copy';
+import { dayProgress, homeLine } from '@/components/matches/week-round';
 import { groupStakeFor, rivalFor, standingsFor } from './group-stakes';
 
 export type GroupCardCopy = {
@@ -41,6 +43,14 @@ function fallbackCopy(match: MatchListItem): GroupCardCopy {
 
 /** The race in one sentence, and the verb that answers it. */
 export function groupCardCopy(match: MatchListItem, now: Date): GroupCardCopy {
+  if (match.weekly) {
+    const { kind } = dayProgress(match.weekly);
+    return {
+      headline: homeLine(match.metric, match.weekly),
+      actionLabel: kind === 'toTwo' ? WEEK_COPY.getSecond : WEEK_COPY.getPoint,
+    };
+  }
+
   const standings = standingsFor(match);
   const rival = rivalFor(standings);
   if (!rival || nobodyHasScored(standings)) {

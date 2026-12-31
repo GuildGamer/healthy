@@ -11,7 +11,7 @@ import { ProfilePhotoPreviewModal } from '@/components/profile/ProfilePhotoPrevi
 import { ShareDestinationSheet } from '@/components/share';
 import { goBackOrHome } from '@/lib/go-back';
 import { usePendingSync } from '@/lib/pending-sync-store';
-import { hasSeenMatchResult } from '@/lib/seen-match-results';
+import { hasSeenMatchResult, hasSeenMatchWeek } from '@/lib/seen-match-results';
 import { podiumStandings } from './board-lead';
 import { BoardDock } from './BoardDock';
 import type { BoardFaceHandlers } from './BoardFace';
@@ -21,12 +21,13 @@ import { BoardOptionsSheet } from './BoardOptionsSheet';
 import { BoardPodium } from './BoardPodium';
 import { GroupPage } from './GroupPage';
 import { groupTitle } from './group-today';
-import { BOARD_COPY, GROUPS_COPY, MATCH_MODE_LABEL } from './match-copy';
+import { BOARD_COPY, GROUPS_COPY, MATCH_MODE_LABEL, WEEK_COPY } from './match-copy';
 import { NudgeSheet } from './NudgeSheet';
 import { inviteSharePayload } from './share-match-link';
 import { useFaceTaps } from './useFaceTaps';
 import { useGroupBoard } from './useGroupBoard';
 import { useGroupBoardMoments } from './useGroupBoardMoments';
+import { closedWeekBoard, isWeekBoard, liveWeekBoard } from './week-round';
 import { useTheme } from '@/theme';
 
 const BACK_HREF = '/(tabs)/challenges';
@@ -47,11 +48,28 @@ function useIsResultUnseen(match: MatchBoard | undefined): boolean | null {
   return seenQuery.data === undefined ? null : !seenQuery.data;
 }
 
+/** The first open after a week closes is that week's summary. */
+function useIsWeekUnseen(match: MatchBoard | undefined): boolean | null {
+  const week = match ? (closedWeekBoard(match)?.weekInfo.week ?? null) : null;
+  const seenQuery = useQuery({
+    queryKey: ['matches', 'week-seen', match?.id, week],
+    queryFn: () => hasSeenMatchWeek(match?.id ?? '', week ?? 0),
+    enabled: week !== null,
+  });
+
+  if (week === null) {
+    return false;
+  }
+
+  return seenQuery.data === undefined ? null : !seenQuery.data;
+}
+
 export function MatchBoardScreen({ matchId }: { matchId: string }) {
   const { matchQuery, cancel, leave, react } = useGroupBoard(matchId);
   const isResultUnseen = useIsResultUnseen(matchQuery.data);
+  const isWeekUnseen = useIsWeekUnseen(matchQuery.data);
 
-  if (matchQuery.isPending || isResultUnseen === null) {
+  if (matchQuery.isPending || isResultUnseen === null || isWeekUnseen === null) {
     return <ScreenLoader testID="match-board-loading" />;
   }
 
@@ -75,6 +93,10 @@ export function MatchBoardScreen({ matchId }: { matchId: string }) {
     return <Redirect href={`/matches/${matchId}/result`} />;
   }
 
+  if (isWeekUnseen) {
+    return <Redirect href={`/matches/${matchId}/week` as Href} />;
+  }
+
   return (
     <LiveBoard
       actions={{ cancel, leave, react }}
@@ -84,8 +106,13 @@ export function MatchBoardScreen({ matchId }: { matchId: string }) {
   );
 }
 
-/** "Best set · 3 days left" */
+/** "Best set · 3 days left", or "Week 2 of 4 · 2 days left" */
 function boardSubtitle(match: MatchBoard): string {
+  if (isWeekBoard(match)) {
+    const { week, weekCount } = match.weekInfo;
+    return `${WEEK_COPY.weekOf(week, weekCount)} · ${matchTimeLeft(match.endsAt)}`;
+  }
+
   const when = {
     open: matchTimeLeft(match.endsAt),
     completed: BOARD_COPY.ended,
@@ -115,7 +142,9 @@ function LiveBoard({
     (message: string) => faces.toast.show(message),
     [faces.toast],
   );
-  const moments = useGroupBoardMoments(match, showMomentToast);
+  /** What the page races on: this week's points, or the contest itself. */
+  const shown = liveWeekBoard(match) ?? match;
+  const moments = useGroupBoardMoments(shown, showMomentToast);
   cheerSentRef.current = moments.onCheerSent;
   const { colors } = useTheme();
   const [previewUri, setPreviewUri] = useState<string | null>(null);
@@ -148,7 +177,9 @@ function LiveBoard({
 
   const sync = usePendingSync();
   const pendingBonus = sync.pendingCountByMatchId.get(match.id) ?? 0;
-  const places = isWaiting ? [] : podiumStandings(match.standings);
+  // Waiting reps are not points; the dock counts them against your number instead.
+  const boardBonus = isWeekBoard(shown) ? 0 : pendingBonus;
+  const places = isWaiting ? [] : podiumStandings(shown.standings);
   const hasPodium = places.length > 0;
   const faceHandlers: BoardFaceHandlers = {
     isOpen,
@@ -213,6 +244,7 @@ function LiveBoard({
             <BoardDock
               isWaiting={isWaiting}
               match={match}
+              waitingReps={pendingBonus}
               onAct={(session) =>
                 router.navigate(session ? `/matches/${match.id}/${session}` : BACK_HREF)
               }
@@ -225,7 +257,7 @@ function LiveBoard({
           <DeckPageNav
             onBack={() => goBackOrHome(BACK_HREF)}
             // Without a podium the colour card below carries the name.
-            subtitle={hasPodium ? boardSubtitle(match) : undefined}
+            subtitle={hasPodium ? boardSubtitle(shown) : undefined}
             title={hasPodium ? groupTitle(match.standings, match) : undefined}
             right={
               <BoardNavActions
@@ -243,21 +275,21 @@ function LiveBoard({
         {hasPodium ? (
           <BoardPodium
             handlers={faceHandlers}
-            match={match}
+            match={shown}
             onOpenMember={openMember}
-            pendingBonus={pendingBonus}
+            pendingBonus={boardBonus}
             places={places}
           />
         ) : (
-          <BoardHero isWaiting={isWaiting} match={match} />
+          <BoardHero isWaiting={isWaiting} match={shown} />
         )}
         {isWaiting ? null : (
           <BoardList
             handlers={faceHandlers}
             onOpenMember={openMember}
-            pendingBonus={pendingBonus}
-            rows={match.standings.filter((row) => !places.includes(row))}
-            rules={match}
+            pendingBonus={boardBonus}
+            rows={shown.standings.filter((row) => !places.includes(row))}
+            rules={shown}
             yourRankPopKey={moments.yourRankPopKey}
           />
         )}

@@ -7,6 +7,7 @@ import { boardCheerSeenKey, unseenBoardCheers } from './board-cheer-seen';
 import { BOARD_MOMENT_COPY } from './constants/board-moment-copy';
 import { detectRankPass } from './group-pass-moment';
 import { membersWhoJustJoined } from './group-join-moment';
+import { isWeekBoard } from './week-round';
 
 const lastStandingsByMatch = new Map<string, readonly MatchStanding[]>();
 const lastYourRankByMatch = new Map<string, number>();
@@ -74,6 +75,8 @@ export function useGroupBoardMoments(
   const [seenCheerKeys, setSeenCheerKeys] = useState<Set<string> | null>(null);
   const hasBaselineRef = useRef(false);
   const dayKey = boardDayKey(match);
+  // A new week starts everyone level, which is not the same as passing them.
+  const rankKey = isWeekBoard(match) ? `${match.id}:${match.weekInfo.week}` : match.id;
 
   useEffect(() => {
     let cancelled = false;
@@ -126,7 +129,7 @@ export function useGroupBoardMoments(
       lastStandingsByMatch.set(match.id, match.standings);
       const you = match.standings.find((row) => row.isYou);
       if (you) {
-        lastYourRankByMatch.set(match.id, you.rank);
+        lastYourRankByMatch.set(rankKey, you.rank);
       }
       return;
     }
@@ -145,7 +148,7 @@ export function useGroupBoardMoments(
     }
 
     const you = match.standings.find((row) => row.isYou);
-    const previousRank = lastYourRankByMatch.get(match.id) ?? null;
+    const previousRank = lastYourRankByMatch.get(rankKey) ?? null;
     const pass = detectRankPass(previousRank, you?.rank ?? null);
     if (pass) {
       setYourRankPopKey((key) => key + 1);
@@ -156,11 +159,11 @@ export function useGroupBoardMoments(
       });
     }
     if (you) {
-      lastYourRankByMatch.set(match.id, you.rank);
+      lastYourRankByMatch.set(rankKey, you.rank);
     }
 
     lastStandingsByMatch.set(match.id, match.standings);
-  }, [dayKey, match, seenCheerKeys, showToast]);
+  }, [dayKey, match, rankKey, seenCheerKeys, showToast]);
 
   function onCheerSent(standing: MatchStanding) {
     bumpFaceKeys([standing.userId], setFaceBumpKeys);

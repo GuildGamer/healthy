@@ -2354,7 +2354,10 @@ describe('MatchesService', () => {
 
     await service.get(host, 'm1');
 
-    expect(prisma.deviceActivityLog.findMany).not.toHaveBeenCalled();
+    // Only the push-ups from before the contest, for a member's first number.
+    expect(prisma.deviceActivityLog.findMany).not.toHaveBeenCalledWith(
+      expect.objectContaining({ where: expect.objectContaining({ metric: 'walk' }) }),
+    );
   });
 
   it('lists a member’s sets with a play target only for clips posted to the group', async () => {

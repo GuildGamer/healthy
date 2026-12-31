@@ -28,7 +28,6 @@ import { usePushResponse } from '@/lib/use-push-response';
 import { useUserActive } from '@/lib/use-user-active';
 import { useWalkOfferResponse } from '@/lib/use-walk-offer-response';
 import { ensureWalkLocationTaskStopped } from '@/lib/walk-background-location';
-import '@/lib/walk-background-location';
 import '@/lib/walk-offer-location';
 import { resumeWalkOfferMonitorIfNeeded } from '@/lib/walk-offer-monitor';
 import { dispatchWalkControlUrl } from '@/lib/walk-control';
@@ -270,6 +269,7 @@ function RootStack() {
         name="matches/[matchId]/result"
         options={{ headerShown: false, title: 'Result' }}
       />
+      <Stack.Screen name="matches/[matchId]/week" options={{ headerShown: false, title: 'Week' }} />
       <Stack.Screen
         name="matches/[matchId]/pose"
         options={{ headerShown: false, title: 'Push-ups' }}
@@ -287,10 +287,7 @@ function RootStack() {
       <Stack.Screen name="proof/index" options={{ headerShown: false, title: 'Proof clips' }} />
       <Stack.Screen name="proof/[clipId]" options={{ headerShown: false, title: 'Proof clip' }} />
       <Stack.Screen name="v/[code]" options={{ headerShown: false, title: 'Verify a clip' }} />
-      <Stack.Screen
-        name="badges/preview"
-        options={{ headerShown: false, title: 'Badge states' }}
-      />
+      <Stack.Screen name="badges/preview" options={{ headerShown: false, title: 'Badge states' }} />
       <Stack.Screen name="badges/index" options={{ headerShown: false, title: 'Badges' }} />
       <Stack.Screen name="badges/hidden" options={{ headerShown: false, title: 'Hidden badge' }} />
       <Stack.Screen

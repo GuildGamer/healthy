@@ -11,7 +11,7 @@ import { GroupDaySquares } from './GroupDaySquares';
 import { groupToneFor } from './group-tone';
 import { displayNameFor } from './group-today';
 import { BOARD_COPY } from './match-copy';
-import { formatBoardScore } from './match-metric';
+import { formatScore } from './match-metric';
 
 interface BoardPodiumProps {
   match: MatchBoard;
@@ -47,7 +47,7 @@ export function BoardPodium({
         colors={colors}
         places={places.map((row) => {
           const score = row.score + (row.isYou ? pendingBonus : 0);
-          const { value, unit } = formatBoardScore(match.scoringMode, match.metric, score);
+          const { value, unit } = formatScore(match, score);
           const scoreLabel = unit ? `${value} ${unit}` : value;
           return {
             key: row.userId,
