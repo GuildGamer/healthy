@@ -10,6 +10,7 @@ import type { Mailer } from '../../shared-modules/mail/mailer.js';
 import { MAILER } from '../../shared-modules/mail/mail.tokens.js';
 import { periodRecapMail } from '../../shared-modules/mail/period-recap-mail-content.js';
 import { periodHomeOpenUrl } from './period-home-open-url.js';
+import { recapHighlightLine } from './recap-highlight-line.js';
 import { periodReportOpenUrl } from './period-report-link.js';
 import { ProgressService } from './progress.service.js';
 
@@ -73,9 +74,7 @@ export class PeriodRecapDispatcherService {
     return { sentCount };
   }
 
-  private async existingDeliveryKeys(
-    candidates: readonly RecapCandidate[],
-  ): Promise<Set<string>> {
+  private async existingDeliveryKeys(candidates: readonly RecapCandidate[]): Promise<Set<string>> {
     if (candidates.length === 0) {
       return new Set();
     }
@@ -95,10 +94,7 @@ export class PeriodRecapDispatcherService {
   }
 
   /** Local Mondays get last week; the 1st gets last month; Jan 1 gets last year. */
-  dueRecaps(
-    timeZone: string,
-    now: Date,
-  ): { period: PeriodReportPeriod; periodKey: string }[] {
+  dueRecaps(timeZone: string, now: Date): { period: PeriodReportPeriod; periodKey: string }[] {
     const today = dayKeyFor(timeZone, now);
     const due: { period: PeriodReportPeriod; periodKey: string }[] = [];
 
@@ -133,10 +129,6 @@ export class PeriodRecapDispatcherService {
       asOf,
     );
 
-    const highlightLine = report.highlight
-      ? `${report.highlight.count.toLocaleString('en-US')} ${report.highlight.unit}`
-      : null;
-
     const reportUrl = periodReportOpenUrl(
       this.environment.websiteUrl,
       candidate.period,
@@ -147,9 +139,10 @@ export class PeriodRecapDispatcherService {
       period: candidate.period,
       periodLabel: report.periodLabel,
       activeDays: report.activeDays,
-      highlightLine,
+      highlightLine: recapHighlightLine(report.highlight),
       reportUrl,
       homeUrl,
+      apiUrl: this.environment.betterAuthUrl,
     });
 
     try {
@@ -190,10 +183,6 @@ export class PeriodRecapDispatcherService {
   }
 }
 
-function deliveryKey(candidate: {
-  userId: string;
-  period: string;
-  periodKey: string;
-}): string {
+function deliveryKey(candidate: { userId: string; period: string; periodKey: string }): string {
   return `${candidate.userId}:${candidate.period}:${candidate.periodKey}`;
 }

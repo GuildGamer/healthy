@@ -33,6 +33,11 @@ function createPrisma(options?: {
   };
 }
 
+const environment = {
+  betterAuthUrl: 'https://api.example.com',
+  websiteUrl: 'https://beatset.tech',
+};
+
 function createDelivery(options?: {
   sentCount?: number;
   usersWithDevice?: string[];
@@ -59,6 +64,7 @@ describe('AdminNotificationsService', () => {
       prisma as never,
       mailer as never,
       delivery as never,
+      environment as never,
     );
 
     await expect(
@@ -127,6 +133,7 @@ describe('AdminNotificationsService', () => {
       prisma as never,
       mailer as never,
       delivery as never,
+      environment as never,
     );
 
     await expect(
@@ -170,6 +177,7 @@ describe('AdminNotificationsService', () => {
       prisma as never,
       mailer as never,
       delivery as never,
+      environment as never,
     );
 
     await expect(

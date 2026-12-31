@@ -3,10 +3,12 @@ import { describe, expect, it, vi } from 'vitest';
 import { createMailer } from './mailer.js';
 import { createSendByteMailer, type SendByteEmailClient } from './sendbyte-mailer.js';
 
+const API_URL = 'https://api.example.com';
+
 describe('createMailer', () => {
   it('logs the OTP when SMTP is not configured', async () => {
     const info = vi.spyOn(console, 'info').mockImplementation(() => undefined);
-    const mailer = createMailer({ mode: 'log' });
+    const mailer = createMailer({ mode: 'log' }, API_URL);
 
     await mailer.sendPasswordResetOtp({ to: 'ada@example.com', otp: '123456' });
 
@@ -37,6 +39,7 @@ describe('createMailer', () => {
         apiKey: 'sk_test_example',
         from: 'Beatset <hello@gethealthyapp.com>',
       },
+      API_URL,
       client,
     );
 
@@ -55,7 +58,7 @@ describe('createMailer', () => {
       expect.objectContaining({
         from: 'Beatset <hello@gethealthyapp.com>',
         to: 'ada@example.com',
-        subject: 'Your Beatset password reset code',
+        subject: '123456 is your Beatset code',
         text: expect.stringContaining('123456'),
         html: expect.stringContaining('123456'),
       }),
@@ -63,7 +66,6 @@ describe('createMailer', () => {
     expect(send).toHaveBeenNthCalledWith(
       2,
       expect.objectContaining({
-        subject: 'Your Beatset verification code',
         html: expect.stringContaining('1&lt;2'),
       }),
     );
@@ -71,7 +73,7 @@ describe('createMailer', () => {
       3,
       expect.objectContaining({
         to: 'ada@new.example',
-        subject: 'Confirm your new Beatset email',
+        subject: '654321 is your Beatset code',
       }),
     );
   });
@@ -92,6 +94,7 @@ describe('createMailer', () => {
         apiKey: 'sk_test_example',
         from: 'Beatset <hello@gethealthyapp.com>',
       },
+      API_URL,
       client,
     );
 

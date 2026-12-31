@@ -15,7 +15,7 @@ const prisma = getPrisma();
 const environment = readEnvironment();
 const baseURL = environment.betterAuthUrl;
 const secret = environment.betterAuthSecret;
-const mailer = createMailer(environment.mail);
+const mailer = createMailer(environment.mail, baseURL);
 const pinnedOtp = localDevOtp(environment.isLocal);
 
 const SESSION_EXPIRES_IN_SECONDS = 60 * 60 * 24 * 30;
@@ -127,10 +127,7 @@ export const auth = betterAuth({
         }
 
         if (type === 'email-verification') {
-          sendInBackground(
-            'otp-mail',
-            mailer.sendEmailVerificationOtp({ to: email, otp }),
-          );
+          sendInBackground('otp-mail', mailer.sendEmailVerificationOtp({ to: email, otp }));
           return;
         }
 

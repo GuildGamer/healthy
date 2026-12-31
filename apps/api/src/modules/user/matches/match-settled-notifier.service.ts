@@ -54,10 +54,7 @@ export class MatchSettledNotifierService {
       return;
     }
 
-    const pending = await this.excludeAlreadyNotified(
-      notice.matchId,
-      notice.recipientUserIds,
-    );
+    const pending = await this.excludeAlreadyNotified(notice.matchId, notice.recipientUserIds);
     if (pending.length === 0) {
       return;
     }
@@ -132,10 +129,7 @@ export class MatchSettledNotifierService {
         .map((user) => [user.id, user.email] as const),
     );
 
-    const resultUrl = matchResultOpenUrl(
-      this.environment.websiteUrl,
-      notice.matchId,
-    );
+    const resultUrl = matchResultOpenUrl(this.environment.websiteUrl, notice.matchId);
 
     for (const row of rows) {
       const to = emailByUserId.get(row.userId);
@@ -149,6 +143,7 @@ export class MatchSettledNotifierService {
         winnerDisplayName: notice.winnerDisplayName,
         honorTitle: row.honorTitle,
         resultUrl,
+        apiUrl: this.environment.betterAuthUrl,
       });
 
       try {
@@ -181,8 +176,6 @@ export class MatchSettledNotifierService {
     });
 
     const sent = new Set(existing.map((row) => row.idempotencyKey));
-    return userIds.filter(
-      (userId) => !sent.has(matchSettledIdempotencyKey(matchId, userId)),
-    );
+    return userIds.filter((userId) => !sent.has(matchSettledIdempotencyKey(matchId, userId)));
   }
 }

@@ -25,14 +25,15 @@ export type Mailer = {
   sendMessage(message: PlainMailMessage): Promise<void>;
 };
 
-export function createMailer(mail: MailConfig): Mailer {
+/** `apiUrl` is the public address of the API, which serves the pictures in a code email. */
+export function createMailer(mail: MailConfig, apiUrl: string): Mailer {
   switch (mail.mode) {
     case 'log':
       return createLogMailer();
     case 'smtp':
-      return createSmtpMailer(mail);
+      return createSmtpMailer(mail, apiUrl);
     case 'sendbyte':
-      return createSendByteMailer(mail);
+      return createSendByteMailer(mail, apiUrl);
     default: {
       const unexpected: never = mail;
       throw new Error(`Unsupported mail provider: ${String(unexpected)}`);

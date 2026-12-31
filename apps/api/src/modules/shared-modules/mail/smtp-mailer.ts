@@ -5,7 +5,7 @@ import { otpMailContent, type OtpMailKind } from './otp-mail-content.js';
 
 type SmtpMailConfig = Extract<MailConfig, { mode: 'smtp' }>;
 
-export function createSmtpMailer(mail: SmtpMailConfig): Mailer {
+export function createSmtpMailer(mail: SmtpMailConfig, apiUrl: string): Mailer {
   const transport = nodemailer.createTransport({
     host: mail.host,
     port: mail.port,
@@ -16,7 +16,7 @@ export function createSmtpMailer(mail: SmtpMailConfig): Mailer {
   });
 
   async function sendOtp(message: OtpMailMessage, kind: OtpMailKind): Promise<void> {
-    const content = otpMailContent(kind, message.otp);
+    const content = otpMailContent(kind, message.otp, apiUrl);
 
     await transport.sendMail({
       from: mail.from,
