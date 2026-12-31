@@ -2,9 +2,8 @@ import { fontSize, fontWeight, radii, spacing } from '@product/brand';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Glyph, type GlyphName } from '@/components/icons';
 import { type Theme, useTheme } from '@/theme';
+import { DECK_BUTTON_HEIGHT } from './constants';
 import type { DeckButtonVariant } from './types';
-
-const DECK_BUTTON_HEIGHT = 54;
 
 interface DeckButtonProps {
   label: string;

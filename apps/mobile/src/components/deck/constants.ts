@@ -10,6 +10,7 @@ export const DECK_PAGE_CARD_RADIUS = 26;
 export const DECK_PEEK_OFFSET = 18;
 /** How far each side the next card is tucked in. */
 export const DECK_PEEK_INSET = 12;
+export const DECK_BUTTON_HEIGHT = 54;
 export const DECK_NUMERAL_SIZE = 92;
 export const DECK_TONE_RAIL_HEIGHT = 6;
 export const DECK_SHEET_TITLE_SIZE = 26;

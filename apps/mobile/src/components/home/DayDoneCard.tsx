@@ -15,6 +15,7 @@ import { playSound } from '@/lib/sound';
 import { useReduceMotion } from '@/lib/use-reduce-motion';
 import { type Theme, useTheme, useThemedStyles } from '@/theme';
 import { TODAY_COPY } from './constants/today-copy';
+import { WEEK_DONE_LAYOUT } from './constants/week-done-layout';
 import { dayKeyName } from './day-keys';
 import { ordinal, positionLabel, weeklyRankLabel } from './today-labels';
 
@@ -99,7 +100,7 @@ export function DayDoneCard({
       <DeckCardFrame
         fill={colors.surface}
         footer={
-          <View style={styles.action}>
+          <View style={[styles.action, isMet && styles.weekAction]}>
             <DeckButton
               glyph="share"
               label={TODAY_COPY.shareDay}
@@ -110,9 +111,13 @@ export function DayDoneCard({
         }
         testID="home-day-done"
       >
-        <View style={styles.head}>
+        <View style={isMet ? styles.weekHead : styles.head}>
           <DeckEyebrow corner={positionLabel(completedCount, totalCount)} label={weekday} />
-          <Text numberOfLines={2} style={styles.title}>
+          <Text
+            adjustsFontSizeToFit={isMet}
+            numberOfLines={isMet ? 1 : 2}
+            style={[styles.title, isMet && styles.weekTitle]}
+          >
             {isMet ? STREAK_COPY.weekDone : TODAY_COPY.dayDoneTitle}
           </Text>
           {isMet && weekStreak ? (
@@ -124,7 +129,7 @@ export function DayDoneCard({
               </Animated.View>
               <View style={styles.tiles}>
                 <DayTiles
-                  height={72}
+                  density="compact"
                   tiles={weekStreak.activeDayKeys.slice(-weekStreak.targetDays).map((key) => ({
                     kind: 'done' as const,
                     label: key === todayKey ? STREAK_COPY.today : dayKeyName(key, 'weekday'),
@@ -136,26 +141,37 @@ export function DayDoneCard({
             <Text style={styles.sub}>{weekStreakLine(weekStreak)}</Text>
           ) : null}
         </View>
-        <View style={styles.earned}>
+        <View style={[styles.earned, isMet && styles.weekEarned]}>
           <EarnedTile
             label={TODAY_COPY.pointsTodayLabel}
+            isCompact={isMet}
             value={`+${pointsDisplay}`}
             testID="home-day-done-points"
           />
           {weeklyRank !== null ? (
             <EarnedTile
               label={weeklyRankLabel(weeklyRank, weeklyRankAtDayStart)}
+              isCompact={isMet}
               testID="home-day-done-rank"
               value={
-                <RollingNumber format={ordinal} style={styles.tileValue} value={rankDisplay} />
+                <RollingNumber
+                  format={ordinal}
+                  style={StyleSheet.flatten([styles.tileValue, isMet && styles.weekTileValue])}
+                  value={rankDisplay}
+                />
               }
             />
           ) : null}
         </View>
         {tomorrowTip ? (
-          <View style={styles.tomorrow}>
-            <Text style={styles.tomorrowLabel}>{TODAY_COPY.tomorrowLabel.toUpperCase()}</Text>
-            <Text numberOfLines={2} style={styles.tomorrowText}>
+          <View style={[styles.tomorrow, isMet && styles.weekTomorrow]}>
+            <Text style={[styles.tomorrowLabel, isMet && styles.weekTomorrowLabel]}>
+              {TODAY_COPY.tomorrowLabel.toUpperCase()}
+            </Text>
+            <Text
+              numberOfLines={WEEK_DONE_LAYOUT.tomorrowTextMaxLines}
+              style={[styles.tomorrowText, isMet && styles.weekTomorrowText]}
+            >
               {tomorrowTip.title}
             </Text>
           </View>
@@ -169,21 +185,29 @@ function EarnedTile({
   value,
   label,
   testID,
+  isCompact,
 }: {
   value: string | ReactNode;
   label: string;
   testID?: string;
+  isCompact: boolean;
 }) {
   const styles = useThemedStyles(createStyles);
 
   return (
-    <View style={styles.tile} testID={testID}>
+    <View style={[styles.tile, isCompact && styles.weekTile]} testID={testID}>
       {typeof value === 'string' ? (
-        <Text style={styles.tileValue}>{value}</Text>
+        <Text style={[styles.tileValue, isCompact && styles.weekTileValue]}>{value}</Text>
       ) : (
-        <View>{value}</View>
+        <View style={isCompact && styles.weekValueSlot}>{value}</View>
       )}
-      <Text style={styles.tileLabel}>{label}</Text>
+      <Text
+        adjustsFontSizeToFit={isCompact}
+        numberOfLines={isCompact ? 1 : undefined}
+        style={[styles.tileLabel, isCompact && styles.weekTileLabel]}
+      >
+        {label}
+      </Text>
     </View>
   );
 }
@@ -210,9 +234,11 @@ const createStyles = (theme: Theme) =>
     streakMilestone: {
       color: streakColor(theme),
       fontWeight: fontWeight.semibold,
+      lineHeight: WEEK_DONE_LAYOUT.streakLineHeight,
+      marginTop: WEEK_DONE_LAYOUT.streakMarginTop,
     },
     tiles: {
-      marginTop: 22,
+      marginTop: WEEK_DONE_LAYOUT.tilesMarginTop,
     },
     earned: {
       flexShrink: 0,
@@ -260,5 +286,46 @@ const createStyles = (theme: Theme) =>
     },
     action: {
       marginTop: 18,
+    },
+    weekHead: {
+      flexShrink: 0,
+    },
+    weekTitle: {
+      fontSize: WEEK_DONE_LAYOUT.titleFontSize,
+      lineHeight: WEEK_DONE_LAYOUT.titleLineHeight,
+      marginTop: WEEK_DONE_LAYOUT.titleMarginTop,
+    },
+    weekEarned: {
+      paddingTop: WEEK_DONE_LAYOUT.earnedPaddingTop,
+    },
+    weekTile: {
+      paddingVertical: WEEK_DONE_LAYOUT.earnedTilePaddingVertical,
+    },
+    weekTileValue: {
+      lineHeight: WEEK_DONE_LAYOUT.earnedValueLineHeight,
+    },
+    /** A rolled rank stacks the old value above the new one; only the new one's line shows. */
+    weekValueSlot: {
+      height: WEEK_DONE_LAYOUT.earnedValueLineHeight,
+      justifyContent: 'flex-end',
+      overflow: 'hidden',
+    },
+    weekTileLabel: {
+      lineHeight: WEEK_DONE_LAYOUT.earnedLabelLineHeight,
+      marginTop: 0,
+    },
+    weekTomorrow: {
+      marginTop: WEEK_DONE_LAYOUT.tomorrowMarginTop,
+      paddingTop: WEEK_DONE_LAYOUT.tomorrowPaddingTop,
+    },
+    weekTomorrowLabel: {
+      lineHeight: WEEK_DONE_LAYOUT.tomorrowLabelLineHeight,
+    },
+    weekTomorrowText: {
+      lineHeight: WEEK_DONE_LAYOUT.tomorrowTextLineHeight,
+      marginTop: WEEK_DONE_LAYOUT.tomorrowTextMarginTop,
+    },
+    weekAction: {
+      marginTop: WEEK_DONE_LAYOUT.footerMarginTop,
     },
   });

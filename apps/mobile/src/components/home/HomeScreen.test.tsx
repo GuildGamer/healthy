@@ -818,6 +818,40 @@ describe('HomeScreen', () => {
     await cleanup();
   });
 
+  it('shows the whole week on the finished day that meets it', async () => {
+    mockedApi.me.mockResolvedValue(
+      me({
+        weekStreak: weekStreak({
+          weeks: 8,
+          bestWeeks: 8,
+          activeDayKeys: ['2026-08-24', '2026-08-26', '2026-08-28'],
+        }),
+      }),
+    );
+    givenChallenges([
+      todayChallenge({ id: 'uc1', status: 'completed', rewardPoints: 100 }),
+      todayChallenge({ id: 'uc2', status: 'completed', rewardPoints: 150 }),
+    ]);
+    const { cleanup } = renderHome();
+
+    expect(await screen.findByText('That’s your week.')).toBeOnTheScreen();
+    expect(screen.queryByText('That’s the day.')).toBeNull();
+
+    const card = within(screen.getByTestId('home-day-done'));
+    expect(card.getByText('8 weeks in a row.')).toBeOnTheScreen();
+    expect(card.getByText('Monday')).toBeOnTheScreen();
+    expect(card.getByText('Wednesday')).toBeOnTheScreen();
+    expect(card.getByText('Today')).toBeOnTheScreen();
+    expect(await card.findByText('+250')).toBeOnTheScreen();
+    expect(await card.findByText('4th')).toBeOnTheScreen();
+    expect(card.getByText('this week, up 2')).toBeOnTheScreen();
+    expect(card.getByText('FOR TOMORROW')).toBeOnTheScreen();
+    expect(card.getByText('Reduce salt today for better blood pressure')).toBeOnTheScreen();
+    expect(card.getByTestId('home-day-done-share')).toBeOnTheScreen();
+
+    await cleanup();
+  });
+
   it('opens day share when the day is done', async () => {
     givenChallenges([
       todayChallenge({
