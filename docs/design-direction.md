@@ -203,10 +203,9 @@ week/month/year recaps all read as the **deck card** you played
   that metric.
 - `DayShareCard` is `SharePosterCard` filled with the streak colour, so day
   shares cannot drift from the other posters.
-- **Group result cards** (`GroupRecapCard`, `HonorShareCard`,
-  `GroupHonorsBoardCard`) are the same 4:5 family: fitted to the carousel
-  width with the 24pt margin, radius 26, no transform scale. Exports stay at
-  design size, square, 1080 wide.
+- **The group result card** (`GroupRecapCard`) is the same 4:5 family,
+  exported at design size, square, 1080 wide. A badge earned in the contest is
+  shared through the badge share screen instead.
 - Optional walk GPS path on a finish poster.
 - **A gym selfie is a background of the card, not a page.** It is the first
   round thumbnail in the swatch row (labelled **Background**, your photo ahead
@@ -299,6 +298,24 @@ personal best does not chime for a best. A cheer that already played does not
 play again the next time the board opens. Celebration that repeats becomes
 noise.
 
+### A challenge ends one tap at a time
+
+`components/matches/result`. Three steps, one idea on each:
+
+1. **The podium.** Third, second, then the winner after a held beat; the
+   headline lands with them ("Ada took it." and by how much).
+2. **You.** The same blocks, moved: yours takes the middle and grows, the person
+   ahead on your left, the one behind on your right. Lower than third, the board
+   scrolls to you first. The headline is what you were chasing ("24 off the
+   top."), never a consolation. If the contest earned you a badge (Champion,
+   All in), your block fills the page and the badge lands on it instead.
+3. **The final board**, then Run it back.
+
+Two people get two steps, because the podium already showed everyone. No score,
+no step of your own. Nobody scored is one quiet page. Only live badges appear:
+the old contest honors are not shown. The podium-to-you move is two beats
+(three when it scrolls); with Reduce Motion the steps fade.
+
 ### Confetti is earned, not ambient
 
 Confetti is the one decorative flourish, and it is allowed only because it
@@ -371,7 +388,7 @@ send it. No orphan card preview without a way to send it.
 | Primary (poster + colour) | Colour carousel, then solid **Share** → sheet | Day, metric, period, history/set poster pages |
 | Primary (set with clip) | Colour on card page; solid **Share** opens the sheet for the page in front | Video ↔ card pager (finish and `/challenge/share`) |
 | Primary (gym selfie) | Background swatches (selfie first, then colours); solid **Share** | Single card, no pager (finish and `/challenge/share`) |
-| Primary (group result) | Destination row | Match / group result foot |
+| Group result | Share icon beside the main button, opens the sheet | Your step and the final board |
 | Entry to day share | Share the day on Home day-done | Opens `/share/day` |
 | Entry to metric / period share | Share on activity stats or period report | Opens `/share/metric` or `/share/report` |
 | Sheet | `ShareDestinationSheet` (caption + destination row) | After Share on poster pages; Share glyph / invite handoffs |

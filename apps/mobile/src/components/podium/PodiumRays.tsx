@@ -18,17 +18,32 @@ function rayPath(index: number): string {
 const RAYS = Array.from({ length: RAY_COUNT }, (_, index) => rayPath(index)).join('');
 
 /** Quiet rays behind the podium, gone before they reach the nav or the list. */
-export function PodiumRays({ centerY }: { centerY: number }) {
+export function PodiumRays({
+  centerY,
+  color,
+  gutter = PAGE_GUTTER,
+}: {
+  centerY: number;
+  /** A page in another colour brings its own rays. */
+  color?: string;
+  /** How far the rays reach past their parent on each side. */
+  gutter?: number;
+}) {
   const { colors } = useTheme();
+  const ink = color ?? colors.border;
+  const opacity = color ? 1 : 0.6;
   const id = `rays${useId().replace(/:/g, '')}`;
 
   return (
-    <View pointerEvents="none" style={[styles.window, { top: centerY - RADIUS }]}>
+    <View
+      pointerEvents="none"
+      style={[styles.window, { top: centerY - RADIUS, left: -gutter, right: -gutter }]}
+    >
       <Svg height={RADIUS * 2} style={styles.rays} width={RADIUS * 2}>
         <Defs>
           <RadialGradient cx={RADIUS} cy={RADIUS} gradientUnits="userSpaceOnUse" id={id} r={RADIUS}>
-            <Stop offset="0.3" stopColor={colors.border} stopOpacity="0.6" />
-            <Stop offset="1" stopColor={colors.border} stopOpacity="0" />
+            <Stop offset="0.3" stopColor={ink} stopOpacity={opacity} />
+            <Stop offset="1" stopColor={ink} stopOpacity="0" />
           </RadialGradient>
         </Defs>
         <Path d={RAYS} fill={`url(#${id})`} />
@@ -42,8 +57,6 @@ const styles = StyleSheet.create({
   window: {
     position: 'absolute',
     bottom: 0,
-    left: -PAGE_GUTTER,
-    right: -PAGE_GUTTER,
     overflow: 'hidden',
   },
   rays: {

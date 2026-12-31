@@ -14,7 +14,6 @@ import { GroupPodium } from '@/components/share/GroupPodium';
 import { ShareBrandLockup } from '@/components/share/ShareBrandLockup';
 import { useTheme } from '@/theme';
 import { GroupFace } from './GroupFace';
-import { honorChallengeTitle } from './honor-copy';
 import { groupRecapContent } from './group-recap';
 import { groupToneFor } from './group-tone';
 
@@ -54,7 +53,7 @@ export function GroupRecapCard({
   };
   const brandMeta = content.facts[0]?.value ?? content.length;
   const you = board.standings.find((row) => row.isYou);
-  const challenge = honorChallengeTitle(board);
+  const challenge = board.hostTitle?.trim() || null;
   const ink = {
     text: theme.deckCards.text,
     subtext: theme.deckCards.subtext,
