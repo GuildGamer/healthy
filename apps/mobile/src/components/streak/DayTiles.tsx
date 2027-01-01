@@ -7,16 +7,7 @@ import { streakColor } from './streak-color';
 export type DayTile = { label: string; kind: 'done' | 'gap' | 'recovered' };
 
 /** The days of a week as tiles: moved, waiting on a recovery, or recovered. */
-export function DayTiles({
-  tiles,
-  height = 84,
-  labelGap = spacing.sm,
-}: {
-  tiles: readonly DayTile[];
-  height?: number;
-  /** Tighter on the week-done card, where the deck height is fixed. */
-  labelGap?: number;
-}) {
+export function DayTiles({ tiles, height = 84 }: { tiles: readonly DayTile[]; height?: number }) {
   const theme = useTheme();
   const { colors } = theme;
   const amber = streakColor(theme);
@@ -44,7 +35,7 @@ export function DayTiles({
               : amber;
 
         return (
-          <View key={index} style={[styles.column, { gap: labelGap }]}>
+          <View key={index} style={styles.column}>
             <View style={[styles.tile, { height }, fill]}>
               <Glyph color={ink} name={tile.kind === 'done' ? 'check' : 'recover'} size={25} />
             </View>
@@ -61,7 +52,7 @@ export function DayTiles({
 const createStyles = (theme: Theme) =>
   StyleSheet.create({
     row: { flexDirection: 'row', gap: 10 },
-    column: { flex: 1, alignItems: 'center' },
+    column: { flex: 1, alignItems: 'center', gap: spacing.sm },
     tile: {
       alignSelf: 'stretch',
       borderRadius: 20,
