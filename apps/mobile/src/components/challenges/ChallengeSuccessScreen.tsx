@@ -62,7 +62,7 @@ type ChallengeSuccessScreenProps = {
   activityKey?: string;
   /** What the contest is scored on, so the kicker names what was banked. */
   matchMetric?: MatchMetric;
-  /** An extra set after the daily challenge: shareable, but worth nothing. */
+  /** An extra set after the daily challenge. */
   practice?: boolean;
   /** What a friend would be challenged to; derived from the finish that opened this page. */
   friendSource?: FriendChallengeSource;

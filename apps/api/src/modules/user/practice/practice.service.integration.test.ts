@@ -4,6 +4,7 @@ import '../../../load-env.js';
 import { createTestPrismaClient, resetDatabase } from '../../../../test/integration-db.js';
 import { periodKeyFor } from '../../../shared/utils/period-key.js';
 import { ChallengesService } from '../challenges/challenges.service.js';
+import { PointsAwardService } from '../points/index.js';
 import { StreakService } from '../streak/index.js';
 import { TodayService } from '../today/today.service.js';
 import { PracticeService } from './practice.service.js';
@@ -69,8 +70,20 @@ beforeAll(() => {
   prisma = createTestPrismaClient();
   const streak = new StreakService(prisma);
   const matches = { creditPosePractice: vi.fn(async () => [] as string[]) };
-  challenges = new ChallengesService(prisma, streak, matches as never, undefined, () => 1);
-  practice = new PracticeService(prisma, streak, matches as never, challenges);
+  const points = new PointsAwardService(prisma);
+  challenges = new ChallengesService(
+    prisma,
+    streak,
+    matches as never,
+    undefined,
+    () => 1,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    points,
+  );
+  practice = new PracticeService(prisma, streak, matches as never, challenges, undefined, points);
   today = new TodayService(prisma);
 });
 
@@ -83,7 +96,7 @@ beforeEach(async () => {
 });
 
 describe('saving a session that fell short', () => {
-  it('fills the card without completing the challenge or awarding points', async () => {
+  it('fills the card without completing the challenge and still awards work points', async () => {
     const occurrenceId = await seedWalkOccurrence();
     const startedAt = new Date(Date.now() - 10 * 60 * 1000);
 
@@ -96,7 +109,10 @@ describe('saving a session that fell short', () => {
       bestMeasuredInPeriod: 4,
     });
     expect(await prisma.deviceActivityLog.count()).toBe(1);
-    expect(await prisma.pointLedgerEntry.count()).toBe(0);
+    expect(await prisma.pointLedgerEntry.count()).toBe(2);
+    expect(
+      await prisma.pointLedgerEntry.aggregate({ _sum: { delta: true } }),
+    ).toMatchObject({ _sum: { delta: 90 } });
     expect(
       await prisma.userChallenge.findUniqueOrThrow({ where: { id: occurrenceId } }),
     ).toMatchObject({
@@ -116,7 +132,10 @@ describe('saving a session that fell short', () => {
     const logs = await prisma.deviceActivityLog.findMany();
     expect(logs).toHaveLength(1);
     expect(logs[0]).toMatchObject({ userChallengeId: occurrenceId, durationSeconds: 640 });
-    expect(await prisma.pointLedgerEntry.count()).toBe(1);
+    expect(await prisma.pointLedgerEntry.count()).toBe(3);
+    expect(
+      await prisma.pointLedgerEntry.aggregate({ _sum: { delta: true } }),
+    ).toMatchObject({ _sum: { delta: 180 } });
 
     await practice.record(user, walkSession(occurrenceId, startedAt, 252));
     expect(await prisma.deviceActivityLog.findFirstOrThrow()).toMatchObject({

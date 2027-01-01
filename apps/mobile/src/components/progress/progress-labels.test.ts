@@ -90,9 +90,9 @@ describe('day detail labels', () => {
     );
   });
 
-  it('shows reps for push-up practice and no points for anything else', () => {
-    expect(practiceAmount({ metric: 'pushups', count: 14 })).toBe('14 reps');
-    expect(practiceAmount({ metric: 'walk', count: null })).toBe('No points');
+  it('shows the measured work for a practice set', () => {
+    expect(practiceAmount({ metric: 'pushups', count: 14, durationSeconds: 40 })).toBe('14 reps');
+    expect(practiceAmount({ metric: 'walk', count: null, durationSeconds: 252 })).toBe('4 minutes');
   });
 
   it('shows the measured finish, and points when there is nothing to measure', () => {

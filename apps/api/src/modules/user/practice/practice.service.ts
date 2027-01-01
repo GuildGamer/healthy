@@ -10,6 +10,7 @@ import { PRISMA } from '../../shared-modules/database/prisma.tokens.js';
 import { ChallengesService } from '../challenges/index.js';
 import { MatchesService } from '../matches/index.js';
 import { BadgeAwardService, streakFact } from '../badges/index.js';
+import { PointsAwardService } from '../points/index.js';
 import { StreakService } from '../streak/index.js';
 import { PRACTICE_TALLY_LOOKBACK_MS } from './constants/practice.js';
 import { PRACTICE_MEMBERSHIP_REQUIRED } from './errors/practice.errors.js';
@@ -58,7 +59,7 @@ function longerOf(existing: MeasuredFields | null, incoming: MeasuredFields): Me
  * `DeviceActivityLog` with no occurrence attached. They count the day's
  * streak and, when an open group contest scores that exercise, the board.
  * A set that already meets an open Mine goal finishes that goal too.
- * Points stay with challenge completions.
+ * Sensor work and once-a-day consistency points are awarded here.
  */
 @Injectable()
 export class PracticeService {
@@ -68,6 +69,7 @@ export class PracticeService {
     private readonly matches: MatchesService,
     private readonly challenges: ChallengesService,
     @Optional() private readonly badges?: BadgeAwardService,
+    @Optional() private readonly points?: PointsAwardService,
   ) {}
 
   async record(
@@ -106,6 +108,15 @@ export class PracticeService {
         streakFact(user.id, streak, Number.isNaN(activeAt.getTime()) ? new Date() : activeAt),
       );
     }
+    const award = await this.points?.awardMeasuredWork({
+      userId: user.id,
+      sessionId: input.externalId,
+      metric: session.metric,
+      source: input.source,
+      count: session.count,
+      durationSeconds: session.durationSeconds,
+      streak,
+    });
     // Finish Mine first so a set that also lands on a contest board does not
     // leave the daily goal open after the work is already done.
     await this.challenges.creditMeasuredActivity(user, {
@@ -134,6 +145,7 @@ export class PracticeService {
       session: toSessionDto(session),
       totals: await this.totalsFor(user.id, input.metric),
       creditedMatchIds,
+      pointsAwarded: award?.pointsAwarded ?? 0,
     };
   }
 

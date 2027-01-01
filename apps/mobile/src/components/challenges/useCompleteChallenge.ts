@@ -20,6 +20,8 @@ export function refreshAfterCompletion(queryClient: QueryClient): void {
     queryClient.invalidateQueries({ queryKey: ['challenges', 'today'] }),
     queryClient.invalidateQueries({ queryKey: ['home', 'bootstrap'] }),
     queryClient.invalidateQueries({ queryKey: ['progress'] }),
+    queryClient.invalidateQueries({ queryKey: ['leaderboard'] }),
+    queryClient.invalidateQueries({ queryKey: ['activity'] }),
   ]);
 }
 

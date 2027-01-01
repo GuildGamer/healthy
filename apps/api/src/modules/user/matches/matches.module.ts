@@ -5,6 +5,7 @@ import { AnalyticsModule } from '../analytics/index.js';
 import { ChallengesModule } from '../challenges/challenges.module.js';
 import { CrewsModule } from '../crews/index.js';
 import { BadgesModule } from '../badges/index.js';
+import { PointsModule } from '../points/index.js';
 import { StreakModule } from '../streak/index.js';
 import { BoardMoveNotifierService } from './board-move-notifier.service.js';
 import { GroupBoardPushContextService } from './group-board-push-context.service.js';
@@ -25,6 +26,7 @@ import { MATCHES_SERVICE } from './matches.tokens.js';
     StreakModule,
     forwardRef(() => ChallengesModule),
     BadgesModule,
+    PointsModule,
   ],
   controllers: [MatchesController],
   providers: [

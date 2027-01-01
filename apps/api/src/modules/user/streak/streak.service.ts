@@ -15,7 +15,8 @@ import type { StreakAdvance, StreakClient } from './types/streak.js';
 
 /**
  * One streak for everything a member logs: challenge completions, contest
- * sets and practice sessions all count the day. Points stay with challenges.
+ * sets and practice sessions all count the day. Consistency points follow
+ * the first measured workout that opens the day.
  */
 @Injectable()
 export class StreakService {

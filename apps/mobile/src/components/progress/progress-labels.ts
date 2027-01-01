@@ -148,15 +148,6 @@ export function missedPhotoReason(
   return `No photo within ${durationLabel(check.windowSeconds)} of the check-in.`;
 }
 
-/** Practice earns nothing, so it shows the reps that were done instead of +0. */
-export function practiceAmount(item: Pick<ProgressPracticeItem, 'metric' | 'count'>): string {
-  if (item.metric !== 'pushups' || item.count === null) {
-    return PROGRESS_COPY.practiceNoPoints;
-  }
-
-  return item.count === 1 ? '1 rep' : `${item.count} reps`;
-}
-
 /** Contest sets show the scored count; plank uses the same rep-style figure. */
 export function contestSetAmount(item: { count: number }): string {
   return item.count === 1 ? '1' : String(item.count);
@@ -202,6 +193,13 @@ export function practiceMeasure(
   }
 
   return durationLabel(item.durationSeconds ?? 0);
+}
+
+/** Practice shows the measured work; the ledger row carries the points. */
+export function practiceAmount(
+  item: Pick<ProgressPracticeItem, 'metric' | 'count' | 'durationSeconds'>,
+): string {
+  return practiceMeasure(item);
 }
 
 /** "18:30" or "6:30 PM", as the phone's own clock shows it. */

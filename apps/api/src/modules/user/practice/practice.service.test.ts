@@ -110,13 +110,27 @@ function createChallengesSpy() {
   };
 }
 
+function createPointsSpy() {
+  return {
+    awardMeasuredWork: vi.fn(async () => ({ pointsAwarded: 90, pointsBalance: 90 })),
+  };
+}
+
 function createService(
   prisma: ReturnType<typeof createPrismaMock>,
   streak: ReturnType<typeof createStreakSpy> = createStreakSpy(),
   matches: ReturnType<typeof createMatchesSpy> = createMatchesSpy(),
   challenges: ReturnType<typeof createChallengesSpy> = createChallengesSpy(),
+  points: ReturnType<typeof createPointsSpy> = createPointsSpy(),
 ): PracticeService {
-  return new PracticeService(prisma as never, streak as never, matches as never, challenges as never);
+  return new PracticeService(
+    prisma as never,
+    streak as never,
+    matches as never,
+    challenges as never,
+    undefined,
+    points as never,
+  );
 }
 
 const input = {
@@ -296,12 +310,27 @@ describe('PracticeService.record', () => {
     expect(prisma.proofClip.updateMany).not.toHaveBeenCalled();
   });
 
-  it('awards no points and touches no ledger', async () => {
+  it('awards work points for the saved session', async () => {
     const prisma = createPrismaMock();
-    await createService(prisma).record(user, input);
+    const points = createPointsSpy();
+    const result = await createService(
+      prisma,
+      createStreakSpy(),
+      createMatchesSpy(),
+      createChallengesSpy(),
+      points,
+    ).record(user, input);
 
-    expect(prisma).not.toHaveProperty('pointLedgerEntry');
-    expect(prisma.userProfile).not.toHaveProperty('update');
+    expect(points.awardMeasuredWork).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: 'u1',
+        sessionId: 'session-abc',
+        metric: 'pushups',
+        source: 'in_app_pose',
+        count: 12,
+      }),
+    );
+    expect(result.pointsAwarded).toBe(90);
   });
 
   it('counts the day toward the streak', async () => {

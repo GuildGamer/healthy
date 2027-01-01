@@ -11,6 +11,7 @@ import { MatchesModule, MatchReminderRivalryModule } from './matches/index.js';
 import { MeModule } from './me/index.js';
 import { MembershipModule } from './membership/index.js';
 import { NotificationsModule } from './notifications/index.js';
+import { PointsModule } from './points/index.js';
 import { PracticeModule } from './practice/index.js';
 import { ProfilePhotoModule } from './profile-photo/index.js';
 import { ProgressModule } from './progress/index.js';
@@ -40,6 +41,7 @@ export default [
   FriendMilestonesModule,
   StreakModule,
   BadgesModule,
+  PointsModule,
   PracticeModule,
   ProfilePhotoModule,
   ProofClipsModule,

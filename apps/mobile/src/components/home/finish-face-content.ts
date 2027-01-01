@@ -65,7 +65,7 @@ function measuredFace(finish: ChallengeFinish, kind: DeckCardKind): FinishFaceCo
     return {
       eyebrowLabel: FINISH_COPY.extraSet,
       headline: { kind: 'measure', value, of: `more ${pose.unit}` },
-      proof: { glyph: 'clock', line: FINISH_COPY.noPoints },
+      proof: { glyph: 'clock', line: joinLine([FINISH_COPY.countedByCamera, points]) },
       poster: { kind, label: pose.label, value, unit: pose.countedUnit },
     };
   }

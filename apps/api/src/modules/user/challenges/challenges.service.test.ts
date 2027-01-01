@@ -12,6 +12,15 @@ function createMatchesSpy() {
   return { creditPosePractice: vi.fn(async () => [] as string[]) };
 }
 
+function createPointsSpy(pointsAwarded = 20) {
+  return {
+    awardMeasuredWork: vi.fn(async () => ({
+      pointsAwarded,
+      pointsBalance: 20 + pointsAwarded,
+    })),
+  };
+}
+
 function createService(
   prisma: unknown,
   evidenceValidator?: unknown,
@@ -19,6 +28,7 @@ function createService(
   matches: { creditPosePractice: ReturnType<typeof vi.fn> } = createMatchesSpy(),
   storage?: { put: ReturnType<typeof vi.fn>; presignGet: ReturnType<typeof vi.fn>; delete: ReturnType<typeof vi.fn> },
   environment?: { storage: { mode: 'disabled' | 's3' } },
+  points: ReturnType<typeof createPointsSpy> = createPointsSpy(),
 ): ChallengesService {
   return new ChallengesService(
     prisma as never,
@@ -29,6 +39,8 @@ function createService(
     delivery as never,
     storage as never,
     environment as never,
+    undefined,
+    points as never,
   );
 }
 
@@ -486,7 +498,7 @@ describe('ChallengesService.creditMeasuredActivity', () => {
       undefined,
       undefined,
       expect.objectContaining({ metric: 'pushups', count: 30 }),
-      { creditContests: false },
+      { creditContests: false, awardWorkPoints: false },
     );
   });
 
@@ -713,7 +725,7 @@ describe('ChallengesService.complete', () => {
         },
         { creditContests: false },
       ),
-    ).resolves.toMatchObject({ pointsAwarded: 20 });
+    ).resolves.toMatchObject({ pointsAwarded: 0 });
 
     expect(matches.creditPosePractice).not.toHaveBeenCalled();
   });
@@ -755,7 +767,7 @@ describe('ChallengesService.complete', () => {
         durationSeconds: 50,
         externalId: 'challenge:uc1:extra',
       }),
-    ).resolves.toMatchObject({ pointsAwarded: 0 });
+    ).resolves.toMatchObject({ pointsAwarded: 20 });
 
     expect(prisma.deviceActivityLog.upsert).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -1040,6 +1052,8 @@ function createCompletePrismaMock(
     },
     notification: {
       upsert: vi.fn().mockResolvedValue({}),
+      findUnique: vi.fn().mockResolvedValue(null),
+      updateMany: vi.fn().mockResolvedValue({ count: 1 }),
     },
   };
   const base = createPrismaMock(assignment, options.membershipActive ?? false);
@@ -1058,6 +1072,9 @@ function createCompletePrismaMock(
     ),
     pushDevice: {
       findMany: vi.fn().mockResolvedValue([]),
+    },
+    notification: {
+      updateMany: vi.fn().mockResolvedValue({ count: 1 }),
     },
   };
 

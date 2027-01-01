@@ -11,6 +11,7 @@ import { MeService } from '../me/me.service.js';
 import { RemindersService } from '../reminders/reminders.service.js';
 import { StreakService } from '../streak/index.js';
 import { TodayService } from '../today/today.service.js';
+import { PointsAwardService } from '../points/index.js';
 import { ChallengesService } from './challenges.service.js';
 
 const user = { id: 'u-integration', email: 'ada@example.com', name: 'Ada' };
@@ -80,9 +81,18 @@ function dailySpecs(count: number): CatalogSpec[] {
 beforeAll(() => {
   prisma = createTestPrismaClient();
   streak = new StreakService(prisma);
-  challenges = new ChallengesService(prisma, streak, {
-    creditPosePractice: async () => [],
-  });
+  challenges = new ChallengesService(
+    prisma,
+    streak,
+    { creditPosePractice: async () => [] },
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    new PointsAwardService(prisma),
+  );
   enrollments = new EnrollmentsService(prisma, new RemindersService(prisma));
   me = new MeService(
     prisma,
@@ -579,6 +589,76 @@ describe('ChallengesService against Postgres', () => {
       undefined,
       walkOf(21),
     );
-    expect(finished.pointsAwarded).toBe(150);
+    expect(finished.pointsAwarded).toBe(345);
+    expect(
+      await prisma.pointLedgerEntry.count({
+        where: { userId: user.id, idempotencyKey: { startsWith: 'challenge_complete:' } },
+      }),
+    ).toBe(0);
+
+    const retried = await challenges.complete(
+      user,
+      occurrence!.id,
+      undefined,
+      undefined,
+      undefined,
+      walkOf(21),
+    );
+    expect(retried.pointsAwarded).toBe(0);
+  });
+
+  it('pays work points for a pose finish and an extra set, not the catalog reward', async () => {
+    await seedUser();
+    const pushups = await prisma.challenge.create({
+      data: {
+        slug: 'push-up-habit',
+        title: 'Do 5 push-ups',
+        description: 'Push.',
+        category: 'general',
+        rewardPoints: 150,
+        captureKind: 'device_session',
+        deviceMetric: 'pushups',
+        targetCount: 5,
+      },
+    });
+    await enrollments.setEnrollment(user, pushups.id, true);
+    const [occurrence] = (await challenges.listToday(user)).challenges;
+    const pose = (count: number, externalId: string) => ({
+      source: 'in_app_pose' as const,
+      metric: 'pushups' as const,
+      count,
+      durationSeconds: 40,
+      externalId,
+    });
+
+    const finished = await challenges.complete(
+      user,
+      occurrence!.id,
+      undefined,
+      undefined,
+      undefined,
+      pose(5, 'challenge:push:first'),
+    );
+    expect(finished.pointsAwarded).toBe(180);
+
+    const extra = await challenges.complete(
+      user,
+      occurrence!.id,
+      undefined,
+      undefined,
+      undefined,
+      pose(4, 'challenge:push:extra'),
+    );
+    expect(extra.pointsAwarded).toBe(120);
+
+    const retried = await challenges.complete(
+      user,
+      occurrence!.id,
+      undefined,
+      undefined,
+      undefined,
+      pose(4, 'challenge:push:extra'),
+    );
+    expect(retried.pointsAwarded).toBe(0);
   });
 });

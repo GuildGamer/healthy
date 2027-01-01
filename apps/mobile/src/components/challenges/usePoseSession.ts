@@ -128,8 +128,15 @@ type SubmittedSet =
       metric: MatchMetric;
       matchId: string;
       syncing: boolean;
+      pointsAwarded: number;
     }
-  | { mode: 'practice'; reps: number; durationSeconds: number; syncing: boolean }
+  | {
+      mode: 'practice';
+      reps: number;
+      durationSeconds: number;
+      syncing: boolean;
+      pointsAwarded: number;
+    }
   | {
       mode: 'challenge';
       reps: number;
@@ -169,6 +176,10 @@ function useSubmitSet(
         if (queued.outcome === 'failed') {
           throw queued.error instanceof Error ? queued.error : new Error('That didn’t save.');
         }
+        const pointsAwarded =
+          queued.outcome === 'saved' && queued.executed.kind === 'submit_match_attempt'
+            ? (queued.executed.result.pointsAwarded ?? 0)
+            : 0;
         return {
           mode: 'match',
           reps,
@@ -176,6 +187,7 @@ function useSubmitSet(
           metric,
           matchId: props.matchId,
           syncing: queued.outcome === 'syncing',
+          pointsAwarded,
         };
       }
 
@@ -198,11 +210,12 @@ function useSubmitSet(
           throw queued.error instanceof Error ? queued.error : new Error('That didn’t save.');
         }
         if (queued.outcome === 'syncing') {
-          return { mode: 'practice', reps, durationSeconds, syncing: true };
+          return { mode: 'practice', reps, durationSeconds, syncing: true, pointsAwarded: 0 };
         }
         if (queued.executed.kind !== 'record_practice') {
           throw new Error('Unexpected practice result.');
         }
+        const pointsAwarded = queued.executed.result.pointsAwarded ?? 0;
         const creditedMatchId = queued.executed.result.creditedMatchIds[0];
         if (creditedMatchId) {
           return {
@@ -212,9 +225,10 @@ function useSubmitSet(
             metric: practiceMetric,
             matchId: creditedMatchId,
             syncing: false,
+            pointsAwarded,
           };
         }
-        return { mode: 'practice', reps, durationSeconds, syncing: false };
+        return { mode: 'practice', reps, durationSeconds, syncing: false, pointsAwarded };
       }
 
       if (!occurrence) {
@@ -311,6 +325,7 @@ function useSubmitSet(
             metric: submitted.metric,
             activityKey: submitted.metric,
             face: 'reps',
+            points: String(submitted.pointsAwarded),
             ...proofParams,
           },
         });
@@ -333,7 +348,7 @@ function useSubmitSet(
           announceChallengeFinish({
             challenge: occurrence,
             outcome: { kind: 'extraSet', count: submitted.reps },
-            pointsAwarded: 0,
+            pointsAwarded: submitted.pointsAwarded,
             penaltyApplied: 0,
             currentStreakDays: 0,
           });
@@ -350,6 +365,7 @@ function useSubmitSet(
               metric,
               activityKey: metric,
               face: 'reps',
+              points: String(submitted.pointsAwarded),
               ...proofParams,
             },
           });

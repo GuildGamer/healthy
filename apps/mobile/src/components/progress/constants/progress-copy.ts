@@ -22,7 +22,6 @@ export const PROGRESS_COPY = {
   lastWeek: 'Last week',
   doneSection: 'Done',
   alsoSection: 'Also',
-  practiceNoPoints: 'No points',
   skippedPhoto: 'The photo was skipped.',
   nothingDone: 'Nothing done',
   nothingYet: 'Nothing yet',

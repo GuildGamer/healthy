@@ -164,6 +164,14 @@ export {
   recordPracticeSessionContract,
   recordPracticeSessionInputSchema,
 } from './practice.js';
+export {
+  WORK_POINTS_PER_UNIT,
+  isSensorWorkSource,
+  isWorkoutMetric,
+  measuredWorkAmount,
+  workPointsFor,
+} from './workout-points.js';
+export type { WorkoutMetric } from './workout-points.js';
 export type {
   PracticeSession,
   PracticeTotals,
@@ -861,6 +869,10 @@ export const completeChallengeOutputSchema = z.object({
   challenge: todayChallengeSchema,
   pointsBalance: z.number().int().nonnegative(),
   currentStreakDays: z.number().int().nonnegative(),
+  /**
+   * Points this finish awarded. Pose and walk finishes pay work points for
+   * the measured set; other challenges still pay the catalog reward.
+   */
   pointsAwarded: z.number().int().nonnegative(),
   /** Null unless this completion opened or is still waiting on a surprise photo. */
   evidenceRequest: surpriseEvidenceRequestSchema.nullable(),
@@ -875,7 +887,7 @@ export const activityItemKindSchema = z.enum(['points', 'practice']);
 
 export const activityItemSchema = z.object({
   id: z.string(),
-  /** Points moved. Always zero for a `practice` row, which earns nothing. */
+  /** Points moved. Zero on a `practice` row; the work award is a ledger row. */
   delta: z.number().int(),
   reason: z.string(),
   createdAt: z.string().datetime(),

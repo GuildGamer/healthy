@@ -3,6 +3,7 @@ import { EngagementModule } from '../../shared-modules/engagement/index.js';
 import { StorageModule } from '../../shared-modules/storage/index.js';
 import { MatchesModule } from '../matches/matches.module.js';
 import { BadgesModule } from '../badges/index.js';
+import { PointsModule } from '../points/index.js';
 import { StreakModule } from '../streak/index.js';
 import { ActivityRunService } from './activity-run.service.js';
 import { ChallengesController } from './challenges.controller.js';
@@ -17,6 +18,7 @@ import { GymPhotoRetentionService } from './gym-photo-retention.service.js';
     StorageModule,
     forwardRef(() => MatchesModule),
     BadgesModule,
+    PointsModule,
   ],
   controllers: [ChallengesController, GymPhotoRetentionController],
   providers: [ChallengesService, ActivityRunService, GymPhotoRetentionService],

@@ -19,8 +19,9 @@ const PRACTICE_SOURCE_BY_METRIC = {
  * A sensor-measured session that is not a challenge's completion: another
  * push-up set after the daily one, or a set or walk that fell short of the
  * goal. Recorded as activity and toward the day's streak. When an open group
- * contest scores that exercise, the set is also credited to the board. Daily
- * challenge points stay with completions only.
+ * contest scores that exercise, the set is also credited to the board. The
+ * same session also earns work points, whether or not a personal challenge
+ * is open.
  */
 export const recordPracticeSessionInputSchema = z
   .object({
@@ -102,6 +103,8 @@ export const recordPracticeSessionOutputSchema = z.object({
    * set was practice only. Clients use the first id for contest success UI.
    */
   creditedMatchIds: z.array(z.string().min(1)),
+  /** Work and consistency points this save awarded. Absent on older APIs. */
+  pointsAwarded: z.number().int().nonnegative().optional(),
 });
 
 export const practiceTotalsInputSchema = z.object({

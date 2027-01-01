@@ -6,6 +6,7 @@ import {
   fieldProgress,
   isDeviceCapture,
   isPoseMetric,
+  isWorkoutMetric,
   practiceActivityReason,
   resolveEnrollmentTargetCount,
   resolveEnrollmentTargetDuration,
@@ -55,6 +56,7 @@ import {
   type PoseContestCreditor,
 } from '../matches/matches.tokens.js';
 import { BadgeAwardService, streakFact } from '../badges/index.js';
+import { PointsAwardService } from '../points/index.js';
 import { StreakService, type StreakAdvance } from '../streak/index.js';
 import type {
   ActivityItemDto,
@@ -234,6 +236,8 @@ export class ChallengesService {
     private readonly environment?: Environment,
     @Optional()
     private readonly badges?: BadgeAwardService,
+    @Optional()
+    private readonly points?: PointsAwardService,
   ) {
     this.surpriseRoll = surpriseRoll ?? Math.random;
   }
@@ -283,6 +287,7 @@ export class ChallengesService {
         // finishing Mine here must not create a second MatchAttempt.
         await this.complete(user, assignment.id, undefined, undefined, undefined, activity, {
           creditContests: false,
+          awardWorkPoints: false,
         });
         credited.push(assignment.id);
       } catch (error) {
@@ -378,21 +383,26 @@ export class ChallengesService {
       sleep?: Parameters<typeof requireSleepLogFor>[1];
     },
     deviceActivity?: DeviceActivity,
-    options: { creditContests?: boolean } = {},
+    options: { creditContests?: boolean; awardWorkPoints?: boolean } = {},
   ): Promise<CompleteChallengeDto> {
     const creditContests = options.creditContests !== false;
+    const awardWorkPoints = options.awardWorkPoints ?? creditContests;
     const user = requireUser(currentUser);
     await this.settleExpiredEvidence(user.id);
     const assignment = await this.findOwnedAssignment(user.id, userChallengeId);
 
     if (assignment.status === 'completed') {
+      let extraPointsAwarded = 0;
       if (deviceActivity) {
-        await this.saveExtraPoseSetAfterCompletion(user, assignment, deviceActivity, {
-          creditContests,
-        });
+        extraPointsAwarded = await this.saveExtraPoseSetAfterCompletion(
+          user,
+          assignment,
+          deviceActivity,
+          { creditContests, awardWorkPoints },
+        );
       }
       return this.completionSnapshot(user.id, assignment, {
-        pointsAwarded: 0,
+        pointsAwarded: extraPointsAwarded,
         penaltyApplied: 0,
       });
     }
@@ -433,6 +443,7 @@ export class ChallengesService {
 
     return this.rewardCompletion(user, assignment, reading, log, activity, {
       creditContests,
+      awardWorkPoints,
       gymPhoto,
     });
   }
@@ -646,13 +657,16 @@ export class ChallengesService {
     activity: DeviceActivity | null = null,
     options: {
       creditContests?: boolean;
+      awardWorkPoints?: boolean;
       gymPhoto?: { photoKey: string; photoExpiresAt: Date } | null;
     } = {},
   ): Promise<CompleteChallengeDto> {
     const creditContests = options.creditContests !== false;
+    const awardWorkPoints = options.awardWorkPoints !== false;
     const gymPhoto = options.gymPhoto ?? null;
     const idempotencyKey = `challenge_complete:${assignment.id}`;
-    const rewardPoints = assignment.challenge.rewardPoints;
+    const paysCatalogPoints = !isWorkoutMetric(assignment.challenge.deviceMetric ?? '');
+    const rewardPoints = paysCatalogPoints ? assignment.challenge.rewardPoints : 0;
     const displayTitle = challengeDisplayTitle(assignment);
     const pushTitle = 'Challenge completed';
     const pushBody = `You earned ${rewardPoints} points for ${displayTitle}.`;
@@ -739,15 +753,17 @@ export class ChallengesService {
         });
       }
 
-      await tx.pointLedgerEntry.create({
-        data: {
-          userId: user.id,
-          delta: rewardPoints,
-          reason: `Completed: ${displayTitle}`,
-          idempotencyKey,
-          userChallengeId: assignment.id,
-        },
-      });
+      if (paysCatalogPoints) {
+        await tx.pointLedgerEntry.create({
+          data: {
+            userId: user.id,
+            delta: rewardPoints,
+            reason: `Completed: ${displayTitle}`,
+            idempotencyKey,
+            userChallengeId: assignment.id,
+          },
+        });
+      }
 
       const activeAt = activity?.endedAt ? new Date(activity.endedAt) : new Date();
       const streak = await this.streak.recordActiveDay(
@@ -756,10 +772,14 @@ export class ChallengesService {
         Number.isNaN(activeAt.getTime()) ? new Date() : activeAt,
       );
 
-      const profile = await tx.userProfile.update({
-        where: { userId: user.id },
-        data: { pointsBalance: { increment: rewardPoints } },
-      });
+      const profile = paysCatalogPoints
+        ? await tx.userProfile.update({
+            where: { userId: user.id },
+            data: { pointsBalance: { increment: rewardPoints } },
+          })
+        : await tx.userProfile.findUniqueOrThrow({
+            where: { userId: user.id },
+          });
 
       const targetCount = resolveEnrollmentTargetCount(
         assignment.challenge.targetCount,
@@ -796,9 +816,29 @@ export class ChallengesService {
       };
     });
 
+    let dto = result.dto;
+    let awardedPushBody = pushBody;
+
+    if (result.fresh && !paysCatalogPoints && awardWorkPoints && activity) {
+      const award = await this.awardWorkoutPoints(user.id, assignment.id, activity, result.streak);
+      dto = {
+        ...dto,
+        pointsAwarded: award.pointsAwarded,
+        pointsBalance: award.pointsBalance,
+      };
+      awardedPushBody = `You earned ${award.pointsAwarded} points for ${displayTitle}.`;
+      if (result.payload) {
+        result.payload.points = String(award.pointsAwarded);
+      }
+      await this.prisma.notification.updateMany({
+        where: { userId: user.id, idempotencyKey },
+        data: { body: awardedPushBody, payload: result.payload },
+      });
+    }
+
     if (result.fresh) {
       // Inbox is already written; push and social fan-out must not block complete.
-      void this.sendCompletionPush(user.id, pushTitle, pushBody, result.payload).catch(
+      void this.sendCompletionPush(user.id, pushTitle, awardedPushBody, result.payload).catch(
         (error: unknown) => {
           this.logger.error('Completion push failed after a successful complete', error);
         },
@@ -818,7 +858,34 @@ export class ChallengesService {
       await this.creditOpenPoseContests(user, activity);
     }
 
-    return result.dto;
+    return dto;
+  }
+
+  private activitySessionId(assignmentId: string, activity: DeviceActivity | null): string {
+    return activity?.externalId ?? `challenge:${assignmentId}`;
+  }
+
+  private async awardWorkoutPoints(
+    userId: string,
+    assignmentId: string | null,
+    activity: DeviceActivity,
+    streak: StreakAdvance | null,
+  ): Promise<{ pointsAwarded: number; pointsBalance: number }> {
+    if (!this.points) {
+      const profile = await this.ensureProfile(userId);
+      return { pointsAwarded: 0, pointsBalance: profile.pointsBalance };
+    }
+
+    return this.points.awardMeasuredWork({
+      userId,
+      sessionId: this.activitySessionId(assignmentId ?? 'session', activity),
+      metric: activity.metric,
+      source: activity.source,
+      count: activity.count,
+      durationSeconds: activity.durationSeconds,
+      userChallengeId: assignmentId,
+      streak,
+    });
   }
 
   /**
@@ -830,14 +897,14 @@ export class ChallengesService {
     user: AuthenticatedUser,
     assignment: AssignmentRecord,
     activity: DeviceActivity,
-    options: { creditContests: boolean },
-  ): Promise<void> {
+    options: { creditContests: boolean; awardWorkPoints: boolean },
+  ): Promise<number> {
     if (
       activity.source !== 'in_app_pose' ||
       !isPoseMetric(activity.metric) ||
       (activity.count ?? 0) <= 0
     ) {
-      return;
+      return 0;
     }
 
     const finishingExternalId = assignment.deviceActivityLog?.externalId ?? null;
@@ -853,6 +920,13 @@ export class ChallengesService {
     }
 
     await this.awardCameraSet(user.id, activity.externalId ?? assignment.id, activity, 'practice_set');
+
+    if (!options.awardWorkPoints) {
+      return 0;
+    }
+
+    const award = await this.awardWorkoutPoints(user.id, null, activity, null);
+    return award.pointsAwarded;
   }
 
   /** Banks a post-completion set as a practice row (no occurrence attached). */

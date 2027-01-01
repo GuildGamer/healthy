@@ -1,11 +1,15 @@
-import type { CompleteChallengeOutput, RecordPracticeSessionOutput } from '@product/contract';
+import type {
+  CompleteChallengeOutput,
+  MatchBoard,
+  RecordPracticeSessionOutput,
+} from '@product/contract';
 import { apiClient } from '@/lib/api';
 import type { PendingCompletion } from '@/lib/completion-outbox';
 
 export type ExecutedCompletion =
   | { kind: 'complete_challenge'; result: CompleteChallengeOutput }
   | { kind: 'record_practice'; result: RecordPracticeSessionOutput }
-  | { kind: 'submit_match_attempt'; matchId: string };
+  | { kind: 'submit_match_attempt'; matchId: string; result: MatchBoard };
 
 /**
  * Runs one queued completion against the API. Shared by the live submit path
@@ -30,6 +34,6 @@ export async function executePendingCompletion(
     return { kind: 'record_practice', result };
   }
 
-  await apiClient.submitMatchAttempt(entry.input);
-  return { kind: 'submit_match_attempt', matchId: entry.input.matchId };
+  const result = await apiClient.submitMatchAttempt(entry.input);
+  return { kind: 'submit_match_attempt', matchId: entry.input.matchId, result };
 }

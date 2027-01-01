@@ -306,6 +306,11 @@ export const matchBoardSchema = z.object({
    * Optional so older API builds stay compatible.
    */
   cheersToYouToday: z.array(matchReactionReceivedSchema).optional(),
+  /**
+   * Work and consistency points this submit awarded. Present on a set save,
+   * absent when the board is only read.
+   */
+  pointsAwarded: z.number().int().nonnegative().optional(),
 });
 
 export const matchInviteLinkSchema = z.object({

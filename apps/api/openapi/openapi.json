@@ -8917,6 +8917,10 @@
                               "sentAt"
                             ]
                           }
+                        },
+                        "pointsAwarded": {
+                          "type": "integer",
+                          "minimum": 0
                         }
                       },
                       "required": [
@@ -11592,6 +11596,10 @@
                           "sentAt"
                         ]
                       }
+                    },
+                    "pointsAwarded": {
+                      "type": "integer",
+                      "minimum": 0
                     }
                   },
                   "required": [
@@ -12191,6 +12199,10 @@
                           "sentAt"
                         ]
                       }
+                    },
+                    "pointsAwarded": {
+                      "type": "integer",
+                      "minimum": 0
                     }
                   },
                   "required": [
@@ -12829,6 +12841,10 @@
                           "sentAt"
                         ]
                       }
+                    },
+                    "pointsAwarded": {
+                      "type": "integer",
+                      "minimum": 0
                     }
                   },
                   "required": [
@@ -13434,6 +13450,10 @@
                           "sentAt"
                         ]
                       }
+                    },
+                    "pointsAwarded": {
+                      "type": "integer",
+                      "minimum": 0
                     }
                   },
                   "required": [
@@ -14052,6 +14072,10 @@
                           "sentAt"
                         ]
                       }
+                    },
+                    "pointsAwarded": {
+                      "type": "integer",
+                      "minimum": 0
                     }
                   },
                   "required": [
@@ -16220,6 +16244,10 @@
                         "type": "string",
                         "minLength": 1
                       }
+                    },
+                    "pointsAwarded": {
+                      "type": "integer",
+                      "minimum": 0
                     }
                   },
                   "required": [

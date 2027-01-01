@@ -24,7 +24,7 @@ export type ActivityDetail = {
   title: string;
   amount: string;
   when: string;
-  /** Practice earns nothing, so it carries no points line. */
+  /** Null when this row is a measured session; the ledger row carries the points. */
   points: number | null;
   proofClip: ActivityProofClip | null;
   /** Lets a finish History has not caught up with still find its clip on the phone. */

@@ -6,7 +6,6 @@ export const FINISH_COPY = {
   walk: 'Walk',
   countedByCamera: 'Counted by your camera',
   measuredByPhone: 'Measured by your phone',
-  noPoints: 'Saved to your history · no points',
   walkUnit: 'minutes walked',
   gymUnit: 'at the gym',
   gymChecked: 'Gym photo checked',

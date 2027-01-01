@@ -3,6 +3,10 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import '../../../load-env.js';
 import { createTestPrismaClient, resetDatabase } from '../../../../test/integration-db.js';
 import { startOfUtcMonth, startOfUtcWeek } from '../../../shared/utils/week.js';
+import { ChallengesService } from '../challenges/challenges.service.js';
+import { PointsAwardService } from '../points/index.js';
+import { PracticeService } from '../practice/practice.service.js';
+import { StreakService } from '../streak/index.js';
 import { LeaderboardService } from './leaderboard.service.js';
 import { pseudonymFor } from './pseudonym.js';
 
@@ -418,5 +422,66 @@ describe('LeaderboardService against Postgres', () => {
       isCurrentUser: true,
     });
     expect(board.currentUserPoints).toBe(40);
+  });
+
+  it('ranks a member whose only points came from a practice set', async () => {
+    await seedUser('dana', 'Dana');
+    await prisma.challenge.create({
+      data: {
+        slug: 'practice-pushups',
+        title: 'Push-ups',
+        description: 'Push.',
+        category: 'general',
+        rewardPoints: 150,
+        captureKind: 'device_session',
+        deviceMetric: 'pushups',
+        targetCount: 5,
+      },
+    });
+    const streak = new StreakService(prisma);
+    const points = new PointsAwardService(prisma);
+    const matches = { creditPosePractice: async () => [] as string[] };
+    const challenges = new ChallengesService(
+      prisma,
+      streak,
+      matches as never,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      points,
+    );
+    const practice = new PracticeService(
+      prisma,
+      streak,
+      matches as never,
+      challenges,
+      undefined,
+      points,
+    );
+
+    await practice.record(
+      { id: 'dana', email: 'dana@example.com', name: 'Dana' },
+      {
+        metric: 'pushups',
+        source: 'in_app_pose',
+        count: 8,
+        durationSeconds: 30,
+        startedAt: new Date(Date.now() - 40_000).toISOString(),
+        endedAt: new Date().toISOString(),
+        externalId: 'practice:dana:set-1',
+      },
+    );
+    leaderboard.clearCachedTopTotals();
+
+    const board = await leaderboard.listWeekly({
+      id: 'dana',
+      email: 'dana@example.com',
+    });
+
+    expect(board.currentUserPoints).toBe(270);
+    expect(board.entries[0]).toMatchObject({ displayName: 'Dana', points: 270 });
   });
 });

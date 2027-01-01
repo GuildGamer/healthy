@@ -86,7 +86,7 @@ export const progressMissedPhotoCheckSchema = progressChallengeMarkSchema.extend
   at: z.string().datetime(),
 });
 
-/** A measured session that finished no challenge, so it earned nothing. */
+/** A measured session that finished no challenge. Work points live on the ledger. */
 export const progressPracticeItemSchema = z.object({
   id: z.string(),
   /** "Push-up practice", "Walk": the same name the activity feed used. */

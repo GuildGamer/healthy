@@ -36,6 +36,7 @@ import { AnalyticsService } from '../analytics/index.js';
 import { ChallengesService } from '../challenges/challenges.service.js';
 import { CrewSeatNotifierService, CrewsService } from '../crews/index.js';
 import { BadgeAwardService, streakFact } from '../badges/index.js';
+import { PointsAwardService } from '../points/index.js';
 import { StreakService } from '../streak/index.js';
 import { groupNameFor } from '../../../shared/utils/group-name.js';
 import { activityProofClipFrom } from '../../../shared/utils/activity-proof-clip.js';
@@ -217,6 +218,7 @@ export class MatchesService {
     @Inject(forwardRef(() => ChallengesService))
     private readonly challenges: ChallengesService,
     @Optional() private readonly badges?: BadgeAwardService,
+    @Optional() private readonly points?: PointsAwardService,
   ) {}
 
   private trackMatchEvent(
@@ -1028,7 +1030,14 @@ export class MatchesService {
       if (!isCreditedCopy) {
         await this.creditSiblingContests(user, match, attemptInput, clientAttemptId);
       }
-      return this.buildBoard(await this.loadById(match.id), user.id);
+      const retriedPoints = await this.awardOriginalMatchWork(user.id, match.metric, attemptInput, {
+        isCreditedCopy,
+        streak: null,
+      });
+      return {
+        ...(await this.buildBoard(await this.loadById(match.id), user.id)),
+        pointsAwarded: retriedPoints,
+      };
     }
 
     const isRecipient = user.id !== match.hostUserId;
@@ -1075,7 +1084,14 @@ export class MatchesService {
       if (!isCreditedCopy) {
         await this.creditSiblingContests(user, match, attemptInput, clientAttemptId);
       }
-      return this.buildBoard(await this.loadById(match.id), user.id);
+      const racedPoints = await this.awardOriginalMatchWork(user.id, match.metric, attemptInput, {
+        isCreditedCopy,
+        streak: null,
+      });
+      return {
+        ...(await this.buildBoard(await this.loadById(match.id), user.id)),
+        pointsAwarded: racedPoints,
+      };
     }
     void this.streak.announceMilestone(user.id, streak);
     await this.awardMatchAttempt(user.id, match.id, attempt, match.metric, {
@@ -1115,7 +1131,36 @@ export class MatchesService {
     if (!isCreditedCopy) {
       await this.creditSiblingContests(user, match, attemptInput, clientAttemptId);
     }
-    return board;
+    const pointsAwarded = await this.awardOriginalMatchWork(user.id, match.metric, attemptInput, {
+      isCreditedCopy,
+      streak,
+    });
+    return { ...board, pointsAwarded };
+  }
+
+  private async awardOriginalMatchWork(
+    userId: string,
+    metric: MatchMetric,
+    input: SubmitMatchAttemptInput,
+    options: {
+      isCreditedCopy: boolean;
+      streak: Awaited<ReturnType<StreakService['recordActiveDay']>> | null;
+    },
+  ): Promise<number> {
+    if (options.isCreditedCopy || !this.points || !input.clientAttemptId) {
+      return 0;
+    }
+
+    const award = await this.points.awardMeasuredWork({
+      userId,
+      sessionId: input.clientAttemptId,
+      metric: DEVICE_METRIC_BY_MATCH_METRIC[metric],
+      source: input.source,
+      count: input.count,
+      durationSeconds: input.durationSeconds,
+      streak: options.streak,
+    });
+    return award.pointsAwarded;
   }
 
   /**

@@ -116,7 +116,7 @@ describe('finishFaceContent', () => {
     });
   });
 
-  it('labels an extra set and says plainly it earns nothing', () => {
+  it('labels an extra set and shows the work points it earned', () => {
     const content = finishFaceContent(
       finish({
         challenge: todayChallenge({
@@ -127,14 +127,14 @@ describe('finishFaceContent', () => {
           },
         }),
         outcome: { kind: 'extraSet', count: 15 },
-        pointsAwarded: 0,
+        pointsAwarded: 120,
       }),
       'strength',
     );
 
     expect(content.eyebrowLabel).toBe('Extra set');
     expect(content.headline).toEqual({ kind: 'measure', value: '15', of: 'more squats' });
-    expect(content.proof?.line).toBe('Saved to your history · no points');
+    expect(content.proof?.line).toBe('Counted by your camera · +120 points');
   });
 
   it('owns up to a photo check that cost points', () => {
