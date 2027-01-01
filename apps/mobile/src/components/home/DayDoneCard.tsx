@@ -31,18 +31,14 @@ import {
   DAY_DONE_TOMORROW_PADDING_TOP,
   DAY_DONE_TOMORROW_TEXT_LINE,
   DAY_DONE_TOMORROW_TEXT_MARGIN_TOP,
-  WEEK_DONE_ACTION_MARGIN_TOP,
-  WEEK_DONE_EARNED_PADDING_TOP,
   WEEK_DONE_EARNED_TILE_PADDING_V,
+  WEEK_DONE_EARNED_VALUE_LINE,
   WEEK_DONE_SUB_MARGIN_TOP,
   WEEK_DONE_TILE_HEIGHT,
-  WEEK_DONE_TILE_LABEL_GAP,
   WEEK_DONE_TILES_MARGIN_TOP,
   WEEK_DONE_TITLE_LINE,
   WEEK_DONE_TITLE_MARGIN_TOP,
-  WEEK_DONE_TOMORROW_MARGIN_TOP,
-  WEEK_DONE_TOMORROW_PADDING_TOP,
-  WEEK_DONE_TOMORROW_TEXT_MARGIN_TOP,
+  WEEK_DONE_TITLE_SIZE,
 } from './day-done-layout';
 import { dayKeyName } from './day-keys';
 import { ordinal, positionLabel, weeklyRankLabel } from './today-labels';
@@ -61,7 +57,10 @@ interface DayDoneCardProps {
   onShare: () => void;
 }
 
-/** The deck folded into one card: what the day earned, and one thing for tomorrow. */
+/**
+ * The deck folded into one card: what the day earned, and one thing for
+ * tomorrow. The day that finishes the week shows its days instead of the tip.
+ */
 export function DayDoneCard({
   weekday,
   completedCount,
@@ -128,7 +127,7 @@ export function DayDoneCard({
       <DeckCardFrame
         fill={colors.surface}
         footer={
-          <View style={[styles.action, isMet ? styles.actionWeekMet : null]}>
+          <View style={styles.action}>
             <DeckButton
               glyph="share"
               label={TODAY_COPY.shareDay}
@@ -154,7 +153,6 @@ export function DayDoneCard({
               <View style={styles.tilesWeekMet}>
                 <DayTiles
                   height={WEEK_DONE_TILE_HEIGHT}
-                  labelGap={WEEK_DONE_TILE_LABEL_GAP}
                   tiles={weekStreak.activeDayKeys.slice(-weekStreak.targetDays).map((key) => ({
                     kind: 'done' as const,
                     label: key === todayKey ? STREAK_COPY.today : dayKeyName(key, 'weekday'),
@@ -166,7 +164,7 @@ export function DayDoneCard({
             <Text style={styles.sub}>{weekStreakLine(weekStreak)}</Text>
           ) : null}
         </View>
-        <View style={[styles.earned, isMet ? styles.earnedWeekMet : null]}>
+        <View style={styles.earned}>
           <EarnedTile
             compact={isMet}
             label={TODAY_COPY.pointsTodayLabel}
@@ -179,18 +177,19 @@ export function DayDoneCard({
               label={weeklyRankLabel(weeklyRank, weeklyRankAtDayStart)}
               testID="home-day-done-rank"
               value={
-                <RollingNumber format={ordinal} style={styles.tileValue} value={rankDisplay} />
+                <RollingNumber
+                  format={ordinal}
+                  style={isMet ? styles.tileValueCompact : styles.tileValue}
+                  value={rankDisplay}
+                />
               }
             />
           ) : null}
         </View>
-        {tomorrowTip ? (
-          <View style={[styles.tomorrow, isMet ? styles.tomorrowWeekMet : null]}>
+        {tomorrowTip && !isMet ? (
+          <View style={styles.tomorrow}>
             <Text style={styles.tomorrowLabel}>{TODAY_COPY.tomorrowLabel.toUpperCase()}</Text>
-            <Text
-              numberOfLines={2}
-              style={[styles.tomorrowText, isMet ? styles.tomorrowTextWeekMet : null]}
-            >
+            <Text numberOfLines={2} style={styles.tomorrowText}>
               {tomorrowTip.title}
             </Text>
           </View>
@@ -216,7 +215,7 @@ function EarnedTile({
   return (
     <View style={[styles.tile, compact ? styles.tileCompact : null]} testID={testID}>
       {typeof value === 'string' ? (
-        <Text style={styles.tileValue}>{value}</Text>
+        <Text style={compact ? styles.tileValueCompact : styles.tileValue}>{value}</Text>
       ) : (
         <View>{value}</View>
       )}
@@ -239,6 +238,7 @@ const createStyles = (theme: Theme) =>
       marginTop: DAY_DONE_TITLE_MARGIN_TOP,
     },
     titleWeekMet: {
+      fontSize: WEEK_DONE_TITLE_SIZE,
       lineHeight: WEEK_DONE_TITLE_LINE,
       marginTop: WEEK_DONE_TITLE_MARGIN_TOP,
     },
@@ -265,9 +265,6 @@ const createStyles = (theme: Theme) =>
       marginTop: 'auto',
       paddingTop: DAY_DONE_EARNED_PADDING_TOP,
     },
-    earnedWeekMet: {
-      paddingTop: WEEK_DONE_EARNED_PADDING_TOP,
-    },
     tile: {
       flex: 1,
       backgroundColor: theme.colors.background,
@@ -285,6 +282,12 @@ const createStyles = (theme: Theme) =>
       fontWeight: fontWeight.semibold,
       letterSpacing: -0.5,
     },
+    tileValueCompact: {
+      color: theme.colors.text,
+      fontSize: fontSize.lg,
+      lineHeight: WEEK_DONE_EARNED_VALUE_LINE,
+      fontWeight: fontWeight.semibold,
+    },
     tileLabel: {
       color: theme.colors.muted,
       fontSize: fontSize.xs,
@@ -297,10 +300,6 @@ const createStyles = (theme: Theme) =>
       paddingTop: DAY_DONE_TOMORROW_PADDING_TOP,
       borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: theme.colors.border,
-    },
-    tomorrowWeekMet: {
-      marginTop: WEEK_DONE_TOMORROW_MARGIN_TOP,
-      paddingTop: WEEK_DONE_TOMORROW_PADDING_TOP,
     },
     tomorrowLabel: {
       color: theme.colors.muted,
@@ -315,13 +314,7 @@ const createStyles = (theme: Theme) =>
       lineHeight: DAY_DONE_TOMORROW_TEXT_LINE,
       marginTop: DAY_DONE_TOMORROW_TEXT_MARGIN_TOP,
     },
-    tomorrowTextWeekMet: {
-      marginTop: WEEK_DONE_TOMORROW_TEXT_MARGIN_TOP,
-    },
     action: {
       marginTop: DAY_DONE_ACTION_MARGIN_TOP,
-    },
-    actionWeekMet: {
-      marginTop: WEEK_DONE_ACTION_MARGIN_TOP,
     },
   });

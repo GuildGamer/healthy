@@ -818,7 +818,7 @@ describe('HomeScreen', () => {
     await cleanup();
   });
 
-  it('shows the finished week tiles, rank and tomorrow’s tip on the day-done card', async () => {
+  it('gives a finished week to its days, with no tip for tomorrow', async () => {
     mockedApi.me.mockResolvedValue(
       me({
         weekStreak: weekStreak({
@@ -843,8 +843,7 @@ describe('HomeScreen', () => {
     expect(within(card).getByText('Today')).toBeOnTheScreen();
     expect(await within(card).findByText('+250')).toBeOnTheScreen();
     expect(await within(card).findByText('4th')).toBeOnTheScreen();
-    expect(within(card).getByText('FOR TOMORROW')).toBeOnTheScreen();
-    expect(within(card).getByText('Reduce salt today for better blood pressure')).toBeOnTheScreen();
+    expect(within(card).queryByText('FOR TOMORROW')).toBeNull();
 
     await cleanup();
   });
