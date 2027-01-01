@@ -110,11 +110,27 @@ function withoutOrphanedGroups(client: PersistedClient): PersistedClient {
   };
 }
 
+function emptyPersistedClient(): PersistedClient {
+  return {
+    timestamp: Date.now(),
+    buster: QUERY_CACHE_VERSION,
+    clientState: { mutations: [], queries: [] },
+  };
+}
+
+function restorePersistedClient(cached: string): PersistedClient {
+  try {
+    return withoutOrphanedGroups(withoutPreviousDays(JSON.parse(cached) as PersistedClient));
+  } catch {
+    // A truncated cache file must not kill the process on the next cold start.
+    return emptyPersistedClient();
+  }
+}
+
 const queryCachePersister = createAsyncStoragePersister({
   storage: fileStorage,
   key: QUERY_CACHE_STORAGE_KEY,
-  deserialize: (cached) =>
-    withoutOrphanedGroups(withoutPreviousDays(JSON.parse(cached) as PersistedClient)),
+  deserialize: restorePersistedClient,
 });
 
 function shouldPersistQuery(query: Query): boolean {

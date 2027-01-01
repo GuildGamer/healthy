@@ -307,6 +307,12 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
             '-keep public class * extends com.google.protobuf.GeneratedMessageLite { *; }',
             '-keepclassmembers class com.google.common.flogger.** { *; }',
             '-keep class ai.quickpose.core.Status$* { *; }',
+            // expo-gl 16 ships no consumer rules. R8 otherwise strips GLView's
+            // constructor (Expo looks it up by reflection) and GLContext.flush
+            // (JNI looks that up by name). OTA cannot apply these; they land
+            // in the next store / preview binary.
+            '-keepclassmembers class expo.modules.gl.GLView { public <init>(android.content.Context, expo.modules.kotlin.AppContext); }',
+            '-keepclassmembers class expo.modules.gl.GLContext { public void flush(); }',
           ].join('\n'),
         },
         ios: {

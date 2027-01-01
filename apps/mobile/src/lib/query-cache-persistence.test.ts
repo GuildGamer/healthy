@@ -93,6 +93,14 @@ describe('query cache persistence', () => {
     ]);
   });
 
+  it('opens with an empty cache when the saved file cannot be read', async () => {
+    mockStoredCache = '{not json';
+
+    const restored = (await queryCachePersistOptions.persister.restoreClient()) as PersistedClient;
+
+    expect(restored.clientState.queries).toEqual([]);
+  });
+
   it('drops saved groups when the bootstrap that names their owner is gone', async () => {
     const now = Date.now();
     mockStoredCache = storedClient([

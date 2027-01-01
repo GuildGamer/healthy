@@ -1,4 +1,5 @@
 import { Platform } from 'react-native';
+import { authClient } from '@/lib/auth-client';
 import { WALK_OFFER_FOREGROUND_SERVICE } from '@/lib/walk-offer-copy';
 import type { OpenWalkOfferGoal } from '@/lib/walk-offer-goal';
 import { ingestWalkOfferFixes, setWalkOfferAfterPrompt } from '@/lib/walk-offer-ingest';
@@ -188,6 +189,17 @@ export async function disarmWalkOfferMonitor(): Promise<void> {
  * Today to mount. Stale sessions from yesterday are dropped.
  */
 export async function resumeWalkOfferMonitorIfNeeded(): Promise<void> {
+  try {
+    const cookie = await authClient.getCookie();
+    if (!cookie) {
+      await disarmWalkOfferMonitor();
+      return;
+    }
+  } catch {
+    await disarmWalkOfferMonitor();
+    return;
+  }
+
   const session = await readWalkOfferSession();
   if (!session) {
     return;

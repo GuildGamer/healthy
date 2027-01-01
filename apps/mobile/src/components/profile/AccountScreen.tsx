@@ -11,6 +11,7 @@ import { apiClient } from '@/lib/api';
 import { hasPasswordSignIn, signOut, useSession } from '@/lib/auth-client';
 import { countryName } from '@/lib/country';
 import { goBackOrHome } from '@/lib/go-back';
+import { forgetSignedInDeviceState } from '@/lib/signed-out-device-state';
 import { type Theme, useThemedStyles } from '@/theme';
 import { SETTINGS_SAVE_FAILED_MESSAGE, SIGN_OUT_CONFIRM_BODY } from './constants/settings-copy';
 import { SettingsPage } from './SettingsPage';
@@ -94,7 +95,7 @@ export function AccountScreen() {
             isDanger: true,
             onPress: () => {
               setIsSignOutOpen(false);
-              void signOut();
+              void signOut().then(() => forgetSignedInDeviceState());
             },
             testID: 'confirm-sign-out',
           },

@@ -5,6 +5,7 @@ import { Linking, Platform, StyleSheet, Text, View } from 'react-native';
 import { FormButton, InlineNotice, OtpInput } from '@/components/forms';
 import { Glyph } from '@/components/icons';
 import { sendSignupVerificationOtp, signOut, verifySignupEmail } from '@/lib/auth-client';
+import { forgetSignedInDeviceState } from '@/lib/signed-out-device-state';
 import { useTheme, useThemedStyles, type Theme } from '@/theme';
 import { CONNECTION_FAILED_MESSAGE } from './constants/auth-messages';
 import { EMAIL_CODE_LENGTH, type EmailCode, useEmailCode } from './email-code';
@@ -150,6 +151,7 @@ function useLeaveUnverifiedAccount() {
         return;
       }
 
+      await forgetSignedInDeviceState();
       router.replace('/onboarding');
     } catch {
       setHasFailed(true);

@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import { apiClient } from '@/lib/api';
 import { signOut } from '@/lib/auth-client';
 import { clearLastSignInMethod } from '@/lib/last-sign-in-method';
+import { forgetSignedInDeviceState } from '@/lib/signed-out-device-state';
 import { ACCOUNT_DELETION_FAILED_MESSAGE, refusalFrom } from './account-deletion';
 
 /**
@@ -20,6 +21,7 @@ export function useDeleteAccount() {
       router.replace('/account-deleted');
       await clearLastSignInMethod();
       await signOut().catch(() => undefined);
+      await forgetSignedInDeviceState();
       queryClient.clear();
     },
   });

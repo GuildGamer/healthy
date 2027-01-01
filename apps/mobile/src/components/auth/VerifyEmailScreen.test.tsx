@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { useRouter } from 'expo-router';
 import { sendSignupVerificationOtp, signOut, verifySignupEmail } from '@/lib/auth-client';
+import { forgetSignedInDeviceState } from '@/lib/signed-out-device-state';
 import { VerifyEmailScreen } from './VerifyEmailScreen';
 import { CONNECTION_FAILED_MESSAGE } from './constants/auth-messages';
 
@@ -8,6 +9,10 @@ jest.mock('@/lib/auth-client', () => ({
   sendSignupVerificationOtp: jest.fn(),
   signOut: jest.fn(),
   verifySignupEmail: jest.fn(),
+}));
+
+jest.mock('@/lib/signed-out-device-state', () => ({
+  forgetSignedInDeviceState: jest.fn(async () => undefined),
 }));
 
 jest.mock('expo-router', () => {
@@ -88,6 +93,7 @@ describe('VerifyEmailScreen', () => {
       expect(useRouter().replace).toHaveBeenCalledWith('/onboarding');
     });
     expect(mockedSignOut).toHaveBeenCalledTimes(1);
+    expect(forgetSignedInDeviceState).toHaveBeenCalledTimes(1);
   });
 
   it('stays on verification when sign-out fails', async () => {

@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { requireOptionalNativeModule } from 'expo-modules-core';
+import { Platform } from 'react-native';
 import { markAppRevealed, resetAppRevealed } from '@/lib/launch-reveal';
 import { CreateAccountScreen } from './CreateAccountScreen';
 import { usePendingInvite } from './use-pending-sign-up';
@@ -44,6 +45,14 @@ function setGoogle(state: { isPending?: boolean; errorMessage?: string | null } 
 }
 
 const props = { onEmailPress: jest.fn(), onLoginPress: jest.fn(), onSignedIn: jest.fn() };
+const originalOs = Platform.OS;
+
+function setPlatformOs(os: typeof Platform.OS) {
+  Object.defineProperty(Platform, 'OS', {
+    configurable: true,
+    get: () => os,
+  });
+}
 
 async function renderScreen() {
   const view = render(<CreateAccountScreen {...props} />);
@@ -61,6 +70,10 @@ describe('CreateAccountScreen', () => {
     invite.mockReturnValue({ isPending: false, invite: null } as ReturnType<
       typeof usePendingInvite
     >);
+  });
+
+  afterEach(() => {
+    setPlatformOs(originalOs);
   });
 
   it('shows the wordmark, the athlete and the sign-in buttons, with no title', async () => {
@@ -119,5 +132,13 @@ describe('CreateAccountScreen', () => {
 
     act(() => lastStage()?.onUnavailable());
     expect(screen.getByTestId('welcome-deck')).toBeOnTheScreen();
+  });
+
+  it('shows the athlete on Android', async () => {
+    setPlatformOs('android');
+    await renderScreen();
+
+    await waitFor(() => expect(mockStage).toHaveBeenCalled());
+    expect(screen.queryByTestId('welcome-deck')).toBeNull();
   });
 });

@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { requireOptionalNativeModule } from 'expo-modules-core';
+import { Platform } from 'react-native';
 import { markAppRevealed, resetAppRevealed } from '@/lib/launch-reveal';
 import { WelcomeBackScreen } from './WelcomeBackScreen';
 
@@ -32,6 +33,15 @@ const props = {
   onSignedIn: jest.fn(),
 };
 
+const originalOs = Platform.OS;
+
+function setPlatformOs(os: typeof Platform.OS) {
+  Object.defineProperty(Platform, 'OS', {
+    configurable: true,
+    get: () => os,
+  });
+}
+
 async function renderScreen() {
   render(<WelcomeBackScreen {...props} />);
   await act(async () => undefined);
@@ -42,6 +52,10 @@ describe('WelcomeBackScreen', () => {
     jest.clearAllMocks();
     resetAppRevealed();
     nativeModule.mockReturnValue({});
+  });
+
+  afterEach(() => {
+    setPlatformOs(originalOs);
   });
 
   it('shows the athlete, as the first screen does, with a way back', async () => {
@@ -60,5 +74,14 @@ describe('WelcomeBackScreen', () => {
 
     expect(screen.getByText('Welcome back')).toBeOnTheScreen();
     expect(screen.getByTestId('welcome-deck')).toBeOnTheScreen();
+  });
+
+  it('shows the athlete on Android', async () => {
+    setPlatformOs('android');
+    markAppRevealed();
+    await renderScreen();
+
+    await waitFor(() => expect(mockStage).toHaveBeenCalled());
+    expect(screen.queryByTestId('welcome-deck')).toBeNull();
   });
 });

@@ -44,7 +44,12 @@ export default function AthleteStage({ isPresent, headroom, onUnavailable }: Ath
   const { scheme } = useTheme();
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
   const [renderer, setRenderer] = useState<AthleteRenderer | null>(null);
-  useAthleteLoop({ renderer, palette: PALETTES[scheme], isPresent });
+  useAthleteLoop({
+    renderer,
+    palette: PALETTES[scheme],
+    isPresent,
+    onFailed: onUnavailable,
+  });
 
   const settling = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(settling.current), []);

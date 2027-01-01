@@ -81,4 +81,24 @@ describe('useAthleteLoop', () => {
 
     expect(play(0, 200)).toEqual([]);
   });
+
+  it('gives up when a frame throws', () => {
+    const onFailed = jest.fn();
+    const renderer: AthleteRenderer = {
+      draw: () => {
+        throw new Error('gl');
+      },
+      drawStill: () => undefined,
+      clear: () => undefined,
+      waitUntilDrawn: () => undefined,
+    };
+    jest.spyOn(globalThis, 'requestAnimationFrame').mockImplementation((callback) => {
+      callback(1000);
+      return 1;
+    });
+
+    renderHook(() => useAthleteLoop({ renderer, palette, isPresent: true, onFailed }));
+
+    expect(onFailed).toHaveBeenCalledTimes(1);
+  });
 });

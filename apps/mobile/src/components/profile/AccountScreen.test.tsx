@@ -1,6 +1,7 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { apiClient } from '@/lib/api';
 import { hasPasswordSignIn, signOut } from '@/lib/auth-client';
+import { forgetSignedInDeviceState } from '@/lib/signed-out-device-state';
 import { AccountScreen } from './AccountScreen';
 import { meFixture, renderWithProviders } from './testing/settings-fixtures';
 
@@ -21,6 +22,10 @@ jest.mock('@/lib/auth-client', () => ({
   useSession: () => ({ data: { user: { email: 'nurul@example.com' } } }),
   hasPasswordSignIn: jest.fn(async () => true),
   signOut: jest.fn(async () => undefined),
+}));
+
+jest.mock('@/lib/signed-out-device-state', () => ({
+  forgetSignedInDeviceState: jest.fn(async () => undefined),
 }));
 
 describe('AccountScreen', () => {
@@ -55,6 +60,7 @@ describe('AccountScreen', () => {
 
     fireEvent.press(screen.getByTestId('confirm-sign-out'));
     expect(signOut).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(forgetSignedInDeviceState).toHaveBeenCalledTimes(1));
   });
 
   it('opens the delete page from the red link under Sign out', async () => {
