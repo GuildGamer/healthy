@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { DeckNoteCard, DeckPageNav, DeckSectionTitle } from '@/components/deck';
+import { ScreenLoader } from '@/components/feedback';
 import { Glyph } from '@/components/icons';
 import { apiClient } from '@/lib/api';
 import { goBackOrHome } from '@/lib/go-back';
@@ -21,6 +22,11 @@ export function PastGroupsScreen() {
     queryKey: ['matches', 'mine'],
     queryFn: () => apiClient.listMyMatches(),
   });
+
+  if (listQuery.isPending) {
+    return <ScreenLoader testID="matches-past-loading" />;
+  }
+
   const sections = pastGroupSections(listQuery.data?.ended ?? []);
 
   return (
