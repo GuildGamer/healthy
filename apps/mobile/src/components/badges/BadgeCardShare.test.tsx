@@ -28,6 +28,15 @@ function detail(): BadgesDetailOutput {
 }
 
 describe('BadgeCardShare', () => {
+  // The card adds the year to a date from another year, so the test picks its own today.
+  beforeEach(() => {
+    jest.useFakeTimers({ now: new Date('2026-12-20T12:00:00.000Z') });
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
   it('keeps a 12-letter owner name on a three-stat card', () => {
     const badge = badgeDefinitionById('pushup_power');
     if (!badge) {
